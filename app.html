@@ -5739,7 +5739,7 @@ const PLYN_IDENTITY_KEY="plyn_identity_v1";
 function plynStoredToken(){try{return localStorage.getItem(PLYN_SESSION_KEY)||null;}catch(_){return null;}}
 function plynStoreToken(token){try{if(token)localStorage.setItem(PLYN_SESSION_KEY,token);else localStorage.removeItem(PLYN_SESSION_KEY);}catch(_){}}
 function plynIdentity(){try{return JSON.parse(localStorage.getItem(PLYN_IDENTITY_KEY)||"null");}catch(_){return null;}}
-function plynSaveIdentity(id){try{if(id)localStorage.setItem(PLYN_IDENTITY_KEY,JSON.stringify(id));else localStorage.removeItem(PLYN_IDENTITY_KEY);}catch(_){}}
+function plynSaveIdentity(id){try{if(id){localStorage.setItem(PLYN_IDENTITY_KEY,JSON.stringify(id));if(window.__vaultaxOnIdentitySaved)window.__vaultaxOnIdentitySaved();}else localStorage.removeItem(PLYN_IDENTITY_KEY);}catch(_){}}
 function plynDeviceId(){try{let d=localStorage.getItem("plyn_device_id");if(!d){d="plyn-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,10);localStorage.setItem("plyn_device_id",d);}return d;}catch(_){return "plyn-device";}}
 function plynDeviceLabel(){try{const ua=navigator.userAgent||"";if(/Android/i.test(ua)){const m=ua.match(/Android[^;]*;\s*([^)]+)\)/);return (m?m[1].trim():"Android")+" · Android";}if(/iPhone|iPad/i.test(ua))return "iPhone/iPad";if(/Windows/i.test(ua))return "Windows";if(/Macintosh/i.test(ua))return "Mac";return "متصفح";}catch(_){return "جهاز";}}
 function plynPlatform(){try{return window.AndroidBridge?"android":(/Android/i.test(navigator.userAgent)?"android-web":/iPhone|iPad/i.test(navigator.userAgent)?"ios-web":"web");}catch(_){return "web";}}
@@ -5815,9 +5815,11 @@ async function plynBackendJson(makeUrl,method,body,timeoutMs){
       const raw=await plynBackendText(makeUrl(base),method,body,timeoutMs);
       let data={};
       if(raw){try{data=JSON.parse(raw);}catch(_){throw Object.assign(new Error("INVALID_RESPONSE"),{code:"INVALID_RESPONSE"});}}
+      if(data&&data.banned===true&&window.__vaultaxHandleBanned)window.__vaultaxHandleBanned();
       if(!data||data.ok!==true)plynFail(data);
       return data;
     }catch(error){
+      if(error&&((error.data&&error.data.banned===true)||error.code==="banned")&&window.__vaultaxHandleBanned)window.__vaultaxHandleBanned();
       if(error&&(error.code==="NETWORK_ERROR"||error.code==="TIMEOUT"||error.code==="INVALID_RESPONSE")){lastErr=error;continue;}
       throw error;
     }
@@ -8759,11 +8761,141 @@ window.vaultaxUpdateAvailable=false;
 async function vaultaxCheckUpdate(){
   try{
     const r=await plynRawPost("appConfig",{},15000);
-    const latest=Number(r&&(r.latestVersion||r.minVersion))||0;
-    window.vaultaxUpdateAvailable=latest>VAULTAX_APP_VERSION;
-    if(window.vaultaxUpdateAvailable&&typeof renderProfileMenu==="function")renderProfileMenu();
+    vaultaxApplyUpdateConfig(r);
   }catch(_){}
 }
+/* ---- Admin expansion: ban enforcement + update prompt ---- */
+const VAULTAX_BANNED_KEY="vaultax_banned_v1";
+let vaultaxBannedAt=0,vaultaxSessionCheckInFlight=false;
+let vaultaxUpdateDismissedFor=0,vaultaxUpdateApkUrl="";
+function vaultaxBannedFlag(){try{return localStorage.getItem(VAULTAX_BANNED_KEY)==="1";}catch(_){return false;}}
+function vaultaxShowBannedBanner(){
+  let el=document.getElementById("vaultaxBannedBanner");
+  if(!el){
+    el=document.createElement("div");el.id="vaultaxBannedBanner";
+    el.setAttribute("role","alert");el.dir="rtl";
+    el.style.cssText="position:fixed;top:0;left:0;right:0;z-index:30000;background:#c0392b;color:#fff;font-weight:800;font-size:15px;line-height:1.5;text-align:center;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;box-shadow:0 4px 18px rgba(0,0,0,.35);font-family:inherit";
+    el.textContent="تم حظرك لمخالفة الشروط والأحكام";
+    (document.body||document.documentElement).appendChild(el);
+  }
+  el.hidden=false;
+  const w=document.getElementById("welcomeScreen");
+  if(w)w.style.paddingTop="calc(62px + env(safe-area-inset-top))";
+  const tools=document.querySelector(".welcome-tools");
+  if(tools)tools.style.top="calc(62px + env(safe-area-inset-top))";
+}
+function vaultaxClearBanned(){
+  try{localStorage.removeItem(VAULTAX_BANNED_KEY);}catch(_){}
+  const el=document.getElementById("vaultaxBannedBanner");if(el)el.hidden=true;
+  const w=document.getElementById("welcomeScreen");if(w)w.style.paddingTop="";
+  const tools=document.querySelector(".welcome-tools");if(tools)tools.style.top="";
+}
+function vaultaxHandleBanned(){
+  vaultaxBannedAt=Date.now();
+  try{localStorage.setItem(VAULTAX_BANNED_KEY,"1");}catch(_){}
+  vaultaxShowBannedBanner();
+  try{plynStoreToken(null);}catch(_){}
+  try{plynSaveIdentity(null);}catch(_){}
+  try{plynClearAccountCache();}catch(_){}
+  try{if(typeof API!=="undefined"){API.token=null;API.sessionReady=false;}}catch(_){}
+  try{if(typeof clearAccountSessionData==="function")clearAccountSessionData();}catch(_){}
+  try{if(typeof renderServerSnapshot==="function")renderServerSnapshot();}catch(_){}
+  try{if(typeof closeSheet==="function")closeSheet();}catch(_){}
+  const show=()=>{try{if(window.__plynShowWelcome)window.__plynShowWelcome("landing");}catch(_){}};
+  show();setTimeout(show,600);
+}
+window.__vaultaxHandleBanned=vaultaxHandleBanned;
+window.__vaultaxClearBanned=vaultaxClearBanned;
+/* A successful sign-in saves a fresh identity, which clears the ban
+   banner. The 10s grace stops an in-flight pre-ban account refresh
+   (which also re-saves identity) from clearing it right away;
+   sessionCheck clears it too once the account is unbanned. */
+window.__vaultaxOnIdentitySaved=function(){
+  if(vaultaxBannedFlag()&&Date.now()-vaultaxBannedAt>10000)vaultaxClearBanned();
+};
+async function vaultaxSessionCheck(){
+  if(vaultaxSessionCheckInFlight)return;
+  const id=(typeof plynIdentity==="function")?plynIdentity():null;
+  if(!id||(!id.username&&!id.email))return;
+  vaultaxSessionCheckInFlight=true;
+  try{
+    const r=await plynRawPost("sessionCheck",{username:id.username||"",email:id.email||""},15000);
+    if(r&&r.banned===true)vaultaxHandleBanned();
+    else if(r&&r.ok===true){vaultaxClearBanned();vaultaxApplyUpdateConfig(r);}
+  }catch(_){/* banned errors are already handled in plynBackendJson */}
+  finally{vaultaxSessionCheckInFlight=false;}
+}
+window.__vaultaxSessionCheck=vaultaxSessionCheck;
+setInterval(()=>{if(!document.hidden)vaultaxSessionCheck();},20000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)vaultaxSessionCheck();});
+setTimeout(vaultaxSessionCheck,3000);
+if(vaultaxBannedFlag()){
+  vaultaxShowBannedBanner();
+  if(plynStoredToken())setTimeout(vaultaxHandleBanned,800);
+}
+function vaultaxIsNativeApp(){try{return !!window.AndroidBridge;}catch(_){return false;}}
+function vaultaxOpenApk(url){
+  const apk=url||vaultaxUpdateApkUrl||
+    (window.PLYN_CONFIG&&window.PLYN_CONFIG.appDownloadUrl)||
+    "https://github.com/Exurs7app/VaultaX/raw/refs/heads/main/VaultaX.apk";
+  const b=(typeof bridge==="function")?bridge():null;
+  if(b&&b.openExternalUrl){try{b.openExternalUrl(apk);return;}catch(_){}}
+  location.href=apk;
+}
+function vaultaxHideUpdatePrompt(){
+  const el=document.getElementById("vaultaxUpdateOverlay");if(el)el.remove();
+}
+function vaultaxShowUpdatePrompt(latest,min,force){
+  const sig=latest+"/"+min+"/"+(force?"1":"0");
+  let el=document.getElementById("vaultaxUpdateOverlay");
+  if(el&&el.dataset.sig===sig)return;
+  if(el)el.remove();
+  el=document.createElement("div");el.id="vaultaxUpdateOverlay";
+  el.dataset.sig=sig;el.dataset.force=force?"1":"0";el.dir="rtl";
+  el.style.cssText="position:fixed;inset:0;z-index:29000;background:rgba(5,2,8,.72);display:flex;align-items:center;justify-content:center;padding:22px;font-family:inherit";
+  el.innerHTML='<div role="dialog" aria-modal="true" style="background:#fff;color:#171717;border-radius:22px;max-width:360px;width:100%;padding:26px 22px;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.45)">'
+    +'<svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="#b99755" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>'
+    +'<h3 style="margin:10px 0 8px;font-size:20px;font-weight:800">يتوفر تحديث جديد</h3>'
+    +'<p style="margin:0 0 20px;color:#555;font-size:14.5px;line-height:1.7">'
+    +(force?"يجب تحديث التطبيق إلى أحدث إصدار للمتابعة.":"يتوفر إصدار جديد من VaultaX. حدّث الآن للحصول على أحدث الميزات والإصلاحات.")
+    +'</p>'
+    +'<button type="button" id="vaultaxUpdateNowBtn" style="width:100%;background:#171717;color:#fff;border:0;border-radius:14px;padding:14px;font-size:16px;font-weight:800;cursor:pointer;font-family:inherit">تحديث الآن</button>'
+    +(force?"":'<button type="button" id="vaultaxUpdateLaterBtn" style="width:100%;background:none;color:#555;border:0;padding:12px 4px 2px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit">لاحقاً</button>')
+    +'</div>';
+  (document.body||document.documentElement).appendChild(el);
+  el.querySelector("#vaultaxUpdateNowBtn").addEventListener("click",()=>vaultaxOpenApk());
+  const later=el.querySelector("#vaultaxUpdateLaterBtn");
+  if(later)later.addEventListener("click",()=>{
+    vaultaxUpdateDismissedFor=latest;vaultaxHideUpdatePrompt();
+  });
+  if(!force)el.addEventListener("click",ev=>{
+    if(ev.target===el){vaultaxUpdateDismissedFor=latest;vaultaxHideUpdatePrompt();}
+  });
+}
+function vaultaxApplyUpdateConfig(r){
+  if(!r)return;
+  const latest=Number(r.latestVersion)||0;
+  const min=Number(r.minVersion)||0;
+  if(r.apkUrl)vaultaxUpdateApkUrl=String(r.apkUrl);
+  window.vaultaxLatestVersion=latest;window.vaultaxMinVersion=min;
+  const wasAvailable=window.vaultaxUpdateAvailable;
+  window.vaultaxUpdateAvailable=latest>VAULTAX_APP_VERSION;
+  if(window.vaultaxUpdateAvailable!==wasAvailable&&
+     typeof renderProfileMenu==="function"){
+    try{renderProfileMenu();}catch(_){}
+  }
+  /* Native app only: the web app is always the latest build, so it
+     never gets an update prompt and is never force-blocked. */
+  if(!vaultaxIsNativeApp())return;
+  if(min>VAULTAX_APP_VERSION)
+    vaultaxShowUpdatePrompt(Math.max(latest,min),min,true);
+  else if(latest>VAULTAX_APP_VERSION&&vaultaxUpdateDismissedFor!==latest)
+    vaultaxShowUpdatePrompt(latest,min,false);
+  else vaultaxHideUpdatePrompt();
+}
+window.__vaultaxApplyUpdateConfig=vaultaxApplyUpdateConfig;
+setInterval(vaultaxCheckUpdate,5*60*1000);
+
 document.addEventListener("DOMContentLoaded",()=>{
   const d=document.getElementById("welcomeDownloadBtn");
   if(d)d.addEventListener("click",vaultaxDownloadApp);
