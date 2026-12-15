@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="VaultaX">
 <script>(function(){try{var p=JSON.parse(localStorage.getItem("plyn_v4_state")||"null")||{};var m=["auto","dark","light"].includes(p.theme)?p.theme:"auto";var d=m==="dark"||(m==="auto"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.appearance=d?"dark":"light";document.documentElement.dataset.appearanceMode=m;}catch(e){document.documentElement.dataset.appearance="light";}})();</script>
 <title>VaultaX</title>
 <style>
@@ -1954,8 +1957,7 @@
   .session-revoke{border:1px solid #f0c9c4;background:#fdf0ef;color:#c0392b;border-radius:999px;padding:7px 12px;font:inherit;font-size:12px;font-weight:800;cursor:pointer}
 </style>
   <link rel="icon" href="data:,">
-  <style>
-#fullPage.referral-open {
+  <style>#fullPage.referral-open {
   overflow: hidden;
   background: #101011;
   color: #f4f1ea;
@@ -2403,7 +2405,6 @@ html[data-appearance="light"] .rf-chain-verb { background: rgba(216, 178, 92, .1
 .rf-qr-box svg { display: block; width: 100%; height: auto; }
 .rf-qr-link { margin-top: 14px; font-size: 12px; color: #c4bda9; word-break: break-all; }
 .rf-qr-close { margin-top: 18px; width: 100%; }
-
 </style>
 <style id="plyn-welcome-styles">
   #welcomeScreen{--welcome-ink:#171717;--welcome-muted:#77777a;--welcome-line:#dedee1;--welcome-gold:#b99755;position:fixed;inset:0;z-index:20000;box-sizing:border-box;display:flex;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;padding:max(14px,env(safe-area-inset-top)) 22px max(20px,env(safe-area-inset-bottom));background:linear-gradient(180deg,#fff 0%,#fff 77%,#fdfdfd 100%);color:var(--welcome-ink);direction:rtl;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;-webkit-font-smoothing:antialiased}
@@ -2960,7 +2961,7 @@ html[data-appearance="dark"] #plynNet.ok{background:#12291c;color:#6ee7a8;border
   html[data-appearance="dark"] .deposit-detail-copy{color:#ffe95c}
   html[data-appearance="dark"] .deposit-detail-copy.is-copied{color:#4ade80}
 </style>
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="VaultaX"><meta name="theme-color" content="#0e0e10"></head>
+</head>
 <body>
 <script id="plyn-net-script">
 /* Connectivity indicator (2026-12-14).
@@ -3408,8 +3409,7 @@ html[data-appearance="dark"] #plynNet.ok{background:#12291c;color:#6ee7a8;border
   <button type="button" class="price-alert-btn" id="mktPriceAlertBtn"></button>
 </div>
 <div class="toast" id="toast"></div>
-<script>
-//---------------------------------------------------------------------
+<script>//---------------------------------------------------------------------
 //
 // QR Code Generator for JavaScript
 //
@@ -5706,10 +5706,8 @@ var qrcode = function() {
 }(function () {
     return qrcode;
 }));
-
 </script>
-<script>
-window.PLYN_CONFIG = {
+<script>window.PLYN_CONFIG = {
   appDownloadUrl: 'https://github.com/Exurs7app/VaultaX/raw/refs/heads/main/VaultaX.apk',
   referralLandingUrl: 'https://exurs7app.github.io/VaultaX/',
   apiBaseUrl: 'https://vaultax-api.ahmed-ursm52-a5b.workers.dev',
@@ -5719,7 +5717,6 @@ window.PLYN_CONFIG = {
   termsUrl: 'https://script.google.com/macros/s/AKfycbxiAkWvjOKbBWerLLWwUWRKu7rK-HHPG6F3F7G9nOVxv-LGY5_s6DXlLiUY7xGUB2nP/exec?page=terms',
   privacyUrl: 'https://script.google.com/macros/s/AKfycbxiAkWvjOKbBWerLLWwUWRKu7rK-HHPG6F3F7G9nOVxv-LGY5_s6DXlLiUY7xGUB2nP/exec?page=privacy'
 };
-
 </script>
 <script>
 "use strict";
@@ -10367,8 +10364,7 @@ try{plynRestoreAccountCache();}catch(_){}
 refreshServerData();
 setInterval(()=>{if(!document.hidden)refreshAccountSnapshot();},60000);
 </script>
-<script>
-/* VaultaX referral center: the full dark referral experience is the only center screen. */
+<script>/* VaultaX referral center: the full dark referral experience is the only center screen. */
 (() => {
   'use strict';
   const ROOT_ID = 'plynReferralRoot';
@@ -10703,7 +10699,6 @@ setInterval(()=>{if(!document.hidden)refreshAccountSnapshot();},60000);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', openReferralFragment, { once: true });
   else openReferralFragment();
 })();
-
 </script>
 <script id="plyn-welcome-behavior">
 (()=>{
@@ -10773,12 +10768,16 @@ setInterval(()=>{if(!document.hidden)refreshAccountSnapshot();},60000);
       if(b&&b.googleSignIn){window.__plynGoogleCredential=finishGoogle;window.__plynGoogleError=message=>{setLoading('welcomeGoogle',false,'');showStatus(statusId,message&&/[\u0600-\u06FF]/.test(message)?message:'تعذّر فتح اختيار حساب Google، حاول مجدداً.');};try{b.googleSignIn();return;}catch(e){}}
       const startGis=()=>{
         try{
-          google.accounts.id.initialize({client_id:'893468995210-m4rm6gj0vj1f4gjf97m6aar8e83ggoje.apps.googleusercontent.com',callback:resp=>{if(resp&&resp.credential)finishGoogle(resp.credential);}});
-          google.accounts.id.prompt(notification=>{
-            if(notification&&(notification.isNotDisplayed()||notification.isSkippedMoment())){
-              showStatus(statusId,'تعذّر فتح اختيار حساب Google هنا، جرّب من التطبيق أو تحقق من إعدادات المتصفح.');
-            }
-          });
+          google.accounts.id.initialize({client_id:'893468995210-m4rm6gj0vj1f4gjf97m6aar8e83ggoje.apps.googleusercontent.com',callback:resp=>{if(resp&&resp.credential)finishGoogle(resp.credential);},auto_select:false,cancel_on_tap_outside:false});
+          /* One Tap prompt() is suppressed by Chrome/FedCM after first
+             dismissal, so use Google's rendered button: tapping it always
+             opens the account chooser popup and returns an ID token. */
+          let holder=document.getElementById('welcomeGoogleRendered');
+          if(!holder){holder=document.createElement('div');holder.id='welcomeGoogleRendered';holder.style.cssText='display:flex;justify-content:center;width:100%';el('welcomeGoogle').after(holder);}
+          holder.innerHTML='';
+          google.accounts.id.renderButton(holder,{type:'standard',theme:'outline',size:'large',text:'continue_with',shape:'pill',logo_alignment:'center',width:Math.min(360,Math.max(240,el('welcomeGoogle').offsetWidth||320)),locale:document.documentElement.lang||'ar'});
+          el('welcomeGoogle').style.display='none';
+          showStatus(statusId,'اضغط زر Google لاختيار حسابك.',true);
         }catch(e){showStatus(statusId,'تعذّر فتح اختيار حساب Google، حاول مجدداً.');}
       };
       if(window.google&&google.accounts&&google.accounts.id){startGis();return;}
