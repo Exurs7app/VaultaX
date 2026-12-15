@@ -1952,6 +1952,7 @@
   .session-row small{color:#888;font-size:12px}
   .session-current{color:#137a58;font-weight:800;font-size:12px}
   .session-revoke{border:1px solid #f0c9c4;background:#fdf0ef;color:#c0392b;border-radius:999px;padding:7px 12px;font:inherit;font-size:12px;font-weight:800;cursor:pointer}
+.about-hero{text-align:center;padding:6px 0 14px}.about-icon{width:72px;height:72px;margin:0 auto 10px;border-radius:20px;display:grid;place-items:center;background:#111}.about-icon img{width:52px;height:auto}.about-name{font-size:22px;font-weight:850}.about-ver{opacity:.6;font-size:13px;margin-top:3px}.about-rows{border:1px solid rgba(127,127,160,.18);border-radius:16px;overflow:hidden}.about-row{display:flex;justify-content:space-between;gap:12px;padding:13px 15px;font-size:14px}.about-row+.about-row{border-top:1px solid rgba(127,127,160,.14)}.about-row span{opacity:.65}.about-row b{font-weight:750}
 </style>
   <link rel="icon" href="data:,">
   <style>
@@ -2397,11 +2398,15 @@ html[data-appearance="light"] .rf-reward-value { color: #137a58; }
 html[data-appearance="light"] .rf-chain-verb { background: rgba(216, 178, 92, .18); }
 
 .rf-qr-overlay { position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center; padding: 24px; background: rgba(0,0,0,.72); }
-.rf-qr-sheet { width: min(92vw, 340px); text-align: center; background: #1a1a1d; border: 1px solid rgba(255,255,255,.12); border-radius: 24px; padding: 24px 20px; }
-.rf-qr-title { font-size: 20px; font-weight: 800; color: #fff; margin-bottom: 16px; }
-.rf-qr-box { background: #fff; border-radius: 16px; padding: 14px; }
+.rf-qr-sheet { position:relative; width: min(88vw, 300px); text-align: center; background: #1a1a1d; color:#fff; border: 1px solid rgba(255,255,255,.12); border-radius: 22px; padding: 18px 18px 16px; }
+.rf-qr-title { font-size: 16px; font-weight: 800; margin-bottom: 12px; }
+.rf-qr-x{position:absolute;top:10px;inset-inline-end:10px;width:30px;height:30px;border:0;border-radius:50%;background:rgba(127,127,160,.18);color:inherit;cursor:pointer}
+.rf-qr-box { width:188px;margin:0 auto;background: #fff; border-radius: 14px; padding: 10px; }
 .rf-qr-box svg { display: block; width: 100%; height: auto; }
-.rf-qr-link { margin-top: 14px; font-size: 12px; color: #c4bda9; word-break: break-all; }
+.rf-qr-code{display:flex;justify-content:space-between;align-items:center;margin-top:14px;padding:10px 12px;border-radius:12px;background:rgba(127,127,160,.14);font-size:13px}.rf-qr-code span{opacity:.65}.rf-qr-code b{letter-spacing:1px}
+.rf-qr-link { margin-top: 10px; font-size: 11px; opacity:.65; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.rf-qr-actions{display:flex;gap:10px;margin-top:14px}.rf-qr-actions .rf-btn{flex:1;min-height:46px}.rf-qr-copy{background:rgba(127,127,160,.18);color:inherit;border:0}
+html[data-appearance="light"] .rf-qr-sheet{background:#fff;color:#191919;border-color:#e8e8e8}
 .rf-qr-close { margin-top: 18px; width: 100%; }
 
 </style>
@@ -8089,7 +8094,10 @@ function openMenu(key){
   if(key==="download")return vaultaxDownloadApp();
   if(key==="support")return openSupportContact(); if(key==="help")return openSupport();
   if(key==="about"){
-    var rows=[[t("version"),"7.0"],["VaultaX","com.ahmad.plyn"],[t("tagline"),"✓"]];
+    var _ic=document.querySelector(".logo-app-icon");
+    var _src=_ic?_ic.src:"";
+    var _html='<div class="about-hero"><div class="about-icon">'+(_src?'<img src="'+_src+'" alt="VaultaX">':'')+'</div><div class="about-name">VaultaX</div><div class="about-ver">'+esc(t("version"))+' 15.0</div></div><div class="about-rows"><div class="about-row"><span>'+esc(t("version"))+'</span><b dir="ltr">15.0</b></div><div class="about-row"><span>VaultaX</span><b>'+esc(t("tagline"))+'</b></div></div>';
+    var rows=[];
     try{var b=window.AndroidBridge;
       if(b&&typeof b.getPushDiagnostics==="function"){
         var d=JSON.parse(b.getPushDiagnostics()||"{}");
@@ -8102,7 +8110,7 @@ function openMenu(key){
         if(d.error)rows.push(["آخر خطأ",String(d.error)]);
         if(d.time)rows.push(["آخر تحديث",String(d.time)]);
       }}catch(_){}
-    return openSheet(t("about"),t("aboutText"),summary(rows),t("close"),closeSheet);
+    return openSheet(t("about"),"",_html+(rows.length?summary(rows):""),t("close"),closeSheet);
   }
 }
 let verificationData=null,referralData=null,profileSecurityData=null;
@@ -10658,14 +10666,19 @@ setInterval(()=>{if(!document.hidden)refreshAccountSnapshot();},60000);
     closeQr();
     const overlay = document.createElement('div');
     overlay.className = 'rf-qr-overlay';
+    const code = readReferralCode();
     overlay.innerHTML = `<div class="rf-qr-sheet" role="dialog" aria-label="رمز QR لرابط الدعوة">
-      <div class="rf-qr-title">VaultaX</div>
+      <button class="rf-qr-x" type="button" data-action="qr-close" aria-label="إغلاق">✕</button>
+      <div class="rf-qr-title">رمز الدعوة</div>
       <div class="rf-qr-box">${svg}</div>
+      <div class="rf-qr-code"><span>رمز الإحالة</span><b dir="ltr">${escapeHTML(code)}</b></div>
       <div class="rf-qr-link" dir="ltr">${escapeHTML(link)}</div>
-      <button class="rf-btn rf-btn-gold rf-qr-close" type="button" data-action="qr-close">إغلاق</button>
+      <div class="rf-qr-actions"><button class="rf-btn rf-qr-copy" type="button" data-action="qr-copy">نسخ الرابط</button><button class="rf-btn rf-btn-gold" type="button" data-action="qr-share">مشاركة</button></div>
     </div>`;
     overlay.addEventListener('click', (event) => {
       if (event.target === overlay || event.target.closest('[data-action="qr-close"]')) closeQr();
+      else if (event.target.closest('[data-action="qr-copy"]')) copyText(link, 'رابط الدعوة');
+      else if (event.target.closest('[data-action="qr-share"]')) shareInvitation();
     });
     ensureRoot().appendChild(overlay);
   }
