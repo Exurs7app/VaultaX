@@ -10768,23 +10768,104 @@ setInterval(()=>{if(!document.hidden)refreshAccountSnapshot();},60000);
     catch(error){const detail=error?((error.code||'')+(error.message&&error.message!==error.code?' '+error.message:'')):'';showStatus(googleStatusId,error&&error.code==='TIMEOUT'?'الخادم بطيء، تعذّر إتمام تسجيل الدخول. تحقق من الاتصال وحاول مجدداً. [TIMEOUT]':('تعذّر تسجيل الدخول عبر Google، حاول مجدداً.'+(detail?' [server] '+detail:'')));}
     finally{setLoading('welcomeGoogle',false,'');}
   };
-  /* Web Google sign-in: the OFFICIAL GIS button is shown visibly in
-     place of the custom button once GIS loads. Do NOT overlay it
-     invisibly (opacity:0) on the custom button: Google refuses clicks
-     on obscured/transparent buttons (clickjacking protection), which
-     made the button look dead on the live site. The custom button is
-     only a fallback until the official button is ready, and the tap
-     on the official button opens the account chooser directly. */
+  /* Web Google sign-in: keep the custom VaultaX button (always
+     "المتابعة باستخدام Google", never the user's name/email) and use
+     Google's OAuth implicit id_token redirect flow. prompt=select_account
+     opens the account chooser directly on tap. GIS renderButton is kept
+     only as a dormant fallback: its personalized button replaces the
+     custom label with the signed-in account, which احمد rejected, and
+     an invisible overlay is refused by Google's clickjacking checks. */
+  const GOOGLE_WEB_CLIENT_ID='893468995210-m4rm6gj0vj1f4gjf97m6aar8e83ggoje.apps.googleusercontent.com';
+  const GOOGLE_REDIRECT_URI='https://exurs7app.github.io/VaultaX/app.html';
+  const randomToken=()=>{
+    const bytes=new Uint8Array(32);
+    if(window.crypto&&crypto.getRandomValues)crypto.getRandomValues(bytes);
+    else for(let i=0;i<bytes.length;i++)bytes[i]=Math.floor(Math.random()*256);
+    return Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
+  };
+  const encodeState=value=>{
+    const bytes=new TextEncoder().encode(JSON.stringify(value));
+    let bin='';bytes.forEach(b=>bin+=String.fromCharCode(b));
+    return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+  };
+  const decodeState=value=>{
+    try{
+      const b64=String(value||'').replace(/-/g,'+').replace(/_/g,'/');
+      const bin=atob(b64+'='.repeat((4-b64.length%4)%4));
+      return JSON.parse(new TextDecoder().decode(Uint8Array.from(bin,c=>c.charCodeAt(0))));
+    }catch(_){return null;}
+  };
+  const buildGoogleAuthUrl=()=>{
+    const ref=captureDeferredRef()||'';
+    const nonce=randomToken();
+    const state=encodeState({ref,nonce:randomToken()});
+    try{
+      sessionStorage.setItem('plynGoogleOAuthNonce',nonce);
+      sessionStorage.setItem('plynGoogleOAuthState',state);
+    }catch(_){}
+    const params=new URLSearchParams({
+      client_id:GOOGLE_WEB_CLIENT_ID,
+      redirect_uri:GOOGLE_REDIRECT_URI,
+      response_type:'id_token',
+      scope:'openid email profile',
+      nonce,
+      prompt:'select_account',
+      state
+    });
+    return 'https://accounts.google.com/o/oauth2/v2/auth?'+params.toString();
+  };
+  window.__plynBuildGoogleAuthUrl=buildGoogleAuthUrl;
+  const parseGoogleRedirect=()=>{
+    if(!location.hash||location.hash.length<2)return false;
+    const params=new URLSearchParams(location.hash.slice(1));
+    const credential=params.get('id_token');
+    const error=params.get('error');
+    if(!credential&&!error)return false;
+    const stateValue=params.get('state')||'';
+    const state=decodeState(stateValue);
+    let savedState='',savedNonce='';
+    try{
+      savedState=sessionStorage.getItem('plynGoogleOAuthState')||'';
+      savedNonce=sessionStorage.getItem('plynGoogleOAuthNonce')||'';
+      sessionStorage.removeItem('plynGoogleOAuthState');
+      sessionStorage.removeItem('plynGoogleOAuthNonce');
+    }catch(_){}
+    const ref=state&&typeof state.ref==='string'?state.ref:'';
+    if(ref)captureDeferredRef(ref);
+    const clean=new URL(location.href);
+    clean.hash='';
+    if(ref&&!clean.searchParams.get('ref'))clean.searchParams.set('ref',ref);
+    try{history.replaceState(null,'',clean.pathname+clean.search);}catch(_){}
+    if(savedState&&stateValue!==savedState){
+      showStatus(googleStatusId,'تعذّر التحقق من تسجيل دخول Google، حاول مجدداً.');
+      return true;
+    }
+    if(error||!credential){
+      showStatus(googleStatusId,'تعذّر فتح اختيار حساب Google، حاول مجدداً.');
+      return true;
+    }
+    if(savedNonce){
+      let tokenNonce='';
+      try{
+        const payload=decodeState(credential.split('.')[1]||'');
+        tokenNonce=payload&&payload.nonce||'';
+      }catch(_){}
+      if(tokenNonce!==savedNonce){
+        showStatus(googleStatusId,'تعذّر التحقق من تسجيل دخول Google، حاول مجدداً.');
+        return true;
+      }
+    }
+    finishGoogle(credential);
+    return true;
+  };
+  window.__plynParseGoogleRedirect=parseGoogleRedirect;
+  /* Dormant GIS fallback, intentionally not auto-loaded/shown. */
   let gisReady=false,gisLoading=false,gisInitialized=false;
   const gisHolder=()=>el('welcomeGoogleRendered');
-  const showOfficialGoogleButton=()=>{
-    const h=gisHolder();if(!h)return;
-    h.classList.add('ready');el('welcomeGoogle').style.display='none';gisReady=true;
-  };
   const setupGisButton=()=>{
     try{
       if(!gisInitialized){
-        google.accounts.id.initialize({client_id:'893468995210-m4rm6gj0vj1f4gjf97m6aar8e83ggoje.apps.googleusercontent.com',callback:resp=>{if(resp&&resp.credential)finishGoogle(resp.credential);},auto_select:false,cancel_on_tap_outside:false});
+        google.accounts.id.initialize({client_id:GOOGLE_WEB_CLIENT_ID,callback:resp=>{if(resp&&resp.credential)finishGoogle(resp.credential);},auto_select:false,cancel_on_tap_outside:false});
         gisInitialized=true;
       }
       const holder=gisHolder();holder.innerHTML='';
@@ -10793,7 +10874,7 @@ setInterval(()=>{if(!document.hidden)refreshAccountSnapshot();},60000);
       google.accounts.id.renderButton(holder,{type:'standard',theme:document.documentElement.dataset.appearance==='dark'?'filled_black':'outline',size:'large',text:'continue_with',shape:'pill',logo_alignment:'center',width:w});
       let tries=0;
       const check=()=>{
-        if(holder.querySelector('iframe')){showOfficialGoogleButton();return;}
+        if(holder.querySelector('iframe')){holder.classList.add('ready');el('welcomeGoogle').style.display='none';gisReady=true;return;}
         if(++tries<30)setTimeout(check,150);
       };check();
       return true;
@@ -10810,14 +10891,18 @@ setInterval(()=>{if(!document.hidden)refreshAccountSnapshot();},60000);
     script.onerror=()=>{gisLoading=false;showStatus(googleStatusId,'تعذّر تحميل Google، تحقق من الاتصال وحاول مجدداً.');};
     document.head.appendChild(script);
   };
-  loadGisButton();
+  parseGoogleRedirect();
   el('welcomeGoogle').addEventListener('click',()=>{
       clearStatus(googleStatusId);
       const b=bridge();
       if(b&&b.googleSignIn){window.__plynGoogleCredential=finishGoogle;window.__plynGoogleError=message=>{setLoading('welcomeGoogle',false,'');showStatus(googleStatusId,message&&/[\u0600-\u06FF]/.test(message)?message:'تعذّر فتح اختيار حساب Google، حاول مجدداً.');};try{b.googleSignIn();return;}catch(e){}}
-      /* Fallback only: GIS not ready yet, (re)load it; the official
-         button then replaces this one visibly. */
-      loadGisButton();
+      try{
+        setLoading('welcomeGoogle',true,'جارٍ فتح Google…');
+        location.assign(buildGoogleAuthUrl());
+      }catch(e){
+        setLoading('welcomeGoogle',false,'');
+        loadGisButton();
+      }
     });
   el('welcomeLoginLink').addEventListener('click',()=>setView('login'));
   el('welcomeSignupBack').addEventListener('click',()=>setView('landing'));
