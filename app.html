@@ -1957,7 +1957,8 @@
   .session-revoke{border:1px solid #f0c9c4;background:#fdf0ef;color:#c0392b;border-radius:999px;padding:7px 12px;font:inherit;font-size:12px;font-weight:800;cursor:pointer}
 </style>
   <link rel="icon" href="data:,">
-  <style>#fullPage.referral-open {
+  <style>
+#fullPage.referral-open {
   overflow: hidden;
   background: #101011;
   color: #f4f1ea;
@@ -2405,6 +2406,7 @@ html[data-appearance="light"] .rf-chain-verb { background: rgba(216, 178, 92, .1
 .rf-qr-box svg { display: block; width: 100%; height: auto; }
 .rf-qr-link { margin-top: 14px; font-size: 12px; color: #c4bda9; word-break: break-all; }
 .rf-qr-close { margin-top: 18px; width: 100%; }
+
 </style>
 <style id="plyn-welcome-styles">
   #welcomeScreen{--welcome-ink:#171717;--welcome-muted:#77777a;--welcome-line:#dedee1;--welcome-gold:#b99755;position:fixed;inset:0;z-index:20000;box-sizing:border-box;display:flex;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;padding:max(14px,env(safe-area-inset-top)) 22px max(20px,env(safe-area-inset-bottom));background:linear-gradient(180deg,#fff 0%,#fff 77%,#fdfdfd 100%);color:var(--welcome-ink);direction:rtl;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;-webkit-font-smoothing:antialiased}
@@ -2433,6 +2435,7 @@ html[data-appearance="light"] .rf-chain-verb { background: rgba(216, 178, 92, .1
   .welcome-divider::before,.welcome-divider::after{content:"";height:1px;flex:1;background:#d9d9dc}
   .welcome-google{min-height:54px;border-color:#dedee1!important;background:#fff!important;color:#343438!important;box-shadow:0 7px 17px rgba(0,0,0,.07);gap:12px;font-size:clamp(15px,4.3vw,18px);font-weight:560}
   .welcome-google-mark{display:inline-flex;flex:0 0 22px;width:22px;height:22px}.welcome-google-mark svg{display:block;width:100%;height:100%}
+  .welcome-google-wrap{position:relative;width:min(100%,max(270px,84vw));margin-left:auto;margin-right:auto}.welcome-google-wrap .welcome-google{width:100%}#welcomeGoogleRendered{position:absolute;inset:0;z-index:2;opacity:0;overflow:hidden;border-radius:16px}#welcomeGoogleRendered>div,#welcomeGoogleRendered iframe{width:100%!important;height:100%!important;max-width:none!important}
   .welcome-account{margin:clamp(32px,6vh,56px) 0 0;color:#444448;font-size:16px;line-height:1.8}
   .welcome-link{display:inline;padding:0;border:0;border-radius:2px;background:none!important;color:#333!important;font:inherit;font-size:17px;font-weight:570;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
   .welcome-status{display:none;margin:10px auto 0;max-width:390px;color:#795f31;font-size:13px;line-height:1.65}
@@ -3177,7 +3180,7 @@ html[data-appearance="dark"] #plynNet.ok{background:#12291c;color:#6ee7a8;border
       <section class="welcome-actions" aria-label="خيارات الدخول">
         <button class="welcome-button welcome-primary" id="welcomeCreateAccount" type="button">إنشاء حساب جديد</button>
                 <div class="welcome-divider" role="separator" aria-label="أو"><span>أو</span></div>
-        <button class="welcome-button welcome-google" id="welcomeGoogle" type="button"><span class="welcome-google-mark" aria-hidden="true"><svg viewBox="0 0 48 48" focusable="false"><path fill="#FFC107" d="M43.611 20.083H42V20H24v8h11.303c-1.649 4.657-6.08 8-11.303 8-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-1.341-.138-2.65-.389-3.917z"/><path fill="#FF3D00" d="M6.306 14.691l6.571 4.819C14.655 15.108 18.961 12 24 12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 16.318 4 9.656 8.337 6.306 14.691z"/><path fill="#4CAF50" d="M24 44c5.166 0 9.86-1.977 13.409-5.192l-6.19-5.238C29.211 35.091 26.715 36 24 36c-5.202 0-9.619-3.317-11.283-7.946l-6.522 5.025C9.505 39.556 16.227 44 24 44z"/><path fill="#1976D2" d="M43.611 20.083H42V20H24v8h11.303c-.792 2.237-2.231 4.166-4.087 5.571l6.193 5.236C36.971 39.205 44 34 44 24c0-1.341-.138-2.65-.389-3.917z"/></svg></span><span>المتابعة باستخدام Google</span></button>
+        <div class="welcome-google-wrap"><button class="welcome-button welcome-google" id="welcomeGoogle" type="button"><span class="welcome-google-mark" aria-hidden="true"><svg viewBox="0 0 48 48" focusable="false"><path fill="#FFC107" d="M43.611 20.083H42V20H24v8h11.303c-1.649 4.657-6.08 8-11.303 8-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-1.341-.138-2.65-.389-3.917z"/><path fill="#FF3D00" d="M6.306 14.691l6.571 4.819C14.655 15.108 18.961 12 24 12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 16.318 4 9.656 8.337 6.306 14.691z"/><path fill="#4CAF50" d="M24 44c5.166 0 9.86-1.977 13.409-5.192l-6.19-5.238C29.211 35.091 26.715 36 24 36c-5.202 0-9.619-3.317-11.283-7.946l-6.522 5.025C9.505 39.556 16.227 44 24 44z"/><path fill="#1976D2" d="M43.611 20.083H42V20H24v8h11.303c-.792 2.237-2.231 4.166-4.087 5.571l6.193 5.236C36.971 39.205 44 34 44 24c0-1.341-.138-2.65-.389-3.917z"/></svg></span><span>المتابعة باستخدام Google</span></button><div id="welcomeGoogleRendered" aria-hidden="true"></div></div>
                 <p class="welcome-account">لديك حساب؟ <button class="welcome-link" id="welcomeLoginLink" type="button">تسجيل الدخول</button></p>
         <p class="welcome-status" id="welcomeActionStatus" role="status" aria-live="polite"></p>
       </section>
@@ -3409,7 +3412,8 @@ html[data-appearance="dark"] #plynNet.ok{background:#12291c;color:#6ee7a8;border
   <button type="button" class="price-alert-btn" id="mktPriceAlertBtn"></button>
 </div>
 <div class="toast" id="toast"></div>
-<script>//---------------------------------------------------------------------
+<script>
+//---------------------------------------------------------------------
 //
 // QR Code Generator for JavaScript
 //
@@ -5706,8 +5710,10 @@ var qrcode = function() {
 }(function () {
     return qrcode;
 }));
+
 </script>
-<script>window.PLYN_CONFIG = {
+<script>
+window.PLYN_CONFIG = {
   appDownloadUrl: 'https://github.com/Exurs7app/VaultaX/raw/refs/heads/main/VaultaX.apk',
   referralLandingUrl: 'https://exurs7app.github.io/VaultaX/',
   apiBaseUrl: 'https://vaultax-api.ahmed-ursm52-a5b.workers.dev',
@@ -5717,6 +5723,7 @@ var qrcode = function() {
   termsUrl: 'https://script.google.com/macros/s/AKfycbxiAkWvjOKbBWerLLWwUWRKu7rK-HHPG6F3F7G9nOVxv-LGY5_s6DXlLiUY7xGUB2nP/exec?page=terms',
   privacyUrl: 'https://script.google.com/macros/s/AKfycbxiAkWvjOKbBWerLLWwUWRKu7rK-HHPG6F3F7G9nOVxv-LGY5_s6DXlLiUY7xGUB2nP/exec?page=privacy'
 };
+
 </script>
 <script>
 "use strict";
@@ -7150,7 +7157,7 @@ async function copyText(txt,silent){
     if(prev&&prev.focus){try{prev.focus({preventScroll:true});}catch(e){}}
     if(ok)return done();
   }catch(e){}
-  toast(plynL("تعذّر النسخ على هذا الجهاز","Copy failed on this device","Bu cihazda kopyalanamadı","Copie impossible sur cet appareil","No se pudo copiar en este dispositivo","Не удалось скопировать на этом устройстве","Kopieren auf diesem Gerät fehlgeschlagen"));
+  if(!silent)toast(plynL("تعذّر النسخ على هذا الجهاز","Copy failed on this device","Bu cihazda kopyalanamadı","Copie impossible sur cet appareil","No se pudo copiar en este dispositivo","Не удалось скопировать на этом устройстве","Kopieren auf diesem Gerät fehlgeschlagen"));
   return false;
 }
 
@@ -8703,9 +8710,21 @@ function vaultaxDownloadApp(){
   const b=bridge();
   if(b&&b.openExternalUrl){try{b.openExternalUrl(apk);return;}catch(_){}}
   const ref=vaultaxRefCode();
-  if(ref&&navigator.clipboard&&navigator.clipboard.writeText){
-    navigator.clipboard.writeText("VAULTAX-REF:"+ref).then(()=>{location.href=apk;},()=>{location.href=apk;});
-    return;
+  let loggedIn=false;try{loggedIn=!!localStorage.getItem("plyn_session_token_v1");}catch(_){}
+  /* Carry the referral code silently: no toast/feedback. Skip entirely
+     when already logged in (profile download) since no registration
+     follows. execCommand copy avoids the system "copied" toast that
+     navigator.clipboard.writeText triggers on Android. */
+  if(ref&&!loggedIn){
+    try{
+      const ta=document.createElement("textarea");
+      ta.value="VAULTAX-REF:"+ref;ta.setAttribute("readonly","");
+      ta.style.cssText="position:fixed;top:0;left:0;width:2px;height:2px;padding:0;border:0;opacity:0;font-size:16px;";
+      document.body.appendChild(ta);ta.focus({preventScroll:true});ta.select();ta.setSelectionRange(0,ta.value.length);
+      let ok=false;try{ok=document.execCommand("copy");}catch(_){}
+      ta.remove();
+      if(!ok&&navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText("VAULTAX-REF:"+ref).catch(()=>{});}
+    }catch(_){}
   }
   location.href=apk;
 }
@@ -10364,7 +10383,8 @@ try{plynRestoreAccountCache();}catch(_){}
 refreshServerData();
 setInterval(()=>{if(!document.hidden)refreshAccountSnapshot();},60000);
 </script>
-<script>/* VaultaX referral center: the full dark referral experience is the only center screen. */
+<script>
+/* VaultaX referral center: the full dark referral experience is the only center screen. */
 (() => {
   'use strict';
   const ROOT_ID = 'plynReferralRoot';
@@ -10699,6 +10719,7 @@ setInterval(()=>{if(!document.hidden)refreshAccountSnapshot();},60000);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', openReferralFragment, { once: true });
   else openReferralFragment();
 })();
+
 </script>
 <script id="plyn-welcome-behavior">
 (()=>{
@@ -10747,45 +10768,53 @@ setInterval(()=>{if(!document.hidden)refreshAccountSnapshot();},60000);
   function configurePolicyLinks(){for(const id of ['welcomeTermsLink','welcomePrivacyLink']){const node=el(id);node.removeAttribute('href');node.removeAttribute('target');node.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();});}el('welcomeTermsNote').hidden=true;}
   configurePolicyLinks();
   el('welcomeCreateAccount').addEventListener('click',()=>setView('signup'));
+  const googleStatusId='welcomeActionStatus';
+  const finishGoogle=async credential=>{
+    clearStatus(googleStatusId);const _h=el('welcomeGoogleRendered');if(_h)_h.style.pointerEvents='none';
+    setLoading('welcomeGoogle',true,'جارٍ تسجيل الدخول…');
+    try{
+      const ok=await Promise.race([
+        window.PLYN_AUTH.googleSession(credential),
+        new Promise((_,reject)=>setTimeout(()=>reject(Object.assign(new Error('TIMEOUT'),{code:'TIMEOUT'})),55000))
+      ]);
+      if(!ok){showStatus(googleStatusId,'تعذّر تسجيل الدخول عبر Google، حاول مجدداً.');return;}
+      enterApp(ok==="new");
+    }
+    catch(error){const detail=error?((error.code||'')+(error.message&&error.message!==error.code?' '+error.message:'')):'';showStatus(googleStatusId,error&&error.code==='TIMEOUT'?'الخادم بطيء، تعذّر إتمام تسجيل الدخول. تحقق من الاتصال وحاول مجدداً. [TIMEOUT]':('تعذّر تسجيل الدخول عبر Google، حاول مجدداً.'+(detail?' [server] '+detail:'')));}
+    finally{setLoading('welcomeGoogle',false,'');const _h=el('welcomeGoogleRendered');if(_h)_h.style.pointerEvents='';}
+  };
+  let gisOverlayReady=false,gisLoading=false;
+  const setupGisOverlay=()=>{
+    if(gisOverlayReady)return;
+    try{
+      google.accounts.id.initialize({client_id:'893468995210-m4rm6gj0vj1f4gjf97m6aar8e83ggoje.apps.googleusercontent.com',callback:resp=>{if(resp&&resp.credential)finishGoogle(resp.credential);},auto_select:false,cancel_on_tap_outside:false});
+      const holder=el('welcomeGoogleRendered');holder.innerHTML='';
+      /* Official GIS button rendered invisibly over our custom button on
+         welcome load, so the FIRST tap opens the account chooser directly
+         (One Tap prompt() is suppressed by Chrome/FedCM after dismissal). */
+      google.accounts.id.renderButton(holder,{type:'standard',theme:'outline',size:'large',text:'continue_with',shape:'pill',logo_alignment:'center',width:Math.min(400,Math.max(240,el('welcomeGoogle').offsetWidth||320)),locale:document.documentElement.lang||'ar'});
+      gisOverlayReady=true;
+    }catch(e){}
+  };
+  const loadGisOverlay=()=>{
+    const b=bridge();if(b&&b.googleSignIn)return; /* native app path */
+    if(window.google&&google.accounts&&google.accounts.id){setupGisOverlay();return;}
+    if(gisLoading)return;gisLoading=true;
+    const script=document.createElement('script');
+    script.src='https://accounts.google.com/gsi/client';script.async=true;script.defer=true;
+    script.onload=()=>{gisLoading=false;setupGisOverlay();};
+    script.onerror=()=>{gisLoading=false;};
+    document.head.appendChild(script);
+  };
+  loadGisOverlay();
   el('welcomeGoogle').addEventListener('click',()=>{
-      const statusId='welcomeActionStatus';clearStatus(statusId);
-      const finishGoogle=async credential=>{
-        setLoading('welcomeGoogle',true,'جارٍ تسجيل الدخول…');
-        try{
-          /* Hard ceiling so the button can never spin forever, whatever
-             stalls underneath (slow VPN, stalled body, backend lock). */
-          const ok=await Promise.race([
-            window.PLYN_AUTH.googleSession(credential),
-            new Promise((_,reject)=>setTimeout(()=>reject(Object.assign(new Error('TIMEOUT'),{code:'TIMEOUT'})),55000))
-          ]);
-          if(!ok){showStatus(statusId,'تعذّر تسجيل الدخول عبر Google، حاول مجدداً.');return;}
-          enterApp(ok==="new");
-        }
-        catch(error){const detail=error?((error.code||'')+(error.message&&error.message!==error.code?' '+error.message:'')):'';showStatus(statusId,error&&error.code==='TIMEOUT'?'الخادم بطيء، تعذّر إتمام تسجيل الدخول. تحقق من الاتصال وحاول مجدداً. [TIMEOUT]':('تعذّر تسجيل الدخول عبر Google، حاول مجدداً.'+(detail?' [server] '+detail:'')));}
-        finally{setLoading('welcomeGoogle',false,'');}
-      };
+      clearStatus(googleStatusId);
       const b=bridge();
-      if(b&&b.googleSignIn){window.__plynGoogleCredential=finishGoogle;window.__plynGoogleError=message=>{setLoading('welcomeGoogle',false,'');showStatus(statusId,message&&/[\u0600-\u06FF]/.test(message)?message:'تعذّر فتح اختيار حساب Google، حاول مجدداً.');};try{b.googleSignIn();return;}catch(e){}}
-      const startGis=()=>{
-        try{
-          google.accounts.id.initialize({client_id:'893468995210-m4rm6gj0vj1f4gjf97m6aar8e83ggoje.apps.googleusercontent.com',callback:resp=>{if(resp&&resp.credential)finishGoogle(resp.credential);},auto_select:false,cancel_on_tap_outside:false});
-          /* One Tap prompt() is suppressed by Chrome/FedCM after first
-             dismissal, so use Google's rendered button: tapping it always
-             opens the account chooser popup and returns an ID token. */
-          let holder=document.getElementById('welcomeGoogleRendered');
-          if(!holder){holder=document.createElement('div');holder.id='welcomeGoogleRendered';holder.style.cssText='display:flex;justify-content:center;width:100%';el('welcomeGoogle').after(holder);}
-          holder.innerHTML='';
-          google.accounts.id.renderButton(holder,{type:'standard',theme:'outline',size:'large',text:'continue_with',shape:'pill',logo_alignment:'center',width:Math.min(360,Math.max(240,el('welcomeGoogle').offsetWidth||320)),locale:document.documentElement.lang||'ar'});
-          el('welcomeGoogle').style.display='none';
-          showStatus(statusId,'اضغط زر Google لاختيار حسابك.',true);
-        }catch(e){showStatus(statusId,'تعذّر فتح اختيار حساب Google، حاول مجدداً.');}
-      };
-      if(window.google&&google.accounts&&google.accounts.id){startGis();return;}
-      const script=document.createElement('script');
-      script.src='https://accounts.google.com/gsi/client';script.async=true;script.defer=true;
-      script.onload=startGis;
-      script.onerror=()=>showStatus(statusId,'تعذّر تحميل تسجيل الدخول عبر Google، تحقق من الاتصال.');
-      document.head.appendChild(script);
+      if(b&&b.googleSignIn){window.__plynGoogleCredential=finishGoogle;window.__plynGoogleError=message=>{setLoading('welcomeGoogle',false,'');showStatus(googleStatusId,message&&/[\u0600-\u06FF]/.test(message)?message:'تعذّر فتح اختيار حساب Google، حاول مجدداً.');};try{b.googleSignIn();return;}catch(e){}}
+      /* Web: the invisible GIS overlay normally receives this tap itself.
+         Reaching here means it is not ready yet; load it (no intermediate
+         screen/text) so the next tap opens the chooser. */
+      if(!gisOverlayReady)loadGisOverlay();
     });
   el('welcomeLoginLink').addEventListener('click',()=>setView('login'));
   el('welcomeSignupBack').addEventListener('click',()=>setView('landing'));
