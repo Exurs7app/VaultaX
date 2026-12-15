@@ -3,50 +3,35 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>VaultaX — تحميل التطبيق</title>
-<meta name="description" content="حمّل تطبيق VaultaX الرسمي للأندرويد.">
+<title>VaultaX</title>
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
   body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#0e0e10;color:#f4f4f4;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
-  .card{max-width:420px;width:100%;text-align:center;background:#1a1a1d;border:1px solid #26262a;border-radius:24px;padding:40px 28px}
-  .logo{font-size:40px;font-weight:800;letter-spacing:.5px}
+  .card{max-width:420px;width:100%;text-align:center;background:#1a1a1d;border:1px solid #26262a;border-radius:24px;padding:44px 28px}
+  .logo{font-size:42px;font-weight:800;letter-spacing:.5px}
   .logo span{color:#f5c518}
-  p{color:#b8b8be;margin:16px 0 8px;line-height:1.7;font-size:16px}
-  .ref{display:none;margin:14px auto 4px;background:#2a2110;color:#f2c94c;border:1px solid #4a3a14;border-radius:12px;padding:10px 14px;font-size:14px}
-  .ref b{direction:ltr;display:inline-block}
-  button{margin-top:26px;width:100%;background:#f5c518;color:#111;border:0;border-radius:14px;padding:16px;font-size:18px;font-weight:700;cursor:pointer}
+  button{margin-top:30px;width:100%;background:#f5c518;color:#111;border:0;border-radius:14px;padding:16px;font-size:18px;font-weight:700;cursor:pointer;font-family:inherit}
   button:active{transform:scale(.98)}
-  .note{font-size:13px;color:#8a8a91;margin-top:16px}
-  .done{display:none;color:#4caf50;font-size:14px;margin-top:14px}
 </style>
 </head>
 <body>
   <main class="card">
     <div class="logo">Vaulta<span>X</span></div>
-    <p>منصة VaultaX لتداول العملات الرقمية.<br>حمّل التطبيق الرسمي للأندرويد وابدأ الآن.</p>
-    <div class="ref" id="refBox">دعوة من صديق — كود الدعوة: <b id="refCode"></b><br>سيُعبَّأ تلقائياً عند إنشاء حسابك.</div>
-    <button id="downloadBtn" type="button">تحميل VaultaX</button>
-    <div class="done" id="doneMsg">بدأ التحميل ✓ افتح التطبيق بعد التثبيت وسجّل حسابك.</div>
-    <p class="note">أندرويد فقط حالياً. عند التثبيت قد يطلب هاتفك السماح بالتثبيت من المتصفح.</p>
+    <button id="downloadBtn" type="button">تنزيل التطبيق</button>
   </main>
 <script>
 (function () {
   var APK_URL = 'https://github.com/Exurs7app/VaultaX/raw/refs/heads/main/VaultaX.apk';
-  var params = new URLSearchParams(location.search);
-  var ref = (params.get('ref') || '').trim();
+  var ref = (new URLSearchParams(location.search).get('ref') || '').trim();
   if (ref && !/^[A-Za-z0-9_-]{1,64}$/.test(ref)) ref = '';
-  if (ref) {
-    document.getElementById('refCode').textContent = ref;
-    document.getElementById('refBox').style.display = 'block';
-    setTimeout(function () {
-      location.href = 'vaultax://ref/' + encodeURIComponent(ref);
-    }, 600);
-  }
+  var isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   document.getElementById('downloadBtn').addEventListener('click', function () {
-    var go = function () {
-      document.getElementById('doneMsg').style.display = 'block';
-      location.href = APK_URL;
-    };
+    if (isIOS) {
+      location.href = 'app.html' + (ref ? '?ref=' + encodeURIComponent(ref) : '');
+      return;
+    }
+    var go = function () { location.href = APK_URL; };
     if (ref && navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText('VAULTAX-REF:' + ref).then(go, go);
     } else if (ref) {
