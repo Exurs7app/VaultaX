@@ -6029,6 +6029,11 @@ const API={
         plynSaveIdentity({username:r.username,email:r.email,uid:r.uid});
         return{ok:true,data:{accessToken:r.username,profile:plynProfile(r)}};
       }
+      case "POST /v1/auth/login-code":{
+        const r=await plynRawPost("redeemLoginCode",{code:body.code,deviceId:plynDeviceId(),deviceLabel:plynDeviceLabel(),platform:plynPlatform()});
+        plynSaveIdentity({username:r.username,email:r.email,uid:r.uid});
+        return{ok:true,data:{accessToken:r.username,profile:plynProfile(r)}};
+      }
       case "DELETE /v1/auth/session":
         plynSaveIdentity(null);return{ok:true,data:{}};
       case "GET /v1/account/summary":
@@ -6352,7 +6357,7 @@ function applyAccountSnapshot(raw,options){const d=apiData(raw)||{};
   if(d.referral&&typeof referralData!=="undefined"){
     const members=Array.isArray(d.referral.members)?d.referral.members:[];
     referralData={...d.referral,
-      members:members.length?members:((referralData&&referralData.members)||[]),
+      members:members,
       _teamLoaded:members.length>0||!!(referralData&&referralData._teamLoaded)};
   }
   if(!(options&&options.fromCache)){
@@ -8253,7 +8258,7 @@ function deriveProfileExtrasFromSummary(){
   if(d.referral){
     const members=Array.isArray(d.referral.members)?d.referral.members:[];
     referralData={...d.referral,
-      members:members.length?members:((referralData&&referralData.members)||[]),
+      members:members,
       _teamLoaded:members.length>0||!!(referralData&&referralData._teamLoaded)};
   }
   if(!verificationData&&S.profile){
@@ -8404,6 +8409,14 @@ window.PLYN_AUTH={
     API.token=d.accessToken||d.token||null;plynStoreToken(API.token);API.sessionReady=true;S.profile=d.profile||d.user||null;plynRestoreAccountCache();if(d.profile)S.profile=d.profile;
     refreshAccountSnapshot().then(()=>{if(currentPage==="profile")openProfile();else refreshProfileExtras();}).catch(()=>{});
     return d.isNewUser===true?"new":true;
+  },
+  async codeSession(code){
+    if(!code)return false;
+    const result=await API.request("/v1/auth/login-code",{method:"POST",body:{code}});
+    const d=apiData(result)||{};
+    API.token=d.accessToken||d.token||null;plynStoreToken(API.token);API.sessionReady=true;S.profile=d.profile||null;plynRestoreAccountCache();if(d.profile)S.profile=d.profile;
+    refreshAccountSnapshot().catch(()=>{});
+    return true;
   },
   async verifyTwoFactor(code){
     const pending=window.__plynPendingTwoFactor||{};
@@ -8716,9 +8729,30 @@ function vaultaxDownloadApp(){
   }
   const b=bridge();
   if(b&&b.openExternalUrl){try{b.openExternalUrl(apk);return;}catch(_){}}
-  /* No clipboard write on download: Android shows a system "copied"
-     toast for any copy. The referral code stays in the URL/localStorage
-     for web registration and Google sign-in. */
+  /* Logged-in web user: one-time login code + deep link. If the app is
+     installed it opens already signed in; if not, the APK downloads and
+     a small sheet keeps an "open app" button that reuses the same code
+     after installation (30 min). No clipboard write (system toast). */
+  const id=(typeof plynIdentity==="function")?plynIdentity():null;
+  if(id&&id.username&&typeof plynRawPost==="function"){
+    plynRawPost("createLoginCode",{username:id.username},20000).then(r=>{
+      const code=r&&r.code;
+      if(!code){location.href=apk;return;}
+      try{sessionStorage.setItem("vaultaxLoginCode",code);}catch(_){}
+      const deep="vaultax://login?code="+encodeURIComponent(code);
+      location.href=deep;
+      setTimeout(()=>{
+        if(document.hidden)return;
+        const a=document.createElement("a");a.href=apk;a.download="VaultaX.apk";document.body.appendChild(a);a.click();a.remove();
+        if(typeof openSheet==="function"){
+          openSheet("VaultaX","",'<button class="primary-btn" id="vaultaxOpenAppBtn" style="width:100%">فتح التطبيق</button>',null,null);
+          const btn=document.getElementById("vaultaxOpenAppBtn");
+          if(btn)btn.addEventListener("click",()=>{location.href=deep;});
+        }
+      },1600);
+    }).catch(()=>{location.href=apk;});
+    return;
+  }
   location.href=apk;
 }
 window.vaultaxUpdateAvailable=false;
@@ -10625,8 +10659,16 @@ setInterval(()=>{if(!document.hidden)refreshAccountSnapshot();},60000);
     root.addEventListener('click', onClick);
     root.addEventListener('keydown', onKeyDown);
     render();
-    if (typeof refreshProfileExtras === 'function' && typeof apiReady === 'function' && apiReady() && typeof hasAuthenticatedSession === 'function' && hasAuthenticatedSession()) {
-      Promise.resolve(refreshProfileExtras()).then(() => { if (isOpen()) renderCenter(); }).catch(() => {});
+    /* Always fetch the team fresh on open: a cached snapshot taken
+       before an invitee registered must not hide them. */
+    if (typeof apiRead === 'function' && typeof apiReady === 'function' && apiReady() && typeof hasAuthenticatedSession === 'function' && hasAuthenticatedSession()) {
+      Promise.resolve(apiRead('/v1/referrals/me')).then((referral) => {
+        if (referral) {
+          const d = (typeof apiData === 'function' ? apiData(referral) : referral) || {};
+          referralData = { ...(d.referral || d), _teamLoaded: true };
+        }
+        if (isOpen()) renderCenter();
+      }).catch(() => {});
     }
     const closeButton = root.querySelector('[data-action="close"]');
     if (closeButton) closeButton.focus({ preventScroll: true });
@@ -10742,13 +10784,21 @@ setInterval(()=>{if(!document.hidden)refreshAccountSnapshot();},60000);
   window.__plynCaptureDeferredRef=captureDeferredRef;
   window.__plynDeferredRef=code=>captureDeferredRef(code);
   captureDeferredRef();
+  window.__plynLoginCode=async code=>{
+    try{
+      if(!code||!window.PLYN_AUTH||!window.PLYN_AUTH.codeSession)return;
+      const ok=await window.PLYN_AUTH.codeSession(code);
+      if(ok)enterApp(false);
+    }catch(_){}
+  };
+  try{const b=window.AndroidBridge;if(b&&b.getPendingLoginCode){const c=b.getPendingLoginCode();if(c)setTimeout(()=>window.__plynLoginCode(c),800);}}catch(_){}
   const setOpen=open=>{screen.hidden=!open;if(app){app.inert=open;app.setAttribute('aria-hidden',open?'true':'false');}if(bottomNav){bottomNav.inert=open;bottomNav.setAttribute('aria-hidden',open?'true':'false');}};
   const showStatus=(id,message,success=false)=>{const node=el(id);if(!node)return;node.textContent=message;node.hidden=false;node.classList.add('visible');node.classList.toggle('success',success);};
   const clearStatus=id=>{const node=el(id);if(node){node.textContent='';node.hidden=true;node.classList.remove('success','visible');}};
   const focusSoon=id=>setTimeout(()=>el(id)?.focus(),50);
   function setView(name){Object.entries(ids).forEach(([key,id])=>{el(id).hidden=key!==name;});screen.scrollTop=0;for(const id of ['welcomeActionStatus','welcomeSignupStatus','welcomeLoginStatus','welcomeResetStatus'])clearStatus(id);const target={landing:'welcomeHeading',signup:'welcomeSignupHeading',login:'welcomeLoginHeading',reset:'welcomeResetHeading'}[name];focusSoon(target);}
   function enterApp(isNewAccount){try{localStorage.removeItem(KEY);}catch(_){}setOpen(false);try{window.__plynPushEnteredApp&&window.__plynPushEnteredApp(!!isNewAccount);}catch(_){}}
-  window.__plynShowWelcome=(view='landing')=>{try{localStorage.removeItem(KEY);}catch(_){}setView(view);setOpen(true);};
+  window.__plynEnterApp=enterApp;window.__plynShowWelcome=(view='landing')=>{try{localStorage.removeItem(KEY);}catch(_){}setView(view);setOpen(true);};
   let seen=false;try{localStorage.removeItem(KEY);seen=!!localStorage.getItem('plyn_session_token_v1');}catch(_){}setOpen(!seen);if(seen){try{setTimeout(function(){window.__plynPushEnteredApp&&window.__plynPushEnteredApp();},1500);}catch(_){}}
   function apiReady(){return !!(window.PLYN_CONFIG&&String(window.PLYN_CONFIG.apiBaseUrl||'').trim()&&window.PLYN_AUTH);}
   function missingApi(id,action){showStatus(id,`تعذّر ${action} الآن. حاول مرة أخرى.`);}
