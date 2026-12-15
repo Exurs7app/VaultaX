@@ -4,9 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="VaultaX">
 <script>(function(){try{var p=JSON.parse(localStorage.getItem("plyn_v4_state")||"null")||{};var m=["auto","dark","light"].includes(p.theme)?p.theme:"auto";var d=m==="dark"||(m==="auto"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.appearance=d?"dark":"light";document.documentElement.dataset.appearanceMode=m;}catch(e){document.documentElement.dataset.appearance="light";}})();</script>
 <title>VaultaX</title>
 <style>
@@ -2471,9 +2468,11 @@ html[data-appearance="light"] .rf-chain-verb { background: rgba(216, 178, 92, .1
   .welcome-forgot{border:0;background:none!important;padding:4px 0;color:#55555a!important;font:inherit;font-size:13px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
   .welcome-login-status{min-height:20px;margin:10px 0 0;color:#795f31;font-size:12.5px;line-height:1.65}
 
-  .welcome-tools{position:absolute;top:max(14px,env(safe-area-inset-top));left:16px;z-index:3;display:flex;flex-direction:column;gap:8px;direction:ltr}
-  .welcome-tools-row{display:flex;gap:8px}
-  .welcome-tool{display:flex;flex-direction:column;align-items:center;gap:3px;width:52px;padding:8px 2px 6px;border:1px solid rgba(127,127,140,.28);border-radius:14px;background:rgba(127,127,140,.12);color:inherit;font:inherit;font-size:10.5px;font-weight:600;cursor:pointer;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+  .welcome-tools{position:absolute;top:max(14px,env(safe-area-inset-top));left:16px;z-index:3;display:flex;flex-direction:column;direction:ltr;padding:6px;border:1px solid rgba(127,127,140,.28);border-radius:999px;background:rgba(127,127,140,.12);box-shadow:0 8px 24px rgba(0,0,0,.08);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+  .welcome-tools-row{display:flex;flex-direction:column}
+  .welcome-tool{display:flex;flex-direction:column;align-items:center;gap:3px;width:52px;padding:9px 2px 7px;border:0;border-radius:999px;background:transparent;color:inherit;font:inherit;font-size:10.5px;font-weight:600;cursor:pointer}
+  .welcome-tools .welcome-tool+.welcome-tool,.welcome-tools-row+.welcome-tool{border-top:1px solid rgba(127,127,140,.22);border-radius:0}
+  .welcome-tools-row .welcome-tool:last-child{border-bottom:1px solid rgba(127,127,140,.22)}
   .welcome-tool svg{width:20px;height:20px}
   .welcome-tool:active{transform:scale(.95)}
   .support-compact{display:grid;gap:8px;margin-top:2px}
@@ -8709,23 +8708,9 @@ function vaultaxDownloadApp(){
   }
   const b=bridge();
   if(b&&b.openExternalUrl){try{b.openExternalUrl(apk);return;}catch(_){}}
-  const ref=vaultaxRefCode();
-  let loggedIn=false;try{loggedIn=!!localStorage.getItem("plyn_session_token_v1");}catch(_){}
-  /* Carry the referral code silently: no toast/feedback. Skip entirely
-     when already logged in (profile download) since no registration
-     follows. execCommand copy avoids the system "copied" toast that
-     navigator.clipboard.writeText triggers on Android. */
-  if(ref&&!loggedIn){
-    try{
-      const ta=document.createElement("textarea");
-      ta.value="VAULTAX-REF:"+ref;ta.setAttribute("readonly","");
-      ta.style.cssText="position:fixed;top:0;left:0;width:2px;height:2px;padding:0;border:0;opacity:0;font-size:16px;";
-      document.body.appendChild(ta);ta.focus({preventScroll:true});ta.select();ta.setSelectionRange(0,ta.value.length);
-      let ok=false;try{ok=document.execCommand("copy");}catch(_){}
-      ta.remove();
-      if(!ok&&navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText("VAULTAX-REF:"+ref).catch(()=>{});}
-    }catch(_){}
-  }
+  /* No clipboard write on download: Android shows a system "copied"
+     toast for any copy. The referral code stays in the URL/localStorage
+     for web registration and Google sign-in. */
   location.href=apk;
 }
 window.vaultaxUpdateAvailable=false;
