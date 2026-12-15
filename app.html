@@ -2432,7 +2432,7 @@ html[data-appearance="light"] .rf-chain-verb { background: rgba(216, 178, 92, .1
   .welcome-divider::before,.welcome-divider::after{content:"";height:1px;flex:1;background:#d9d9dc}
   .welcome-google{min-height:54px;border-color:#dedee1!important;background:#fff!important;color:#343438!important;box-shadow:0 7px 17px rgba(0,0,0,.07);gap:12px;font-size:clamp(15px,4.3vw,18px);font-weight:560}
   .welcome-google-mark{display:inline-flex;flex:0 0 22px;width:22px;height:22px}.welcome-google-mark svg{display:block;width:100%;height:100%}
-  .welcome-google-wrap{position:relative;width:min(100%,max(270px,84vw));margin-left:auto;margin-right:auto}.welcome-google-wrap .welcome-google{width:100%}#welcomeGoogleRendered{position:absolute;inset:0;z-index:2;opacity:0;overflow:hidden;border-radius:16px}#welcomeGoogleRendered>div,#welcomeGoogleRendered iframe{width:100%!important;height:100%!important;max-width:none!important}
+  .welcome-google-wrap{position:relative;width:min(100%,max(270px,84vw));margin-left:auto;margin-right:auto}.welcome-google-wrap .welcome-google{width:100%}#welcomeGoogleRendered{position:absolute;inset:0;z-index:2;opacity:0;overflow:hidden;border-radius:16px;pointer-events:none}#welcomeGoogleRendered>div,#welcomeGoogleRendered iframe{width:100%!important;height:100%!important;max-width:none!important}
   .welcome-account{margin:clamp(32px,6vh,56px) 0 0;color:#444448;font-size:16px;line-height:1.8}
   .welcome-link{display:inline;padding:0;border:0;border-radius:2px;background:none!important;color:#333!important;font:inherit;font-size:17px;font-weight:570;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
   .welcome-status{display:none;margin:10px auto 0;max-width:390px;color:#795f31;font-size:13px;line-height:1.65}
@@ -2468,11 +2468,11 @@ html[data-appearance="light"] .rf-chain-verb { background: rgba(216, 178, 92, .1
   .welcome-forgot{border:0;background:none!important;padding:4px 0;color:#55555a!important;font:inherit;font-size:13px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
   .welcome-login-status{min-height:20px;margin:10px 0 0;color:#795f31;font-size:12.5px;line-height:1.65}
 
-  .welcome-tools{position:absolute;top:max(14px,env(safe-area-inset-top));left:16px;z-index:3;display:flex;flex-direction:column;direction:ltr;padding:6px;border:1px solid rgba(127,127,140,.28);border-radius:999px;background:rgba(127,127,140,.12);box-shadow:0 8px 24px rgba(0,0,0,.08);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
-  .welcome-tools-row{display:flex;flex-direction:column}
-  .welcome-tool{display:flex;flex-direction:column;align-items:center;gap:3px;width:52px;padding:9px 2px 7px;border:0;border-radius:999px;background:transparent;color:inherit;font:inherit;font-size:10.5px;font-weight:600;cursor:pointer}
-  .welcome-tools .welcome-tool+.welcome-tool,.welcome-tools-row+.welcome-tool{border-top:1px solid rgba(127,127,140,.22);border-radius:0}
-  .welcome-tools-row .welcome-tool:last-child{border-bottom:1px solid rgba(127,127,140,.22)}
+  .welcome-tools{position:absolute;top:max(14px,env(safe-area-inset-top));left:16px;z-index:3;display:flex;flex-direction:column;gap:10px;direction:ltr}
+  .welcome-tools-row{display:flex;flex-direction:column;gap:10px}
+  .welcome-tool{display:grid;place-items:center;width:48px;height:48px;padding:0;border:1px solid rgba(127,127,140,.22);border-radius:50%;background:rgba(255,255,255,.82);color:inherit;box-shadow:0 8px 22px rgba(0,0,0,.10);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);cursor:pointer}
+  .welcome-tool span{display:none}
+  html[data-appearance="dark"] .welcome-tool{background:rgba(32,32,38,.82)}
   .welcome-tool svg{width:20px;height:20px}
   .welcome-tool:active{transform:scale(.95)}
   .support-compact{display:grid;gap:8px;margin-top:2px}
@@ -10768,27 +10768,40 @@ setInterval(()=>{if(!document.hidden)refreshAccountSnapshot();},60000);
     catch(error){const detail=error?((error.code||'')+(error.message&&error.message!==error.code?' '+error.message:'')):'';showStatus(googleStatusId,error&&error.code==='TIMEOUT'?'الخادم بطيء، تعذّر إتمام تسجيل الدخول. تحقق من الاتصال وحاول مجدداً. [TIMEOUT]':('تعذّر تسجيل الدخول عبر Google، حاول مجدداً.'+(detail?' [server] '+detail:'')));}
     finally{setLoading('welcomeGoogle',false,'');const _h=el('welcomeGoogleRendered');if(_h)_h.style.pointerEvents='';}
   };
-  let gisOverlayReady=false,gisLoading=false;
-  const setupGisOverlay=()=>{
-    if(gisOverlayReady)return;
+  let gisOverlayReady=false,gisLoading=false,gisFailed=false,gisTimer=null;
+  const gisHolder=()=>el('welcomeGoogleRendered');
+  const disableGisOverlay=()=>{const h=gisHolder();if(h){h.style.pointerEvents='none';h.style.opacity='0';}gisOverlayReady=false;};
+  const enableGisOverlayWhenReady=()=>{
+    const h=gisHolder();if(!h)return;
+    let tries=0;
+    const check=()=>{
+      if(h.querySelector('iframe')){h.style.pointerEvents='auto';gisOverlayReady=true;gisFailed=false;if(gisTimer){clearTimeout(gisTimer);gisTimer=null;}return;}
+      if(++tries<20)setTimeout(check,150);else disableGisOverlay();
+    };check();
+  };
+  const setupGisOverlay=(visible)=>{
     try{
       google.accounts.id.initialize({client_id:'893468995210-m4rm6gj0vj1f4gjf97m6aar8e83ggoje.apps.googleusercontent.com',callback:resp=>{if(resp&&resp.credential)finishGoogle(resp.credential);},auto_select:false,cancel_on_tap_outside:false});
-      const holder=el('welcomeGoogleRendered');holder.innerHTML='';
-      /* Official GIS button rendered invisibly over our custom button on
-         welcome load, so the FIRST tap opens the account chooser directly
-         (One Tap prompt() is suppressed by Chrome/FedCM after dismissal). */
+      const holder=gisHolder();holder.innerHTML='';
       google.accounts.id.renderButton(holder,{type:'standard',theme:'outline',size:'large',text:'continue_with',shape:'pill',logo_alignment:'center',width:Math.min(400,Math.max(240,el('welcomeGoogle').offsetWidth||320)),locale:document.documentElement.lang||'ar'});
-      gisOverlayReady=true;
-    }catch(e){}
+      if(visible){holder.style.opacity='1';holder.style.pointerEvents='auto';el('welcomeGoogle').style.visibility='hidden';gisOverlayReady=true;}
+      else enableGisOverlayWhenReady();
+      return true;
+    }catch(e){disableGisOverlay();return false;}
   };
-  const loadGisOverlay=()=>{
-    const b=bridge();if(b&&b.googleSignIn)return; /* native app path */
-    if(window.google&&google.accounts&&google.accounts.id){setupGisOverlay();return;}
-    if(gisLoading)return;gisLoading=true;
+  const loadGisOverlay=(visible)=>{
+    const b=bridge();if(b&&b.googleSignIn)return;
+    if(window.google&&google.accounts&&google.accounts.id){setupGisOverlay(visible);return;}
+    if(gisLoading)return;gisLoading=true;gisFailed=false;
+    /* Dead-overlay guard: holder has pointer-events:none until the GIS
+       iframe actually exists; if GIS does not load within 3s, overlay
+       stays disabled and the custom button remains tappable. */
+    if(gisTimer)clearTimeout(gisTimer);
+    gisTimer=setTimeout(()=>{if(!gisOverlayReady){gisFailed=true;disableGisOverlay();}},3000);
     const script=document.createElement('script');
     script.src='https://accounts.google.com/gsi/client';script.async=true;script.defer=true;
-    script.onload=()=>{gisLoading=false;setupGisOverlay();};
-    script.onerror=()=>{gisLoading=false;};
+    script.onload=()=>{gisLoading=false;setupGisOverlay(visible);};
+    script.onerror=()=>{gisLoading=false;gisFailed=true;disableGisOverlay();showStatus(googleStatusId,'تعذّر تحميل Google، تحقق من الاتصال وحاول مجدداً.');};
     document.head.appendChild(script);
   };
   loadGisOverlay();
@@ -10796,10 +10809,9 @@ setInterval(()=>{if(!document.hidden)refreshAccountSnapshot();},60000);
       clearStatus(googleStatusId);
       const b=bridge();
       if(b&&b.googleSignIn){window.__plynGoogleCredential=finishGoogle;window.__plynGoogleError=message=>{setLoading('welcomeGoogle',false,'');showStatus(googleStatusId,message&&/[\u0600-\u06FF]/.test(message)?message:'تعذّر فتح اختيار حساب Google، حاول مجدداً.');};try{b.googleSignIn();return;}catch(e){}}
-      /* Web: the invisible GIS overlay normally receives this tap itself.
-         Reaching here means it is not ready yet; load it (no intermediate
-         screen/text) so the next tap opens the chooser. */
-      if(!gisOverlayReady)loadGisOverlay();
+      /* Fallback (GIS overlay not ready/failed): load GIS and show the
+         official button visibly in place for the next tap. */
+      loadGisOverlay(true);
     });
   el('welcomeLoginLink').addEventListener('click',()=>setView('login'));
   el('welcomeSignupBack').addEventListener('click',()=>setView('landing'));
