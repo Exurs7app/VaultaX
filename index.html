@@ -4,49 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VaultaX</title>
-<style>
-  *{box-sizing:border-box;margin:0;padding:0}
-  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#0e0e10;color:#f4f4f4;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
-  .card{max-width:420px;width:100%;text-align:center;background:#1a1a1d;border:1px solid #26262a;border-radius:24px;padding:44px 28px}
-  .logo{font-size:42px;font-weight:800;letter-spacing:.5px}
-  .logo span{color:#f5c518}
-  button{margin-top:30px;width:100%;background:#f5c518;color:#111;border:0;border-radius:14px;padding:16px;font-size:18px;font-weight:700;cursor:pointer;font-family:inherit}
-  button:active{transform:scale(.98)}
-</style>
-</head>
-<body>
-  <main class="card">
-    <div class="logo">Vaulta<span>X</span></div>
-    <button id="downloadBtn" type="button">تنزيل التطبيق</button>
-  </main>
+<style>body{background:#0e0e10;margin:0}</style>
 <script>
 (function () {
-  var APK_URL = 'https://github.com/Exurs7app/VaultaX/raw/refs/heads/main/VaultaX.apk';
   var ref = (new URLSearchParams(location.search).get('ref') || '').trim();
   if (ref && !/^[A-Za-z0-9_-]{1,64}$/.test(ref)) ref = '';
-  var isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
-    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  document.getElementById('downloadBtn').addEventListener('click', function () {
-    if (isIOS) {
-      location.href = 'app.html' + (ref ? '?ref=' + encodeURIComponent(ref) : '');
-      return;
-    }
-    var go = function () { location.href = APK_URL; };
-    if (ref && navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText('VAULTAX-REF:' + ref).then(go, go);
-    } else if (ref) {
-      var ta = document.createElement('textarea');
-      ta.value = 'VAULTAX-REF:' + ref;
-      ta.style.position = 'fixed'; ta.style.opacity = '0';
-      document.body.appendChild(ta); ta.select();
-      try { document.execCommand('copy'); } catch (e) {}
-      document.body.removeChild(ta);
-      go();
-    } else {
-      go();
-    }
-  });
+  // Open the full VaultaX app in the browser for every device.
+  // Downloading the Android app is done from inside the app
+  // (download icon on the welcome screen / profile menu).
+  location.replace('app.html' + (ref ? '?ref=' + encodeURIComponent(ref) : ''));
 })();
 </script>
-</body>
+</head>
+<body></body>
 </html>
