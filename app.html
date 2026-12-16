@@ -1946,7 +1946,7 @@
   html[data-appearance="dark"] .withdraw-review-grid small{color:#a0a0a6!important}
 
   /* App lock overlay */
-  #appLockOverlay{position:fixed;inset:0;z-index:999;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#f7f7f5;color:#191919;padding:24px;text-align:center}
+  #appLockOverlay{position:fixed;inset:0;z-index:30000;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#f7f7f5;color:#191919;padding:24px;text-align:center}
   #appLockOverlay.open{display:flex}
   html[data-appearance="dark"] #appLockOverlay{background:#0e0e10;color:#f2f2f2}
   #appLockOverlay .lock-logo{font-size:34px;font-weight:900;letter-spacing:6px}
@@ -1970,7 +1970,7 @@
   .session-current{color:#137a58;font-weight:800;font-size:12px}
   .session-revoke{border:1px solid #f0c9c4;background:#fdf0ef;color:#c0392b;border-radius:999px;padding:7px 12px;font:inherit;font-size:12px;font-weight:800;cursor:pointer}
 .about-hero{text-align:center;padding:10px 0 18px}.about-icon{width:80px;height:80px;margin:0 auto 12px;border-radius:24px;display:grid;place-items:center;background:linear-gradient(145deg,#1c1c1e,#000);box-shadow:0 12px 28px rgba(0,0,0,.22)}.about-icon img{width:52px;height:auto}.about-name{font-size:22px;font-weight:850}.about-ver{opacity:.6;font-size:13px;margin-top:3px}.about-rows{border:1px solid rgba(127,127,160,.18);border-radius:16px;overflow:hidden}.about-row{display:flex;justify-content:space-between;gap:12px;padding:13px 15px;font-size:14px}.about-row+.about-row{border-top:1px solid rgba(127,127,160,.14)}.about-row span{opacity:.65}.about-row b{font-weight:750}
-.legal-tabs{display:flex;gap:8px;margin:0 0 14px}.legal-tab{flex:1;padding:11px;border-radius:14px;border:1px solid rgba(127,127,160,.25);background:transparent;color:inherit;font-weight:800;font-size:14px;cursor:pointer}.legal-tab.on{background:#f5c518;color:#171717;border-color:#f5c518}.legal-body{font-size:14px;line-height:1.9;text-align:right}.legal-body h3{font-size:15.5px;margin:18px 0 6px}.legal-body p{margin:0 0 8px;opacity:.92}.legal-body ul{margin:0 0 10px;padding-inline-start:20px}.legal-body li{margin-bottom:6px}.welcome-doc-link{color:#b8860b;font-weight:800;text-decoration:underline;cursor:pointer}
+.legal-tabs{display:flex;gap:8px;margin:0 0 14px}.legal-tab{flex:1;padding:11px;border-radius:14px;border:1px solid rgba(127,127,160,.25);background:transparent;color:inherit;font-weight:800;font-size:14px;cursor:pointer}.legal-tab.on{background:#f5c518;color:#171717;border-color:#f5c518}.legal-body{font-size:14px;line-height:1.9;text-align:start}.legal-body h3{font-size:15.5px;margin:18px 0 6px}.legal-body p{margin:0 0 8px;opacity:.92}.legal-body ul{margin:0 0 10px;padding-inline-start:20px}.legal-body li{margin-bottom:6px}.welcome-doc-link{color:#b8860b;font-weight:800;text-decoration:underline;cursor:pointer}
 </style>
   <link rel="icon" href="data:,">
   <style>
@@ -2426,7 +2426,6 @@ html[data-appearance="light"] .rf-chain-verb { background: rgba(216, 178, 92, .1
 .rf-qr-actions{display:flex;gap:10px;margin-top:14px}.rf-qr-actions .rf-btn{flex:1;min-height:46px}.rf-qr-copy{background:rgba(127,127,160,.18);color:inherit;border:0}
 html[data-appearance="light"] .rf-qr-sheet{background:#fff;color:#191919;border-color:#e8e8e8}
 .rf-qr-close { margin-top: 18px; width: 100%; }
-
 </style>
 <style id="plyn-welcome-styles">
   #welcomeScreen{--welcome-ink:#171717;--welcome-muted:#77777a;--welcome-line:#dedee1;--welcome-gold:#b99755;position:fixed;inset:0;z-index:20000;box-sizing:border-box;display:flex;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;padding:max(14px,env(safe-area-inset-top)) 22px max(20px,env(safe-area-inset-bottom));background:linear-gradient(180deg,#fff 0%,#fff 77%,#fdfdfd 100%);color:var(--welcome-ink);direction:rtl;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;-webkit-font-smoothing:antialiased}
@@ -5748,7 +5747,6 @@ var qrcode = function() {
 }(function () {
     return qrcode;
 }));
-
 </script>
 <script>
 window.PLYN_CONFIG = {
@@ -5761,7 +5759,6 @@ window.PLYN_CONFIG = {
   termsUrl: 'https://script.google.com/macros/s/AKfycbxiAkWvjOKbBWerLLWwUWRKu7rK-HHPG6F3F7G9nOVxv-LGY5_s6DXlLiUY7xGUB2nP/exec?page=terms',
   privacyUrl: 'https://script.google.com/macros/s/AKfycbxiAkWvjOKbBWerLLWwUWRKu7rK-HHPG6F3F7G9nOVxv-LGY5_s6DXlLiUY7xGUB2nP/exec?page=privacy'
 };
-
 </script>
 <script>
 "use strict";
@@ -7093,6 +7090,13 @@ function fieldError(input,msg){if(!input)return toast(msg);input.setAttribute("a
   return false;}
 
 
+  Object.assign(I18N.en,{appLockSub:"Use your phone fingerprint or face",lockTitle:"VaultaX is locked",lockSub:"Use your phone fingerprint, face, or device lock to continue",useFingerprint:"Unlock",biometricUnavailable:"Please enable fingerprint in your phone settings",biometricOn:"Fingerprint lock enabled",biometricOff:"Fingerprint lock disabled"});
+  Object.assign(I18N.ar,{appLockSub:"استخدم بصمة أو وجه هاتفك",lockTitle:"VaultaX مقفل",lockSub:"استخدم بصمة أو وجه هاتفك أو قفل جهازك للمتابعة",useFingerprint:"فتح القفل",biometricUnavailable:"يرجى تمكين البصمة من إعدادات هاتفك",biometricOn:"تم تفعيل قفل البصمة",biometricOff:"تم إيقاف قفل البصمة"});
+  Object.assign(I18N.tr,{appLockSub:"Telefonunuzun parmak izini veya yüzünü kullanın",lockTitle:"VaultaX kilitli",lockSub:"Devam etmek için telefonunuzun parmak izini, yüzünü veya cihaz kilidini kullanın",useFingerprint:"Kilidi aç",biometricUnavailable:"Lütfen telefon ayarlarınızdan parmak izini etkinleştirin"});
+  Object.assign(I18N.fr,{appLockSub:"Utilisez l’empreinte ou le visage de votre téléphone",lockTitle:"VaultaX est verrouillé",lockSub:"Utilisez l’empreinte, le visage ou le verrouillage de votre téléphone pour continuer",useFingerprint:"Déverrouiller",biometricUnavailable:"Veuillez activer l’empreinte digitale dans les réglages de votre téléphone"});
+  Object.assign(I18N.es,{appLockSub:"Usa la huella o el rostro de tu teléfono",lockTitle:"VaultaX está bloqueado",lockSub:"Usa la huella, el rostro o el bloqueo de tu teléfono para continuar",useFingerprint:"Desbloquear",biometricUnavailable:"Activa la huella dactilar en los ajustes de tu teléfono"});
+  Object.assign(I18N.ru,{appLockSub:"Используйте отпечаток пальца или лицо на телефоне",lockTitle:"VaultaX заблокирован",lockSub:"Используйте отпечаток пальца, лицо или блокировку телефона, чтобы продолжить",useFingerprint:"Разблокировать",biometricUnavailable:"Включите отпечаток пальца в настройках телефона"});
+  Object.assign(I18N.de,{appLockSub:"Fingerabdruck oder Gesicht Ihres Telefons verwenden",lockTitle:"VaultaX ist gesperrt",lockSub:"Verwenden Sie Fingerabdruck, Gesicht oder Gerätesperre Ihres Telefons, um fortzufahren",useFingerprint:"Entsperren",biometricUnavailable:"Bitte aktivieren Sie den Fingerabdruck in Ihren Telefoneinstellungen"});
 /* ---------- v5 language: follows the phone, manual override wins ---------- */
 const SUPPORTED_LANGS=LANGS.map(l=>l.code);
 function detectDeviceLang(){
@@ -8165,10 +8169,15 @@ function renderAI(){
 
 const LEGAL_TERMS_HTML="<p>مرحباً بك في VaultaX، منصتك لمتابعة الأصول الرقمية وإدارة حسابك بسهولة وأمان. توضّح هذه الصفحة شروط استخدام الخدمة وكيفية حماية خصوصيتك.</p><h3>1. أهلاً بك في VaultaX</h3><p>بإنشاء حسابك أو تسجيل دخولك أو استخدامك التطبيق أو الموقع، فأنت توافق على شروط الخدمة وسياسة الخصوصية هذه. نطوّر خدمتنا باستمرار، وقد نحدّث هذه الشروط عند الحاجة، وسنعلمك داخل التطبيق بأي تغيير مهم، واستمرارك في الاستخدام بعد التحديث يعني قبولك له.</p><h3>2. خدماتنا</h3><p>تتيح لك VaultaX، بحسب توفر الخدمة في حسابك:</p><ul><li>إنشاء حسابك وإدارته وتسجيل الدخول بالبريد أو عبر Google بكل سهولة.</li><li>إيداع الأصول الرقمية وسحبها والتحويل بين مستخدمي المنصة والتبديل بين الأصول المتاحة.</li><li>متابعة أسعار العملات الرقمية والذهب لحظة بلحظة، مع تنبيهات الأسعار وملخصات السوق اليومية.</li><li>تنفيذ الصفقات المتاحة داخل المنصة وتفعيل خطط الاستثمار التلقائي عند توفرها.</li><li>برنامج الإحالة والمكافآت لمشاركة تجربتك مع أصدقائك.</li><li>التحقق من الهوية (KYC) وإشعارات فورية لحسابك وعملياتك.</li></ul><p>نسعى لإتاحة جميع الخدمات باستمرار، وقد تتغير بعض المزايا أو تتوقف مؤقتاً لأعمال تطوير أو صيانة تحسّن تجربتك.</p><h3>3. حسابك</h3><p>لفتح حساب في VaultaX يجب أن تكون بالغاً السن القانونية في بلد إقامتك، وأن يكون استخدامك لخدمات الأصول الرقمية مسموحاً في بلدك. قدّم معلومات صحيحة وحدّثها عند تغيّرها، فهي تساعدنا على خدمتك وحماية حسابك. أنت مسؤول عن أي ضرائب تنطبق على نشاطك وفق قوانين بلدك.</p><h3>4. أمان حسابك</h3><p>أمانك أولويتنا، ونشاركك هذه المسؤولية:</p><ul><li>حافظ على سرية كلمة المرور وكلمة مرور الأموال ورموز التحقق، فهي مفتاح حسابك.</li><li>فريق VaultaX لا يطلب كلمة مرورك أو رمز التحقق أبداً، لا بالبريد ولا بالواتساب ولا بأي وسيلة أخرى.</li><li>ننصحك بتفعيل التحقق بخطوتين وكلمة مرور الأموال لحماية إضافية.</li><li>إذا لاحظت أي نشاط غير معتاد في حسابك، تواصل مع الدعم فوراً وسنساعدك.</li></ul><h3>5. التحقق من الهوية (KYC)</h3><p>حرصاً على أمان جميع المستخدمين والالتزام بالأنظمة، قد نطلب منك التحقق من هويتك قبل تفعيل بعض الخدمات أو رفع حدود حسابك. العملية بسيطة: مستند هوية ساري يخصك، ونراجعه بأسرع وقت ممكن. اكتمال التحقق يفتح لك حدوداً أعلى وتجربة أكمل.</p><h3>6. الإيداع</h3><ul><li>أرسل الأصل إلى العنوان والشبكة المعروضين داخل حسابك وقت الإيداع، وتأكد منهما قبل الإرسال، فمعاملات شبكات البلوكتشين تُنفّذ مباشرة ولا يمكن التراجع عنها بعد إرسالها.</li><li>يظهر إيداعك في رصيدك بعد تأكيده على الشبكة ومراجعته، وقد يختلف الوقت بحسب ازدحام الشبكة.</li><li>رسوم شبكة البلوكتشين عند الإرسال تحددها الشبكة نفسها ولا تتحكم بها VaultaX.</li><li>قد نطلب معلومات إضافية عن بعض الإيداعات ضمن إجراءات الحماية المعتادة، ونضيفها إلى رصيدك فور اكتمال المراجعة.</li></ul><h3>7. السحب</h3><ul><li>الحد الأدنى للسحب 10 USDT، ما لم يظهر داخل التطبيق حد مختلف وقت العملية.</li><li>تُنفّذ عمليات السحب بعد استيفاء خطوات الأمان، ومنها كلمة مرور الأموال والتحقق بخطوتين عند تفعيلهما، حمايةً لأموالك.</li><li>تأكد من عنوان السحب والشبكة قبل التأكيد، فالعملية بعد تنفيذها على الشبكة لا يمكن التراجع عنها.</li><li>تظهر رسوم السحب، إن وجدت، بوضوح قبل تأكيد العملية.</li><li>قد تستغرق بعض عمليات السحب وقتاً إضافياً للمراجعة الأمنية أو بسبب ازدحام الشبكة، وسنبقيك على اطلاع بحالة عمليتك.</li></ul><h3>8. التحويل والتبديل</h3><p>عند التحويل داخل المنصة أو التبديل بين الأصول، ترى المبلغ والسعر والرسوم بوضوح قبل التأكيد، وبعد التأكيد تصبح العملية نهائية. نظراً لحركة الأسواق المستمرة، قد يختلف السعر المنفّذ اختلافاً بسيطاً عن السعر المعروض لحظة الطلب، والسعر المعتمد هو المؤكد في تفاصيل عمليتك.</p><h3>9. الصفقات وخطط الاستثمار</h3><ul><li>عند تنفيذ صفقة، تظهر لك قبل التأكيد قيمة الصفقة ونسبة الربح المتوقعة ومدة التنفيذ، ويُضاف الربح إلى رصيدك بعد اعتماد الصفقة واكتمالها.</li><li>خطط الاستثمار التلقائي تعرض مبلغ الاستثمار والمدة والعائد اليومي وإجمالي العائد المتوقع قبل التفعيل، وتُضاف الأرباح إلى حسابك بحسب جدول الخطة حتى اكتمالها.</li><li>يمكنك متابعة حالة صفقاتك وخططك وأرباحك لحظة بلحظة من سجل العمليات داخل حسابك.</li><li>تخضع كل صفقة أو خطة استثمار للشروط المعروضة وقت تفعيلها: المبلغ والمدة ونسبة العائد وطريقة احتسابه وشروط الإنهاء، فاطّلع عليها قبل التأكيد.</li><li>أسواق الأصول الرقمية متحركة بطبيعتها، وتتأثر النتائج بحركة السوق، لذا ننصحك دائماً باختيار المبلغ والخطة المناسبين لأهدافك وقدرتك.</li><li>قد يتأخر تنفيذ طلب أو يُرفض عند نقص الرصيد أو حدوث خطأ سعري واضح أو أثناء الصيانة، وسنعلمك بذلك.</li><li>إذا حدث خطأ تقني واضح أثّر على عملية، نصحّح الرصيد أو نعكس العملية لإعادة حسابك إلى وضعه الصحيح.</li></ul><h3>10. الرسوم</h3><p>نحرص على الشفافية الكاملة: أي رسوم على السحب أو التبديل أو خدمات معينة تظهر لك داخل التطبيق قبل تأكيد العملية، إضافة إلى رسوم شبكات البلوكتشين التي تحددها الشبكات نفسها. قد نحدّث الرسوم مستقبلاً، دون أن يؤثر ذلك على عمليات أكّدتها سابقاً.</p><h3>11. الإحالة والمكافآت</h3><p>ادعُ أصدقاءك عبر رابطك الخاص واستمتع بالمكافآت عند تحقق شروط البرنامج، مثل تسجيل مستخدم جديد عبر رابطك وإيداعه أو تنفيذه صفقة مؤهلة. حرصاً على عدالة البرنامج للجميع، تُحتسب المكافآت للحسابات الحقيقية فقط، ويجوز إلغاء ما نتج عن حسابات وهمية أو تلاعب. قد نطوّر البرنامج أو نعدّل شروطه مستقبلاً وسنعلمك بذلك.</p><h3>12. الاستخدام المسؤول</h3><p>للحفاظ على بيئة آمنة وموثوقة لجميع المستخدمين، يُرجى عدم استخدام VaultaX في أي نشاط مخالف للقانون، أو استخدام هوية أو حساب شخص آخر، أو محاولة تجاوز أنظمة الحماية، أو التلاعب بالأسعار أو المكافآت، أو إرسال برمجيات ضارة. التزامك بهذه القواعد يحمي حسابك ويحمي مجتمع المنصة كله.</p><h3>13. حدود المسؤولية</h3><p>نبذل قصارى جهدنا لتقديم خدمة مستقرة وآمنة. ومع ذلك، لا تتحمل VaultaX، إلى الحد الذي يسمح به القانون، نتائج تقلبات السوق وقراراتك الاستثمارية، أو إرسال أموال إلى عنوان أو شبكة غير صحيحة، أو فقدان بيانات الدخول أو تعرّض جهازك أو بريدك للاختراق، أو تأخر شبكات البلوكتشين أو مزودي الخدمات الخارجيين.</p><p>اسم VaultaX وشعاره وتصميم التطبيق ومحتواه ملك للمنصة، ولا يجوز نسخها أو استخدامها تجارياً دون إذن.</p><h3>14. نحن هنا لخدمتك</h3><p>فريق الدعم جاهز لمساعدتك:</p><ul><li>البريد: supportVaulta@proton.me</li><li>واتساب: ‎+27 84 752 8303‎</li></ul><p>قد نطلب التحقق من هويتك قبل مناقشة تفاصيل حسابك، حمايةً لخصوصيتك. وتذكّر: لا ترسل كلمة المرور أو رمز التحقق لأي أحد أبداً.</p><p>إذا تعذّر تطبيق بند من هذه الشروط، تبقى بقية البنود سارية كما هي.</p>";
 const LEGAL_PRIVACY_HTML="<p>خصوصيتك تهمنا. توضّح هذه السياسة ببساطة ما المعلومات التي نحتاجها لتشغيل حسابك، وكيف نحميها ونستخدمها لخدمتك.</p><h3>1. المعلومات التي نحتاجها لخدمتك</h3><p>لكي يعمل حسابك بسلاسة، نحتفظ بالمعلومات التالية بحسب استخدامك للخدمة:</p><ul><li><b>بيانات حسابك:</b> الاسم واسم المستخدم والبريد الإلكتروني وصورة الملف الشخصي ومعرف المستخدم (UID) ورمز الإحالة.</li><li><b>بيانات التحقق:</b> مستندات الهوية وصور التحقق عند إتمامك خطوة KYC.</li><li><b>بيانات عملياتك:</b> أرصدتك وسجل الإيداع والسحب والتحويل والتبديل والصفقات والخطط والمكافآت، حتى تراها دائماً في حسابك.</li><li><b>بيانات جهازك:</b> نوع الجهاز ونظام التشغيل وإصدار التطبيق ولغته ورمز الإشعارات، لتوصيل تنبيهاتك وحماية حسابك.</li><li><b>رسائلك إلى الدعم:</b> حتى نرد عليك ونتابع طلبك.</li></ul><h3>2. كيف نستخدم معلوماتك</h3><p>نستخدم معلوماتك لهدف واحد: تقديم خدمة ممتازة وآمنة لك، ويشمل ذلك إنشاء حسابك وتسجيل دخولك، وتنفيذ عملياتك وعرض سجلها، والتحقق من هويتك وحماية حسابك، وإرسال إشعاراتك وملخصات السوق، والرد على طلبات الدعم، وتحسين أداء الخدمة واستقرارها، والالتزام بالأنظمة المعمول بها.</p><h3>3. مشاركة المعلومات</h3><p><b>لا نبيع معلوماتك الشخصية أبداً.</b> نشارك الحد اللازم منها فقط مع مزودي الخدمات الذين يساعدوننا على تشغيل المنصة، مثل الاستضافة والبريد والإشعارات، ومع مزودي أسعار السوق عادة دون أي بيانات تعريفية عنك. وقد نشارك معلومات عند وجود التزام قانوني أو طلب رسمي من جهة مختصة.</p><h3>4. حماية معلوماتك</h3><p>نطبّق إجراءات حماية متقدمة تشمل الاتصالات المشفرة والتحكم الصارم بالصلاحيات وسجلات المراجعة، ونراجع أنظمتنا باستمرار. ودورك مهم أيضاً: حماية جهازك وبريدك وكلمات مرورك وتفعيل التحقق بخطوتين يمنح حسابك طبقة حماية إضافية قوية.</p><h3>5. حقوقك والتحكم بمعلوماتك</h3><p>معلوماتك ملكك. يمكنك عبر الدعم طلب الاطّلاع على البيانات التي نحتفظ بها عنك، أو تصحيح أي معلومة غير دقيقة، أو إغلاق حسابك وحذفه بعد تسوية رصيدك وعملياتك المعلقة والتحقق من هويتك. قد نحتفظ بسجلات العمليات والتحقق للمدة التي تفرضها الأنظمة حتى بعد إغلاق الحساب.</p><p>الخدمة مخصصة للبالغين السن القانونية، ويجوز إيقاف أي حساب يتبين أنه لقاصر.</p><h3>6. تحديث هذه السياسة والتواصل معنا</h3><p>قد نحدّث سياسة الخصوصية عند تطوير الخدمة أو تغيّر الأنظمة، وسننشر النسخة المحدثة داخل التطبيق ونعلمك بالتغييرات المهمة. لأي سؤال عن خصوصيتك، يسعدنا تواصلك:</p><ul><li>البريد: supportVaulta@proton.me</li><li>واتساب: ‎+27 84 752 8303‎</li></ul><p>شكراً لثقتك بـ VaultaX.</p>";
+const LEGAL_TERMS_HTML_EN="<p>Welcome to VaultaX, your platform for tracking digital assets and managing your account easily and securely. This page explains the terms for using the service and how we protect your privacy.</p><h3>1. Welcome to VaultaX</h3><p>By creating an account, signing in, or using the app or website, you agree to these Terms of Service and this Privacy Policy. We continuously improve our service and may update these terms when needed. We will notify you in the app of any important change, and continuing to use the service after an update means you accept it.</p><h3>2. Our services</h3><p>Subject to availability in your account, VaultaX lets you:</p><ul><li>Create and manage your account and sign in easily by email or with Google.</li><li>Deposit and withdraw digital assets, transfer between platform users, and swap between available assets.</li><li>Track cryptocurrency and gold prices in real time, with price alerts and daily market summaries.</li><li>Execute available trades on the platform and activate auto-invest plans when available.</li><li>Use the referral and rewards program to share your experience with friends.</li><li>Complete identity verification (KYC) and receive instant notifications about your account and transactions.</li></ul><p>We work to keep all services available continuously. Some features may change or pause temporarily for development or maintenance that improves your experience.</p><h3>3. Your account</h3><p>To open a VaultaX account, you must be of legal age in your country of residence, and your use of digital-asset services must be permitted in your country. Provide accurate information and update it when it changes; it helps us serve you and protect your account. You are responsible for any taxes that apply to your activity under your country's laws.</p><h3>4. Account security</h3><p>Your security is our priority, and we share this responsibility with you:</p><ul><li>Keep your password, funds password, and verification codes confidential; they are the key to your account.</li><li>The VaultaX team will never ask for your password or verification code, by email, WhatsApp, or any other means.</li><li>We recommend enabling two-factor authentication and a funds password for extra protection.</li><li>If you notice any unusual activity in your account, contact support immediately and we will help you.</li></ul><h3>5. Identity verification (KYC)</h3><p>For the safety of all users and to comply with applicable rules, we may ask you to verify your identity before enabling some services or raising your account limits. The process is simple: a valid identity document belonging to you, which we review as quickly as possible. Completing verification gives you higher limits and a fuller experience.</p><h3>6. Deposits</h3><ul><li>Send the asset to the address and network shown in your account at the time of deposit, and check both before sending. Blockchain transactions are executed directly and cannot be reversed after they are sent.</li><li>Your deposit appears in your balance after it is confirmed on the network and reviewed. Timing may vary with network congestion.</li><li>Blockchain network fees when sending are set by the network itself and are not controlled by VaultaX.</li><li>We may request additional information about some deposits as part of our standard protection procedures, and we add them to your balance as soon as the review is complete.</li></ul><h3>7. Withdrawals</h3><ul><li>The minimum withdrawal is 10 USDT, unless a different limit is shown in the app at the time of the transaction.</li><li>Withdrawals are processed after the security steps are completed, including the funds password and two-factor authentication when enabled, to protect your funds.</li><li>Check the withdrawal address and network before confirming; once processed on the network, a withdrawal cannot be reversed.</li><li>Withdrawal fees, if any, are shown clearly before you confirm the transaction.</li><li>Some withdrawals may take additional time for security review or because of network congestion. We will keep you informed of your transaction status.</li></ul><h3>8. Transfers and swaps</h3><p>When transferring within the platform or swapping between assets, you see the amount, price, and fees clearly before confirming. After confirmation, the transaction is final. Because markets move continuously, the executed price may differ slightly from the price shown at the time of the request; the confirmed price in your transaction details is the one that applies.</p><h3>9. Trades and investment plans</h3><ul><li>When you place a trade, the trade amount, expected profit percentage, and execution period are shown before confirmation. Profit is added to your balance after the trade is approved and completed.</li><li>Auto-invest plans show the investment amount, duration, daily return, and total expected return before activation. Profits are added to your account according to the plan schedule until it is complete.</li><li>You can track the status of your trades, plans, and profits in real time from your in-app transaction history.</li><li>Every trade or investment plan is subject to the terms shown when it is activated: amount, duration, return percentage, how it is calculated, and ending conditions. Please review them before confirming.</li><li>Digital-asset markets move by nature, and results are affected by market movement. We always recommend choosing an amount and plan that suit your goals and capacity.</li><li>An order may be delayed or rejected if your balance is insufficient, there is a clear pricing error, or during maintenance. We will let you know.</li><li>If a clear technical error affects a transaction, we will correct the balance or reverse the transaction to restore your account to its correct state.</li></ul><h3>10. Fees</h3><p>We are committed to full transparency: any fees for withdrawals, swaps, or specific services are shown in the app before you confirm the transaction, in addition to blockchain network fees set by the networks themselves. We may update fees in the future, without affecting transactions you have already confirmed.</p><h3>11. Referrals and rewards</h3><p>Invite your friends through your personal link and enjoy rewards when the program conditions are met, such as a new user registering through your link and depositing or completing an eligible trade. To keep the program fair for everyone, rewards are counted for genuine accounts only, and rewards resulting from fake accounts or manipulation may be cancelled. We may develop the program or change its terms in the future and will let you know.</p><h3>12. Responsible use</h3><p>To maintain a safe and trusted environment for all users, please do not use VaultaX for any unlawful activity, use another person's identity or account, attempt to bypass protection systems, manipulate prices or rewards, or send malicious software. Following these rules protects your account and the whole platform community.</p><h3>13. Limitation of liability</h3><p>We do our best to provide a stable and secure service. However, to the extent permitted by law, VaultaX is not responsible for market volatility or your investment decisions, sending funds to an incorrect address or network, losing your sign-in details or having your device or email compromised, or delays by blockchain networks or external service providers.</p><p>The VaultaX name, logo, app design, and content belong to the platform and may not be copied or used commercially without permission.</p><h3>14. We are here to help</h3><p>Our support team is ready to help you:</p><ul><li>Email: supportVaulta@proton.me</li><li>WhatsApp: +27 84 752 8303</li></ul><p>We may ask to verify your identity before discussing your account details, to protect your privacy. Remember: never send your password or verification code to anyone.</p><p>If any part of these terms cannot be applied, the remaining parts remain in effect.</p>";
+const LEGAL_PRIVACY_HTML_EN="<p>Your privacy matters to us. This policy simply explains what information we need to run your account, and how we protect and use it to serve you.</p><h3>1. Information we need to serve you</h3><p>For your account to work smoothly, we keep the following information according to how you use the service:</p><ul><li><b>Your account data:</b> name, username, email address, profile picture, user ID (UID), and referral code.</li><li><b>Verification data:</b> identity documents and verification photos when you complete the KYC step.</li><li><b>Your transaction data:</b> your balances and your deposit, withdrawal, transfer, swap, trade, plan, and reward history, so you can always see them in your account.</li><li><b>Your device data:</b> device type, operating system, app version and language, and notification token, to deliver your alerts and protect your account.</li><li><b>Your support messages:</b> so we can reply to you and follow up on your request.</li></ul><h3>2. How we use your information</h3><p>We use your information for one purpose: providing you with an excellent, secure service. This includes creating your account and signing you in, executing your transactions and showing their history, verifying your identity and protecting your account, sending your notifications and market summaries, answering support requests, improving the service's performance and stability, and complying with applicable rules.</p><h3>3. Sharing information</h3><p><b>We never sell your personal information.</b> We share only the necessary amount with service providers who help us operate the platform, such as hosting, email, and notifications, and with market-price providers usually without any data identifying you. We may share information where there is a legal obligation or an official request from a competent authority.</p><h3>4. Protecting your information</h3><p>We apply advanced protection measures including encrypted connections, strict access controls, and audit logs, and we review our systems continuously. Your role matters too: protecting your device, email, and passwords and enabling two-factor authentication gives your account a strong extra layer of protection.</p><h3>5. Your rights and control over your information</h3><p>Your information belongs to you. Through support, you can ask to see the data we hold about you, correct any inaccurate information, or close and delete your account after settling your balance and pending transactions and verifying your identity. We may keep transaction and verification records for the period required by applicable rules, even after account closure.</p><p>The service is intended for people of legal age, and any account found to belong to a minor may be suspended.</p><h3>6. Updates to this policy and contacting us</h3><p>We may update this Privacy Policy as the service develops or rules change. We will publish the updated version in the app and notify you of important changes. For any question about your privacy, we are happy to hear from you:</p><ul><li>Email: supportVaulta@proton.me</li><li>WhatsApp: +27 84 752 8303</li></ul><p>Thank you for trusting VaultaX.</p>";
 function openLegal(tab){
   const isTerms=tab!=="privacy";
-  const body='<div class="legal-tabs"><button type="button" class="legal-tab'+(isTerms?' on':'')+'" id="legalTabTerms">شروط الخدمة</button><button type="button" class="legal-tab'+(!isTerms?' on':'')+'" id="legalTabPrivacy">سياسة الخصوصية</button></div><div class="legal-body" dir="rtl">'+(isTerms?LEGAL_TERMS_HTML:LEGAL_PRIVACY_HTML)+'</div>';
-  openSheet(isTerms?"شروط الخدمة":"سياسة الخصوصية","VaultaX",body,"أوافق وأتابع",closeSheet);
+  const ar=S.lang==="ar";
+  const termsLabel=ar?"شروط الخدمة":"Terms of Service";
+  const privacyLabel=ar?"سياسة الخصوصية":"Privacy Policy";
+  const body='<div class="legal-tabs"><button type="button" class="legal-tab'+(isTerms?' on':'')+'" id="legalTabTerms">'+termsLabel+'</button><button type="button" class="legal-tab'+(!isTerms?' on':'')+'" id="legalTabPrivacy">'+privacyLabel+'</button></div><div class="legal-body" dir="'+(ar?"rtl":"ltr")+'">'+(ar?(isTerms?LEGAL_TERMS_HTML:LEGAL_PRIVACY_HTML):(isTerms?LEGAL_TERMS_HTML_EN:LEGAL_PRIVACY_HTML_EN))+'</div>';
+  openSheet(isTerms?termsLabel:privacyLabel,"VaultaX",body,ar?"أوافق وأتابع":"I agree and continue",closeSheet);
   $("sheet").classList.add("sheet-full");
   $("legalTabTerms").addEventListener("click",()=>openLegal("terms"));
   $("legalTabPrivacy").addEventListener("click",()=>openLegal("privacy"));
@@ -8582,21 +8591,23 @@ window.PLYN_AUTH={
   }
 };
 function openLanguage(){
-  const device=LANGS.find(l=>l.code===detectDeviceLang())||LANGS[1];
+  const deviceCode=detectDeviceLang();
+  const phoneLabel=plynL("حسب لغة الهاتف","Phone language","Telefon dili","Langue du téléphone","Idioma del teléfono","Язык телефона","Telefonspr ache".replace(" ",""));
   openSheet(t("language"),t("chooseLanguage"),
-    `<button class="lang-row" data-lang="auto">
-      <span class="code-badge">${uiIcon("phone")}</span>
-      <span>${esc(t("autoLang"))}<span class="sub">${esc(device.name)}</span></span>
-      ${S.langAuto?'<span class="check">✓</span>':""}</button>`+
-    LANGS.map(l=>`<button class="lang-row" data-lang="${l.code}">
-      <span class="code-badge">${l.code.toUpperCase()}</span><span>${esc(l.name)}</span>
-      ${!S.langAuto&&l.code===S.lang?'<span class="check">✓</span>':""}</button>`).join(""),
+    LANGS.map(l=>{
+      const isDevice=l.code===deviceCode;
+      const selected=S.langAuto?isDevice:l.code===S.lang;
+      return `<button class="lang-row" data-lang="${l.code}">
+        <span class="code-badge">${l.code.toUpperCase()}</span>
+        <span>${esc(l.name)}${isDevice?`<span class="sub" style="color:#d4a017;font-weight:700">${esc(phoneLabel)}</span>`:""}</span>
+        ${selected?'<span class="check">✓</span>':""}</button>`;
+    }).join(""),
     null,null);
   document.querySelectorAll("[data-lang]").forEach(b=>b.addEventListener("click",()=>{
-    if(b.dataset.lang==="auto"){S.langAuto=true;S.lang=detectDeviceLang();}
+    if(b.dataset.lang===deviceCode){S.langAuto=true;S.lang=deviceCode;}
     else{S.langAuto=false;S.lang=b.dataset.lang;}
     save();applyLanguage();closeSheet();
-    toast(t("languageChanged",{name:S.langAuto?t("autoLang"):
+    toast(t("languageChanged",{name:S.langAuto?phoneLabel:
       LANGS.find(l=>l.code===S.lang).name}));}));
 }
 let plynNotifRefreshing=false;
@@ -8635,11 +8646,10 @@ async function openSecurity(){
   openSheet(t("security"),t("moreSub"),
     `<div class="row"><span class="ic">${uiIcon("shield")}</span><span>${esc(t("twoFactor"))}<div class="sub" style="color:#888;font-size:12px">${esc(t("twoFactorSub"))}</div></span><button class="switch${security.twoFactor===true?" on":""}" id="secTwoFactor" aria-label="${esc(t("twoFactor"))}"></button></div>`+
     `<div class="row"><span class="ic">${uiIcon("lock")}</span><span>${esc(t("biometric"))}<div class="sub" style="color:#888;font-size:12px">${esc(t("appLockSub"))}</div></span><button class="switch${lock.biometric?" on":""}" id="secBiometric" aria-label="${esc(t("biometric"))}"></button></div>`+
-    `<button class="row" id="secPin"><span class="ic">${uiIcon("grid")}</span>${esc(t("appLock"))}<span style="margin-inline-start:auto;color:#888;font-size:12px">${esc(lock.enabled?t("enabled"):t("notSet"))}</span><span class="chev">›</span></button>`+
     `<button class="row" id="secFundPassword"><span class="ic">${uiIcon("lock")}</span>${esc(t("fundPasswordRow"))}<span style="margin-inline-start:auto;color:#888;font-size:12px">${esc(fundSet?t("enabled"):t("notSet"))}</span><span class="chev">›</span></button>`+
     `<button class="row" id="secChangePassword"><span class="ic">${uiIcon("shield")}</span>${esc(t("changePassword"))}<span class="chev">›</span></button>`+
     `<button class="row" id="secSessions"><span class="ic">${uiIcon("phone")}</span>${esc(t("sessions"))}<span class="chev">›</span></button>`+
-    (lock.enabled?`<button class="row" id="secLockNow"><span class="ic">${uiIcon("lock")}</span>${esc(t("lockNow"))}<span class="chev">›</span></button>`:"")+
+    (lock.biometric?`<button class="row" id="secLockNow"><span class="ic">${uiIcon("lock")}</span>${esc(t("lockNow"))}<span class="chev">›</span></button>`:"")+
     `<button class="row delete-row" id="secDeleteAccount"><span class="ic">${uiIcon("shield")}</span>${esc(plynL("حذف الحساب","Delete account","Hesabı sil","Supprimer le compte","Eliminar cuenta","Удалить аккаунт","Konto löschen"))}<span class="chev">›</span></button>`,
     t("close"),closeSheet);
   $("secTwoFactor").addEventListener("click",async e=>{
@@ -8663,7 +8673,6 @@ async function openSecurity(){
       if(ok){sw.classList.toggle("on",plynAppLockState().biometric);renderProfileExtras();}
     }finally{sw.disabled=false;}
   });
-  $("secPin").addEventListener("click",openAppLockPinSetup);
   $("secFundPassword").addEventListener("click",openFundPasswordSetup);
   $("secChangePassword").addEventListener("click",openChangePassword);
   $("secSessions").addEventListener("click",openSecuritySessions);
@@ -8771,7 +8780,7 @@ ar:[
 ["كيف يعمل كود الدعوة والفريق؟","لكل حساب كود دعوة فريد تجده في الملف الشخصي ← الدعوات. من يسجّل بكودك ينضم إلى فريقك ويظهر لديك، ويمكنك متابعة أعضاء فريقك وأرباحهم من نفس الصفحة."],
 ["ما هو رقم UID وكيف أستخدمه؟","هو معرّف حسابك الفريد في VaultaX، تجده في تفاصيل الملف الشخصي. يُستخدم لتعريف حسابك عند التحويل بين المستخدمين ولمراجعة الدعم عند الحاجة."],
 ["كيف أفعّل التحقق بخطوتين؟","من الملف الشخصي ← الأمان فعّل «التحقق بخطوتين»، وسيصلك رمز إلى بريدك أدخله للتأكيد. بعدها عند كل تسجيل دخول ستحتاج كلمة المرور ثم رمزاً يصلك بالبريد."],
-["كيف أفعّل قفل التطبيق والبصمة؟","من الملف الشخصي ← «الأمان» ← «قفل التطبيق» عيّن رقماً سرياً من 4 إلى 6 أرقام، وفعّل «الفتح بالبصمة» إذا كان جهازك يدعمها. سيُطلب الرقم أو البصمة عند فتح التطبيق."],
+["كيف أفعّل قفل التطبيق والبصمة؟","من الملف الشخصي ← «الأمان» فعّل «الفتح بالبصمة». ستظهر بصمة جهازك الأساسية للتأكيد، وعند فتح التطبيق أو العودة إليه ستظهر بصمة أو وجه هاتفك أو قفل جهازك. لا يوجد رقم سري داخل VaultaX."],
 ["نسيت كلمة المرور، ماذا أفعل؟","في شاشة تسجيل الدخول اضغط «نسيت كلمة المرور؟»، أدخل بريدك وسيصلك رمز تحقق، ثم اختر كلمة مرور جديدة."],
 ["كيف أتواصل مع الدعم؟","اكتب رسالتك في خانة «مراسلة الدعم» أسفل هذه الصفحة وأرسلها، وستصل إلى فريق الدعم مرتبطة بحسابك. اذكر رقم UID وتفاصيل العملية إن كانت المشكلة عن إيداع أو سحب."]
 ],
@@ -8785,7 +8794,7 @@ en:[
 ["How do invite codes and teams work?","Every account has a unique invite code in Profile → Referrals. Anyone who registers with your code joins your team and appears there, with team members and earnings."],
 ["What is my UID?","Your unique VaultaX account ID, shown in your profile details. It identifies your account for user-to-user transfers and support requests."],
 ["How do I enable two-factor authentication?","In Profile → Security turn on “Two-factor authentication” and enter the code sent to your email. After that, signing in needs your password plus an email code."],
-["How do I enable app lock and fingerprint?","In Profile → “Security” → “App lock” set a 4–6 digit PIN, and enable “Biometric unlock” if your device supports it. The PIN or fingerprint will be required when opening the app."],
+["How do I enable app lock and fingerprint?","In Profile → “Security”, enable “Biometric unlock”. Your phone’s own fingerprint prompt confirms it, and opening or returning to the app asks for your phone fingerprint, face, or device lock. There is no PIN inside VaultaX."],
 ["I forgot my password. What can I do?","On the sign-in screen tap “Forgot password?”, enter your email, use the verification code sent to you, then choose a new password."],
 ["How do I contact support?","Write your message in the support box below and send it; it reaches the support team linked to your account. Include your UID and transaction details for deposit or withdrawal issues."]
 ],
@@ -8863,7 +8872,7 @@ const PLYN_SUPPORT_EMAIL="supportVaulta@proton.me";
 const PLYN_SUPPORT_WHATSAPP_DISPLAY="+27 84 752 8303";
 const PLYN_SUPPORT_WHATSAPP_NUMBER="27847528303";
 
-const VAULTAX_APP_VERSION=(()=>{try{const b=window.AndroidBridge;if(b&&b.getAppVersionCode){const v=Number(b.getAppVersionCode());if(v>0)return v;}}catch(_){}return 28;})();
+const VAULTAX_APP_VERSION=(()=>{try{const b=window.AndroidBridge;if(b&&b.getAppVersionCode){const v=Number(b.getAppVersionCode());if(v>0)return v;}}catch(_){}return 29;})();
 function vaultaxIsIOS(){return /iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);}
 function vaultaxRefCode(){try{return new URLSearchParams(location.search).get("ref")||localStorage.getItem("plynRef")||"";}catch(_){return "";}}
 function vaultaxDownloadApp(){
@@ -9537,8 +9546,8 @@ function plynAppLockStore(){try{return JSON.parse(localStorage.getItem(PLYN_APP_
 function plynAppLockSave(v){try{if(v)localStorage.setItem(PLYN_APP_LOCK_KEY,JSON.stringify(v));else localStorage.removeItem(PLYN_APP_LOCK_KEY);}catch(_){}}
 function plynAppLockState(){
   const store=plynAppLockStore(),id=plynIdentity()||{};
-  const mine=!!(store&&store.hash&&id.username&&store.username===id.username);
-  return{enabled:mine,pinSet:mine,biometric:mine&&store.biometric===true};
+  const mine=!!(store&&id.username&&store.username===id.username&&store.biometric===true);
+  return{enabled:mine,pinSet:false,biometric:mine};
 }
 async function plynPinHash(salt,pin){
   const text=String(salt||"")+"|"+String(pin||"");
@@ -9554,24 +9563,28 @@ async function plynPinHash(salt,pin){
 }
 function plynB64Url(buf){return btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");}
 function plynB64UrlDecode(str){const pad="=".repeat((4-str.length%4)%4);const raw=atob((str+pad).replace(/-/g,"+").replace(/_/g,"/"));return Uint8Array.from(raw,c=>c.charCodeAt(0));}
-let plynBiometricPending=null;
-window.__plynBiometricResult=function(id,ok){
-  if(plynBiometricPending&&plynBiometricPending.id===id){const p=plynBiometricPending;plynBiometricPending=null;p.resolve(ok===true);}
+let plynBiometricPending=null,plynBiometricLastAuth=0;
+window.__plynBiometricResult=function(id,ok,code){
+  if(plynBiometricPending&&plynBiometricPending.id===id){const p=plynBiometricPending;plynBiometricPending=null;
+    if(ok===true)plynBiometricLastAuth=Date.now();
+    p.resolve({ok:ok===true,code:code||(ok===true?"success":"failed")});}
 };
 async function plynBiometricAuthenticate(register){
   const b=bridge();
   if(b&&typeof b.authenticateBiometric==="function"){
+    if(plynBiometricPending)return{ok:false,code:"busy"};
     return await new Promise(resolve=>{
       const id="bio-"+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
       plynBiometricPending={id,resolve};
-      setTimeout(()=>{if(plynBiometricPending&&plynBiometricPending.id===id){plynBiometricPending=null;resolve(false);}},90000);
-      try{b.authenticateBiometric(id);}catch(_){plynBiometricPending=null;resolve(false);}
+      setTimeout(()=>{if(plynBiometricPending&&plynBiometricPending.id===id){plynBiometricPending=null;resolve({ok:false,code:"timeout"});}},90000);
+      try{b.authenticateBiometric(id,"VaultaX",t("lockSub"),plynL("إلغاء","Cancel","İptal","Annuler","Cancelar","Отмена","Abbrechen"));}
+      catch(_){plynBiometricPending=null;resolve({ok:false,code:"unavailable"});}
     });
   }
   try{
-    if(!window.PublicKeyCredential||!navigator.credentials)return false;
+    if(!window.PublicKeyCredential||!navigator.credentials)return{ok:false,code:"unavailable"};
     const available=await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().catch(()=>false);
-    if(!available)return false;
+    if(!available)return{ok:false,code:"unavailable"};
     const challenge=crypto.getRandomValues(new Uint8Array(32));
     const store=plynAppLockStore()||{};
     if(register){
@@ -9582,123 +9595,66 @@ async function plynBiometricAuthenticate(register){
         pubKeyCredParams:[{type:"public-key",alg:-7},{type:"public-key",alg:-257}],
         authenticatorSelection:{authenticatorAttachment:"platform",userVerification:"required"},
         timeout:60000}});
-      if(!cred||!cred.rawId)return false;
-      store.credId=plynB64Url(cred.rawId);plynAppLockSave(store);
-      return true;
+      if(!cred||!cred.rawId)return{ok:false,code:"cancelled"};
+      store.username=id.username||store.username||"";store.credId=plynB64Url(cred.rawId);plynAppLockSave(store);
+      plynBiometricLastAuth=Date.now();return{ok:true,code:"success"};
     }
-    if(!store.credId)return false;
+    if(!store.credId)return{ok:false,code:"unavailable"};
     const assertion=await navigator.credentials.get({publicKey:{
       challenge,allowCredentials:[{id:plynB64UrlDecode(store.credId),type:"public-key"}],
       userVerification:"required",timeout:60000}});
-    return !!assertion;
-  }catch(_){return false;}
+    if(assertion)plynBiometricLastAuth=Date.now();
+    return{ok:!!assertion,code:assertion?"success":"cancelled"};
+  }catch(_){return{ok:false,code:"cancelled"};}
 }
 async function plynSetBiometric(on){
-  const store=plynAppLockStore();
-  if(!on){if(store){store.biometric=false;plynAppLockSave(store);}toast(t("biometricOff"));return true;}
-  if(!plynAppLockState().pinSet){toast(t("pinRequiredFirst"));return false;}
-  const ok=await plynBiometricAuthenticate(true);
-  if(!ok){toast(t("biometricUnavailable"));return false;}
-  const fresh=plynAppLockStore()||store;fresh.biometric=true;plynAppLockSave(fresh);
+  const id=plynIdentity()||{};
+  if(!id.username){toast(t("loginRequired"));return false;}
+  const result=await plynBiometricAuthenticate(on);
+  if(!result.ok){
+    if(result.code==="unavailable")toast(t("biometricUnavailable"));
+    return false;
+  }
+  if(!on){plynAppLockSave(null);toast(t("biometricOff"));return true;}
+  const store=plynAppLockStore()||{};
+  plynAppLockSave({username:id.username,biometric:true,credId:store.username===id.username?store.credId||"":""});
   toast(t("biometricOn"));return true;
 }
-function openAppLockPinSetup(){
-  if(!hasAuthenticatedSession())return toast(t("loginRequired"));
-  const state=plynAppLockState();
-  openSheet(t("appLock"),t("appLockSub"),
-    (state.pinSet?field(t("pinCurrent"),`<input id="pinCurrentInput" type="password" inputmode="numeric" maxlength="6" class="sheet-input" dir="ltr">`):"")+
-    field(t("pinNew"),`<input id="pinNewInput" type="password" inputmode="numeric" maxlength="4" class="sheet-input" dir="ltr">`)+
-    field(t("pinConfirm"),`<input id="pinConfirmInput" type="password" inputmode="numeric" maxlength="4" class="sheet-input" dir="ltr">`)+
-    (state.pinSet?`<div class="sheet-actions"><button type="button" id="pinDisableBtn">${esc(t("lockOff"))}</button></div>`:""),
-    t("save"),async()=>{
-      const current=state.pinSet?$("pinCurrentInput").value:"";
-      const next=$("pinNewInput").value,confirm=$("pinConfirmInput").value;
-      if(!/^[0-9]{4}$/.test(next))return toast(t("pinLength"));
-      if(next!==confirm)return toast(t("pinMismatch"));
-      const store=plynAppLockStore();
-      if(state.pinSet&&store){
-        if(await plynPinHash(store.salt,current)!==store.hash)return toast(t("pinWrong"));
-      }
-      const id=plynIdentity()||{};
-      const salt=Math.random().toString(36).slice(2)+Date.now().toString(36);
-      plynAppLockSave({username:id.username||"",salt,pinLength:4,hash:await plynPinHash(salt,next),
-        biometric:!!(store&&store.biometric&&store.username===id.username),
-        credId:store&&store.username===id.username?store.credId||"":""});
-      closeSheet();toast(t("pinSaved"));renderProfileExtras();
-    });
-  const disable=$("pinDisableBtn");
-  if(disable)disable.addEventListener("click",async()=>{
-    const store=plynAppLockStore();if(!store)return;
-    const current=$("pinCurrentInput").value;
-    if(await plynPinHash(store.salt,current)!==store.hash)return toast(t("pinWrong"));
-    plynAppLockSave(null);closeSheet();toast(t("lockOffDone"));renderProfileExtras();
-  });
-}
-let plynLockEntry="",plynLockAttempts=0,plynLockUntil=0;
-function plynStoredPinLength(){const st=plynAppLockStore();const n=st?Number(st.pinLength):0;return(n>=4&&n<=6)?n:0;}
-function plynRenderLockDots(){
-  const dots=$("appLockDots");if(!dots)return;
-  const total=plynStoredPinLength()||Math.max(4,plynLockEntry.length);
-  dots.innerHTML=Array.from({length:total},(_,i)=>`<span class="${i<plynLockEntry.length?"filled":""}"></span>`).join("");
-}
-function plynRememberPinLength(len){const st=plynAppLockStore();if(st&&st.pinLength!==len){st.pinLength=len;plynAppLockSave(st);}}
+let plynLockPrompting=false;
 function plynHideAppLock(){
   const overlay=$("appLockOverlay");if(overlay)overlay.classList.remove("open");
-  plynLockEntry="";plynLockAttempts=0;
 }
-async function plynTryUnlockPin(){
-  const store=plynAppLockStore();if(!store)return plynHideAppLock();
-  if(Date.now()<plynLockUntil){$("appLockError").textContent=t("lockWait");plynLockEntry="";plynRenderLockDots();return;}
-  if(await plynPinHash(store.salt,plynLockEntry)===store.hash){plynRememberPinLength(plynLockEntry.length);plynHideAppLock();return;}
-  plynLockAttempts++;plynLockEntry="";plynRenderLockDots();
-  const err=$("appLockError");err.textContent=t("pinWrong");
-  const dots=$("appLockDots");dots.classList.remove("lock-shake");void dots.offsetWidth;dots.classList.add("lock-shake");
-  if(plynLockAttempts>=5){plynLockUntil=Date.now()+30000;plynLockAttempts=0;err.textContent=t("lockWait");}
+async function plynPromptAppLock(){
+  const overlay=$("appLockOverlay");
+  if(!overlay||!overlay.classList.contains("open")||plynLockPrompting)return;
+  plynLockPrompting=true;
+  const err=$("appLockError");if(err)err.textContent="";
+  try{
+    const result=await plynBiometricAuthenticate(false);
+    if(result.ok){plynHideAppLock();return;}
+    if(err&&result.code==="unavailable")err.textContent=t("biometricUnavailable");
+  }finally{plynLockPrompting=false;}
 }
 function plynShowAppLock(){
-  if(!plynAppLockState().enabled||!hasAuthenticatedSession())return;
+  if(!plynAppLockState().biometric||!hasAuthenticatedSession())return;
   let overlay=$("appLockOverlay");
   if(!overlay){
     overlay=document.createElement("div");overlay.id="appLockOverlay";
-    overlay.innerHTML=`<div class="lock-logo">VaultaX</div><div class="lock-title">${esc(t("lockTitle"))}</div>`+
-      `<div class="lock-sub">${esc(t("lockSub"))}</div><div class="lock-dots" id="appLockDots"></div>`+
-      `<div id="appLockError"></div><div class="lock-pad" id="appLockPad"></div>`;
     document.body.appendChild(overlay);
-    const pad=$("appLockPad");
-    ["1","2","3","4","5","6","7","8","9","finger","0","back"].forEach(k=>{
-      const b=document.createElement("button");b.type="button";
-      if(k==="finger"){b.textContent=t("useFingerprint");b.className="lock-finger";b.id="appLockFinger";}
-      else if(k==="back"){b.textContent="⌫";}
-      else b.textContent=k;
-      b.addEventListener("click",async()=>{
-        if(k==="back"){plynLockEntry=plynLockEntry.slice(0,-1);plynRenderLockDots();return;}
-        if(k==="finger"){
-          if(!plynAppLockState().biometric)return;
-          if(await plynBiometricAuthenticate(false))plynHideAppLock();
-          return;
-        }
-        const cap=plynStoredPinLength()||6;
-        if(plynLockEntry.length>=cap)return;
-        plynLockEntry+=k;plynRenderLockDots();
-        const store=plynAppLockStore();
-        if(plynLockEntry.length>=4&&store&&await plynPinHash(store.salt,plynLockEntry)===store.hash){plynRememberPinLength(plynLockEntry.length);plynHideAppLock();return;}
-        if(plynLockEntry.length>=cap)plynTryUnlockPin();
-      });
-      pad.appendChild(b);
-    });
   }
-  plynLockEntry="";const err=$("appLockError");if(err)err.textContent="";
-  const finger=$("appLockFinger");if(finger)finger.style.visibility=plynAppLockState().biometric?"visible":"hidden";
-  overlay.classList.add("open");plynRenderLockDots();
-  if(plynAppLockState().biometric){
-    setTimeout(async()=>{if(overlay.classList.contains("open")&&await plynBiometricAuthenticate(false))plynHideAppLock();},350);
-  }
+  overlay.innerHTML=`<div class="lock-logo">VaultaX</div><div class="lock-title">${esc(t("lockTitle"))}</div>`+
+    `<div class="lock-sub">${esc(t("lockSub"))}</div><div id="appLockError"></div>`+
+    `<button type="button" id="appLockRetry" style="border:0;border-radius:16px;padding:14px 34px;background:#f5c518;color:#171717;font:inherit;font-weight:800;cursor:pointer">${esc(t("useFingerprint"))}</button>`;
+  $("appLockRetry").addEventListener("click",plynPromptAppLock);
+  const wasOpen=overlay.classList.contains("open");
+  overlay.classList.add("open");
+  if(!wasOpen)setTimeout(plynPromptAppLock,250);
 }
-let plynHiddenAt=0;
+let plynWasHidden=false;
 document.addEventListener("visibilitychange",()=>{
-  if(document.hidden){plynHiddenAt=Date.now();return;}
-  if(plynHiddenAt&&Date.now()-plynHiddenAt>60000)plynShowAppLock();
-  plynHiddenAt=0;
+  if(document.hidden){if(!plynBiometricPending)plynWasHidden=true;return;}
+  if(plynWasHidden&&!plynBiometricPending&&Date.now()-plynBiometricLastAuth>1500)plynShowAppLock();
+  plynWasHidden=false;
 });
 setTimeout(()=>plynShowAppLock(),600);
 
@@ -9805,6 +9761,7 @@ renderMenuDot();setInterval(renderMenuDot,4000);
 /* Android back: topmost sheet first, then full-screen page,
    then screen history; only Home with nothing open exits the app. */
 window.handleAndroidBack=function(){
+  if(document.getElementById("appLockOverlay")?.classList.contains("open"))return true;
   const upd=document.getElementById("vaultaxUpdateOverlay");
   if(upd){
     if(upd.dataset.force==="1")return true;
@@ -11350,7 +11307,6 @@ setInterval(()=>{if(!document.hidden)refreshAccountSnapshot();},60000);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', openReferralFragment, { once: true });
   else openReferralFragment();
 })();
-
 </script>
 <script id="plyn-welcome-behavior">
 (()=>{
