@@ -1334,7 +1334,7 @@
   .market-pair-line{display:flex;align-items:center;gap:7px}
   .market-symbol-pill{padding:4px 8px;border:1px solid #eee8d0;border-radius:7px;background:#fffbec;color:#75601e;font-size:10px;font-weight:850;letter-spacing:.35px;direction:ltr}
   .market-price-currency{color:#9892a0;font-size:10px;font-weight:700;letter-spacing:.6px}
-  .market-current-price{margin-top:6px;color:#292437;font-size:clamp(30px,8.3vw,38px);font-weight:820;letter-spacing:-1.15px;line-height:1.12;overflow-wrap:anywhere}
+  .market-current-price{transition:color .35s} .market-current-price.tick-up{color:#16a34a!important} .market-current-price.tick-down{color:#dc2626!important} .market-current-price{margin-top:6px;color:#292437;font-size:clamp(30px,8.3vw,38px);font-weight:820;letter-spacing:-1.15px;line-height:1.12;overflow-wrap:anywhere}
   .market-change-line{display:flex;align-items:center;gap:7px;margin-top:5px;min-height:22px;color:#888391;font-size:10.5px}
   .market-change-badge{padding:4px 7px;border-radius:8px;background:#eff9f3;color:#168454;font-size:10px;font-weight:800;direction:ltr}
   .market-change-badge.neg{background:#fff1f2;color:#c94d5c}
@@ -6532,7 +6532,7 @@ async function refreshMarketQuotes(){
   try{
     const results=await Promise.allSettled([
       publicMarketJSON("https://data-api.binance.vision/api/v3/ticker/24hr?symbols="+encodeURIComponent(JSON.stringify(["BTCUSDT","ETHUSDT","SOLUSDT","BNBUSDT","XRPUSDT"]))),
-      publicMarketJSON("https://xaus.com/api/v1/spot?compact=1"),
+      fetchGoldLive(),
       publicMarketJSON("https://xaus.com/api/v1/history"),
       publicMarketJSON("https://api.exchange.coinbase.com/products/USDT-USD/ticker"),
       publicMarketJSON("https://api.exchange.coinbase.com/products/USDT-USD/stats")
@@ -6545,8 +6545,8 @@ async function refreshMarketQuotes(){
         m.low=Number.isFinite(Number(q.lowPrice))?Number(q.lowPrice):null;});
     }
     if(results[1].status==="fulfilled"){
-      const payload=results[1].value,price=Number(payload.spot_usd_oz??(payload.xau&&payload.xau.price)),m=markets.find(x=>x.sym==="XAUUSD");
-      if(m&&Number.isFinite(price)&&price>0){m.price=price;const state=payload.data_state&&payload.data_state.status;m.stale=!!state&&state!=="fresh"&&isGoldMarketOpen();
+      const payload=results[1].value,price=Number(payload.price),m=markets.find(x=>x.sym==="XAUUSD");
+      if(m&&Number.isFinite(price)&&price>0){m.price=price;const state=payload.data_state&&payload.data_state.status;m.stale=false;
         const direct=Number(payload.change_percent??payload.pct_change??(payload.xau&&(payload.xau.change_percent??payload.xau.pct_change)));
         if(Number.isFinite(direct))m.pct=direct;
         else if(results[2].status==="fulfilled"&&Array.isArray(results[2].value.points)){
@@ -8836,7 +8836,7 @@ const PLYN_SUPPORT_EMAIL="supportVaulta@proton.me";
 const PLYN_SUPPORT_WHATSAPP_DISPLAY="+27 84 752 8303";
 const PLYN_SUPPORT_WHATSAPP_NUMBER="27847528303";
 
-const VAULTAX_APP_VERSION=20;
+const VAULTAX_APP_VERSION=21;
 function vaultaxIsIOS(){return /iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);}
 function vaultaxRefCode(){try{return new URLSearchParams(location.search).get("ref")||localStorage.getItem("plynRef")||"";}catch(_){return "";}}
 function vaultaxDownloadApp(){
@@ -9609,8 +9609,8 @@ const chartAssets=[
  {id:"TAO",name:"Bittensor",nameAr:"بيتنسور",pair:"TAO/USDT",icon:"τ",kind:"crypto",symbol:"TAOUSDT"}
 ];
 const MARKET_COPY={
- ar:{eyebrow:"أسعار الأسواق",title:"الأسواق",sub:"تابع الأسعار والرسوم البيانية من مصادر السوق",live:"محدّث الآن",stale:"آخر سعر متاح",offline:"غير متصل",search:"ابحث عن أصل أو رمز",noResults:"لم يُعثر على نتائج",chart:"الرسم البياني",loading:"جارٍ تحميل بيانات السوق…",empty:"لا تتوفر بيانات تاريخية لهذه الفترة",error:"تعذّر تحميل بيانات السوق",high24:"أعلى 24 ساعة",low24:"أدنى 24 ساعة",goldHigh:"أعلى يوم متاح",goldLow:"أدنى يوم متاح",change24:"تغيير 24 ساعة",changeClose:"مقابل آخر إغلاق يومي",noChange:"التغيير غير متاح",goldMeta:"سعر فوري · نطاقات وإغلاقات يومية",cryptoMeta:"شموع وحجم تداول من Binance",sourceGold:"بيانات XAUS · XAU/USD",sourceCrypto:"بيانات Binance · Spot",sourceLink:"المصدر",readonly:"عرض فقط — لا يوجد شراء أو بيع أو تنفيذ صفقات في تبويب الأسواق.",updated:"تحديث",assetUnavailable:"السعر الحالي غير متاح",chartUnavailable:"سجل الأسعار غير متاح لهذا الأصل",daily:"يومي",noQuotes:"بيانات الأسعار غير متاحة الآن",timeframe:"الفترة",range:"النطاق"},
- en:{eyebrow:"LIVE MARKET DATA",title:"Markets",sub:"Prices and charts from public market sources",live:"Updated",stale:"Last available price",offline:"Offline",search:"Search asset or symbol",noResults:"No matches found",chart:"Price chart",loading:"Loading market data…",empty:"No real historical data is available for this period",error:"Market data could not be loaded",high24:"24h high",low24:"24h low",goldHigh:"Latest daily high",goldLow:"Latest daily low",change24:"24h change",changeClose:"vs. latest daily close",noChange:"Change unavailable",goldMeta:"Spot price · daily ranges and closes",cryptoMeta:"Candles and volume from Binance",sourceGold:"XAUS data · XAU/USD",sourceCrypto:"Binance Spot data",sourceLink:"Source",readonly:"View only — no buying, selling, or order execution in Markets.",updated:"Updated",assetUnavailable:"Current price unavailable",chartUnavailable:"Price history unavailable for this asset",daily:"Daily",noQuotes:"Price data is currently unavailable",timeframe:"Interval",range:"Range"}
+ ar:{eyebrow:"أسعار الأسواق",title:"الأسواق",sub:"تابع الأسعار والرسوم البيانية من مصادر السوق",live:"محدّث الآن",stale:"آخر سعر متاح",offline:"غير متصل",search:"ابحث عن أصل أو رمز",noResults:"لم يُعثر على نتائج",chart:"الرسم البياني",loading:"جارٍ تحميل بيانات السوق…",empty:"لا تتوفر بيانات تاريخية لهذه الفترة",error:"تعذّر تحميل بيانات السوق",high24:"أعلى 24 ساعة",low24:"أدنى 24 ساعة",goldHigh:"أعلى يوم متاح",goldLow:"أدنى يوم متاح",change24:"تغيير 24 ساعة",changeClose:"مقابل آخر إغلاق يومي",noChange:"التغيير غير متاح",goldMeta:"سعر فوري · نطاقات وإغلاقات يومية",cryptoMeta:"شموع وحجم تداول من Binance",sourceGold:"ذهب XAU/USD مباشر",sourceCrypto:"بيانات Binance · Spot",sourceLink:"المصدر",readonly:"عرض فقط — لا يوجد شراء أو بيع أو تنفيذ صفقات في تبويب الأسواق.",updated:"تحديث",assetUnavailable:"السعر الحالي غير متاح",chartUnavailable:"سجل الأسعار غير متاح لهذا الأصل",daily:"يومي",noQuotes:"بيانات الأسعار غير متاحة الآن",timeframe:"الفترة",range:"النطاق"},
+ en:{eyebrow:"LIVE MARKET DATA",title:"Markets",sub:"Prices and charts from public market sources",live:"Updated",stale:"Last available price",offline:"Offline",search:"Search asset or symbol",noResults:"No matches found",chart:"Price chart",loading:"Loading market data…",empty:"No real historical data is available for this period",error:"Market data could not be loaded",high24:"24h high",low24:"24h low",goldHigh:"Latest daily high",goldLow:"Latest daily low",change24:"24h change",changeClose:"vs. latest daily close",noChange:"Change unavailable",goldMeta:"Spot price · daily ranges and closes",cryptoMeta:"Candles and volume from Binance",sourceGold:"XAU/USD live",sourceCrypto:"Binance Spot data",sourceLink:"Source",readonly:"View only — no buying, selling, or order execution in Markets.",updated:"Updated",assetUnavailable:"Current price unavailable",chartUnavailable:"Price history unavailable for this asset",daily:"Daily",noQuotes:"Price data is currently unavailable",timeframe:"Interval",range:"Range"}
 };
 const chartState={assetId:"XAUUSD",timeframe:"1M",quotes:{},bars:[],quote:null,status:"loading",updatedAt:null,historyCache:null,historyAt:0,quotePromise:null,loadId:0,chartPromise:null,view:null,cross:null,ma:true,yScale:1,liveWs:null,liveKey:"",liveTimer:null,lastLiveAt:0,priceDir:0,liveRenderAt:0,type:(()=>{try{return localStorage.getItem("plyn_chart_type")==="line"?"line":"candles";}catch(_){return "candles";}})()};
 const MARKET_CRYPTO_IDS=chartAssets.filter(a=>a.kind==="crypto").map(a=>a.symbol);
@@ -9622,7 +9622,7 @@ const selectedChartAsset=()=>chartAssets.find(a=>a.id===chartState.assetId)||cha
 const chartAssetName=a=>a.name; /* Coin names always stay in English, in every language. */
 const marketNumber=(n,a)=>{if(n==null||n===""||!Number.isFinite(Number(n)))return "—";const v=Number(n);let d=a&&a.kind==="gold"?2:(v>=1000?2:v>=1?3:v>=.01?5:8);return "$"+v.toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});};
 const marketAxisNumber=n=>{const v=Number(n);if(!Number.isFinite(v))return "";if(Math.abs(v)>=10000)return "$"+(v/1000).toFixed(0)+"k";if(Math.abs(v)>=1000)return "$"+(v/1000).toFixed(1)+"k";if(Math.abs(v)>=1)return "$"+v.toLocaleString("en-US",{maximumFractionDigits:2});return "$"+v.toPrecision(3);};
-const marketDate=(value,withTime=false)=>{const d=value instanceof Date?value:new Date(value);if(!Number.isFinite(d.getTime()))return "—";return new Intl.DateTimeFormat(S.lang==="ar"?"ar":"en-US",withTime?{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit",hour12:false}:{month:"short",day:"numeric"}).format(d);};
+const marketDate=(value,withTime=false)=>{const d=value instanceof Date?value:new Date(value);if(!Number.isFinite(d.getTime()))return "—";return new Intl.DateTimeFormat(S.lang==="ar"?"ar":"en-US",withTime?{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false}:{month:"short",day:"numeric"}).format(d);};
 const marketSafeNum=v=>v==null||v===""?null:Number.isFinite(Number(v))?Number(v):null;
 async function marketFetchJSON(url){const c=typeof AbortController!=="undefined"?new AbortController():null;const timer=c?setTimeout(()=>c.abort(),14000):null;try{const r=await fetch(url,{method:"GET",mode:"cors",credentials:"omit",cache:"no-store",headers:{Accept:"application/json"},signal:c?c.signal:undefined});if(!r.ok)throw new Error("HTTP "+r.status);return await r.json();}finally{if(timer)clearTimeout(timer);}}
 function marketSetLoading(){const w=$("marketChartWrap");if(w)w.innerHTML='<div class="market-chart-loading"><span class="market-spinner"></span><span>'+marketWords("loading")+'</span></div>';}
@@ -9647,9 +9647,10 @@ function renderMarketChrome(){
 }
 function renderMarketQuote(){
  const a=selectedChartAsset(),q=chartState.quote||chartState.quotes[a.id]||null;
- if(q&&Number.isFinite(Number(q.price)))$("marketCurrentPrice").textContent=marketNumber(q.price,a);else if(chartState.status==="loading")$("marketCurrentPrice").innerHTML=loadSpin();else $("marketCurrentPrice").textContent="—";
+ const priceEl=$("marketCurrentPrice");
+ if(q&&Number.isFinite(Number(q.price))){const np=Number(q.price),op=Number(priceEl.dataset.price);priceEl.textContent=marketNumber(np,a);if(Number.isFinite(op)&&op>0&&np!==op){priceEl.classList.remove("tick-up","tick-down");void priceEl.offsetWidth;priceEl.classList.add(np>op?"tick-up":"tick-down");clearTimeout(priceEl._tickT);priceEl._tickT=setTimeout(()=>priceEl.classList.remove("tick-up","tick-down"),900);}priceEl.dataset.price=np;}else if(chartState.status==="loading")priceEl.innerHTML=loadSpin();else priceEl.textContent="—";
  const badge=$("marketChangeBadge"),caption=$("marketChangeCaption");let change=q&&q.change!=null&&Number.isFinite(Number(q.change))?Number(q.change):null;
- if(a.kind==="gold"&&chartState.bars.length>0&&q&&Number.isFinite(Number(q.price))){const prev=chartState.bars[chartState.bars.length-1].close;change=prev?((Number(q.price)-prev)/prev)*100:null;caption.textContent=marketWords("changeClose");}
+ if(a.kind==="gold"&&q&&Number.isFinite(Number(q.price))){caption.textContent=marketWords("changeClose");if(change==null&&chartState.bars.length>0){const bars=chartState.bars,last=bars[bars.length-1],today=new Date().toISOString().slice(0,10),lastDay=new Date(last.time).toISOString().slice(0,10),prev=(lastDay>=today&&bars.length>1)?bars[bars.length-2].close:last.close;change=prev?((Number(q.price)-prev)/prev)*100:null;}}
  else caption.textContent=a.kind==="gold"?marketWords("noChange"):marketWords("change24");
  if(a.kind==="gold"&&!isGoldMarketOpen()){badge.textContent="Closed";badge.className="market-change-badge neutral";caption.textContent="";}
  else if(change==null){badge.textContent="—";badge.className="market-change-badge neutral";}else{badge.textContent=(change>=0?"+":"")+change.toFixed(2)+"%";badge.className="market-change-badge"+(change<0?" neg":"");}
@@ -9676,12 +9677,35 @@ function renderMarketAssetList(){
  if(!list.length){box.innerHTML='<div class="market-option-empty">'+marketWords("noResults")+'</div>';return;}
  box.innerHTML=list.map(a=>{const q=chartState.quotes[a.id]||null;const change=q&&q.change!=null&&Number.isFinite(Number(q.change))?Number(q.change):null;return '<button type="button" class="market-option '+(a.id===chartState.assetId?"selected":"")+'" data-market-asset="'+a.id+'"><span class="market-option-icon">'+coinIconHTML(a.id,a.icon)+'</span><span class="market-option-main"><b>'+chartAssetName(a)+'</b><small>'+a.pair+'</small></span><span class="market-option-price">'+(q?marketNumber(q.price,a):"—")+(a.kind==="gold"&&!isGoldMarketOpen()?'<small class="market-option-change closed">Closed</small>':change==null?"":'<small class="market-option-change '+(change>=0?"pos":"neg")+'">'+(change>=0?"+":"")+change.toFixed(2)+"%</small>")+'</span><span class="market-option-check" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m4.5 12.5 5 5 10-11"/></svg></span></button>';}).join("");
 }
+async function fetchGoldLive(){
+ /* Primary: our backend (Cloudflare -> Apps Script) fetches a real
+    tick feed server-side, so the price moves every few seconds and
+    cannot be blocked by the device network/CORS. Fallbacks: xaus
+    spot (cache-busted; its CDN otherwise holds the price ~60s),
+    then gold-api. */
+ try{
+  if(typeof plynRawPost==="function"){
+   const r=await plynRawPost("goldLive",{},12000);
+   const price=r?marketSafeNum(r.price):null;
+   if(r&&r.ok&&price>0)return{price,updatedAt:r.updatedAt||Date.now(),source:r.source||"live"};
+  }
+ }catch(_){}
+ try{
+  const x=await marketFetchJSON("https://xaus.com/api/v1/spot?compact=1&_="+Date.now());
+  const price=marketSafeNum(x.spot_usd_oz??(x.xau&&x.xau.price));
+  if(price>0)return{price,updatedAt:(x.data_state&&x.data_state.as_of)||x.updated_at||Date.now(),source:"XAUS"};
+ }catch(_){}
+ const g=await marketFetchJSON("https://api.gold-api.com/price/XAU");
+ const gp=g?marketSafeNum(g.price):null;
+ if(gp>0)return{price:gp,updatedAt:g.updatedAt||Date.now(),source:"gold-api"};
+ throw new Error("gold unavailable");
+}
 async function refreshMarketAssetQuotes(){
  if(chartState.quotePromise)return chartState.quotePromise;
  const symbols=encodeURIComponent(JSON.stringify(MARKET_CRYPTO_IDS));
  chartState.quotePromise=Promise.allSettled([
   marketFetchJSON("https://data-api.binance.vision/api/v3/ticker/24hr?symbols="+symbols),
-  marketFetchJSON("https://xaus.com/api/v1/spot?compact=1")
+  fetchGoldLive()
  ]).then(results=>{
   chartAssets.forEach(a=>{if(chartState.quotes[a.id])chartState.quotes[a.id].state="stale";});
   if(results[0].status==="fulfilled"&&Array.isArray(results[0].value)){
@@ -9691,7 +9715,7 @@ async function refreshMarketAssetQuotes(){
     const id=sym.replace(/USDT$/,"");chartState.quotes[id]={price,change:marketSafeNum(x.priceChangePercent),high:marketSafeNum(x.highPrice),low:marketSafeNum(x.lowPrice),updatedAt:marketSafeNum(x.closeTime),receivedAt:Date.now(),state:"fresh"};});
   }
   if(results[1].status==="fulfilled"){
-   const x=results[1].value,price=marketSafeNum(x.spot_usd_oz??(x.xau&&x.xau.price));if(price!=null&&price>0){chartState.quotes.XAUUSD={price,change:null,high:null,low:null,updatedAt:x.updated_at||(x.data_state&&x.data_state.as_of),receivedAt:Date.now(),state:(!x.data_state||!x.data_state.status||x.data_state.status==="fresh")?"fresh":"stale"};}
+   const x=results[1].value,price=marketSafeNum(x.price);if(price!=null&&price>0){const prevQ=chartState.quotes.XAUUSD||{};chartState.quotes.XAUUSD={price,change:prevQ.change!=null?prevQ.change:null,high:null,low:null,updatedAt:x.updatedAt||Date.now(),receivedAt:Date.now(),state:"fresh"};}
   }
   if(chartState.quotes[chartState.assetId])chartState.quote=chartState.quotes[chartState.assetId];
   renderMarketAssetList();renderMarketQuote();
@@ -9799,11 +9823,10 @@ async function pollLiveKlines(a,key){
 }
 async function pollLiveGold(key){
  if(typeof isGoldMarketOpen==="function"&&!isGoldMarketOpen())return;
+ if(chartState.goldPolling)return;chartState.goldPolling=true;
  try{
-  let x=await marketFetchJSON("https://xaus.com/api/v1/spot?compact=1").catch(()=>null);
-  let price=x?marketSafeNum(x.spot_usd_oz??(x.xau&&x.xau.price)):null;
-  const age=x&&x.data_state?Number(x.data_state.age_seconds):null;
-  if(price==null||(age!=null&&age>120)){const g=await marketFetchJSON("https://api.gold-api.com/price/XAU").catch(()=>null);const gp=g?marketSafeNum(g.price):null;if(gp>0){price=gp;x={updated_at:g.updatedAt,data_state:{status:"fresh"}};}}
+  const live=await fetchGoldLive().catch(()=>null);
+  const price=live?live.price:null;
   if(key!==chartState.liveKey)return;
   if(price==null||price<=0)return;
   const bars=chartState.bars,last=bars[bars.length-1];
@@ -9814,10 +9837,12 @@ async function pollLiveGold(key){
     applyLiveBar({time:today.getTime(),date:today.toISOString().slice(0,10),open:last.close,high:Math.max(last.close,price),low:Math.min(last.close,price),close:price,volume:null});
   }
   const prevClose=bars.length>1?bars[bars.length-2].close:(last?last.close:null);
-  chartState.quotes.XAUUSD={price,change:prevClose?((price-prevClose)/prevClose)*100:null,high:null,low:null,updatedAt:(x&&x.updated_at)||Date.now(),receivedAt:Date.now(),state:"fresh"};
+  chartState.quotes.XAUUSD={price,change:prevClose?((price-prevClose)/prevClose)*100:null,high:null,low:null,updatedAt:live.updatedAt||Date.now(),receivedAt:Date.now(),state:"fresh"};
   chartState.quote=chartState.quotes.XAUUSD;chartState.status="fresh";
+  const homeGold=(typeof markets!=="undefined")?markets.find(m=>m.sym==="XAUUSD"):null;
+  if(homeGold){homeGold.price=price;homeGold.pct=chartState.quotes.XAUUSD.change;homeGold.stale=false;}
   renderMarketQuote();renderMarketAssetList();renderMarketChromeStatus();
- }catch(_){}
+ }catch(_){}finally{chartState.goldPolling=false;}
 }
 function stopMarketLive(){
  chartState.liveKey="";
@@ -9851,7 +9876,7 @@ function startMarketLive(){
  chartState.liveTimer=setInterval(()=>{
    if(document.hidden||currentScreen!=="markets")return;
    tick++;
-   if(a.kind==="gold"){if(tick%3===0)pollLiveGold(key);}
+   if(a.kind==="gold"){if(tick%2===0)pollLiveGold(key);}
    else if(Date.now()-chartState.lastLiveAt>6000)pollLiveKlines(a,key);
    const cd=$("marketCandleCountdown");if(cd)cd.textContent=marketCandleCountdown();
  },1000);
