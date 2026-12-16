@@ -8240,7 +8240,7 @@ function openMenu(key){
   if(key==="about"){
     var _ic=document.querySelector(".logo-app-icon");
     var _src=_ic?_ic.src:"";
-    var _html='<div class="about-hero"><div class="about-icon">'+(_src?'<img src="'+_src+'" alt="VaultaX">':'')+'</div><div class="about-name">VaultaX</div><div class="about-ver">'+esc(t("version"))+' '+VAULTAX_APP_VERSION+'.0</div></div><div class="about-rows"><div class="about-row"><span>'+esc(t("version"))+'</span><b dir="ltr">'+VAULTAX_APP_VERSION+'.0</b></div><div class="about-row"><span>VaultaX</span><b>'+esc(t("tagline"))+'</b></div></div>';
+    var _html='<div class="about-hero"><div class="about-icon">'+(_src?'<img src="'+_src+'" alt="VaultaX">':'')+'</div><div class="about-name">VaultaX</div><div class="about-ver">'+esc(t("version"))+' '+VAULTAX_APP_VERSION+'.0</div></div><div class="about-rows"><div class="about-row"><span>'+esc(t("version"))+'</span><b dir="ltr">'+VAULTAX_APP_VERSION+'.0</b></div><div class="about-row"><span>VaultaX</span><b>'+esc(t("tagline"))+'</b></div><button type="button" class="about-row" id="aboutTerms" style="width:100%;background:none;border:0;border-top:1px solid rgba(127,127,160,.14);color:inherit;font:inherit;cursor:pointer;text-align:start"><span>'+esc(plynL("شروط الخدمة","Terms of Service"))+'</span><b>›</b></button><button type="button" class="about-row" id="aboutPrivacy" style="width:100%;background:none;border:0;border-top:1px solid rgba(127,127,160,.14);color:inherit;font:inherit;cursor:pointer;text-align:start"><span>'+esc(plynL("سياسة الخصوصية","Privacy Policy"))+'</span><b>›</b></button></div>';
     openSheet(t("about"),"",_html,t("close"),closeSheet);$("aboutTerms").addEventListener("click",()=>openLegal("terms"));$("aboutPrivacy").addEventListener("click",()=>openLegal("privacy"));return;
   }
 }
@@ -8851,7 +8851,7 @@ const PLYN_SUPPORT_EMAIL="supportVaulta@proton.me";
 const PLYN_SUPPORT_WHATSAPP_DISPLAY="+27 84 752 8303";
 const PLYN_SUPPORT_WHATSAPP_NUMBER="27847528303";
 
-const VAULTAX_APP_VERSION=(()=>{try{const b=window.AndroidBridge;if(b&&b.getAppVersionCode){const v=Number(b.getAppVersionCode());if(v>0)return v;}}catch(_){}return 23;})();
+const VAULTAX_APP_VERSION=(()=>{try{const b=window.AndroidBridge;if(b&&b.getAppVersionCode){const v=Number(b.getAppVersionCode());if(v>0)return v;}}catch(_){}return 24;})();
 function vaultaxIsIOS(){return /iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);}
 function vaultaxRefCode(){try{return new URLSearchParams(location.search).get("ref")||localStorage.getItem("plynRef")||"";}catch(_){return "";}}
 function vaultaxDownloadApp(){
@@ -9573,19 +9573,19 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshNot
 $("supportBtn").addEventListener("click",openSupportContact);
 $("profileBtn").addEventListener("click",openProfile);
 renderMenuDot();setInterval(renderMenuDot,4000);
-/* Android back: full-screen page, then coin detail, then sheet,
+/* Android back: topmost sheet first, then full-screen page,
    then screen history; only Home with nothing open exits the app. */
 window.handleAndroidBack=function(){
   const openNetworkPicker=document.querySelector(".wallet-network-picker.is-open");
   if(openNetworkPicker){openNetworkPicker.classList.remove("is-open");openNetworkPicker.querySelector(".wallet-network-trigger")?.setAttribute("aria-expanded","false");openNetworkPicker.querySelector(".wallet-network-menu").hidden=true;return true;}
+  if($("sheet").classList.contains("open")){closeSheet();return true;}
+  if($("marketSheet").classList.contains("open")){closeMarket();return true;}
   if(currentPage==="referral"){window.closeReferralCenter();return true;}
   if(currentPage==="profile-details"){openProfile();return true;}
   if(currentPage==="transfer-result"){closeFullPage();screenHistory.length=0;
     switchScreen("home",false);return true;}
   if(currentPage==="wallet-history"){returnFromWalletHistory();return true;}
   if(currentPage){closeFullPage();return true;}
-  if($("marketSheet").classList.contains("open")){closeMarket();return true;}
-  if($("sheet").classList.contains("open")){closeSheet();return true;}
   if(screenHistory.length){switchScreen(screenHistory.pop(),false);return true;}
   if(currentScreen!=="home"){switchScreen("home",false);return true;}
   return false;
@@ -10751,7 +10751,7 @@ async function kycCompressImage(file){
 const backendStartVerification=startVerification;
 startVerification=function(){openIdentityFlow();};
 const originalBackHandler=window.handleAndroidBack;
-window.handleAndroidBack=function(){if(currentPage==="identity"&&kycStage>1){kycStage--;renderKycStage();return true;}return originalBackHandler();};
+window.handleAndroidBack=function(){if(document.getElementById("sheet")?.classList.contains("open"))return originalBackHandler();if(currentPage==="identity"&&kycStage>1){kycStage--;renderKycStage();return true;}return originalBackHandler();};
 
 try{applyLanguage();}catch(e){
   /* Last-resort recovery: clear saved state and render defaults
