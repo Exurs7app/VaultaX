@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<script>(function(){try{var p=JSON.parse(localStorage.getItem("plyn_v4_state")||"null")||{};var m=["auto","dark","light"].includes(p.theme)?p.theme:"auto";var d=m==="dark"||(m==="auto"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.appearance=d?"dark":"light";document.documentElement.dataset.appearanceMode=m;}catch(e){document.documentElement.dataset.appearance="light";}})();</script>
+<script>(function(){try{var p=JSON.parse(localStorage.getItem("plyn_v4_state")||"null")||{};var m=["auto","dark","light"].includes(p.theme)?p.theme:"auto";var d=m==="dark"||(m==="auto"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.appearance=d?"dark":"light";document.documentElement.dataset.appearanceMode=m;if(window.AndroidBridge)document.documentElement.classList.add("vaultax-native");}catch(e){document.documentElement.dataset.appearance="light";if(window.AndroidBridge)document.documentElement.classList.add("vaultax-native");}})();</script>
 <title>VaultaX</title>
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -2498,6 +2498,7 @@ html[data-appearance="light"] .rf-qr-sheet{background:#fff;color:#191919;border-
   html[data-appearance="dark"] .welcome-tool{background:rgba(32,32,38,.82)}
   .welcome-tool svg{width:20px;height:20px}
   .welcome-tool:active{transform:scale(.95)}
+  html.vaultax-native #welcomeDownloadBtn{display:none!important}
   .support-compact{display:grid;gap:8px;margin-top:2px}
   .support-compact-row{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border:1px solid rgba(127,127,160,.18);border-radius:14px;background:rgba(127,127,160,.08);color:inherit;font:inherit;cursor:pointer;text-align:start}
   .support-compact-row .sc-ic{width:34px;height:34px;flex:0 0 34px;border-radius:10px;display:grid;place-items:center;background:rgba(127,127,160,.16)}
@@ -8179,9 +8180,15 @@ const MENU=[
  ["profile","user","profile"],["language","globe","language"],["notifications","bell","notifications"],
  ["security","lock","security"],["statements","receipt","statements"],["appearance","sliders","appearance"],
  ["support","headset","support"],["help","help","help"],["legal","shield","about"],["download","download","downloadApp"],["about","info","about"]];
+function vaultaxDownloadMenuLabel(){
+  if(!window.AndroidBridge)return plynL("تنزيل التطبيق","Download app","Uygulamayı indir","Télécharger l’application","Descargar la app","Скачать приложение","App herunterladen");
+  return window.vaultaxUpdateAvailable
+    ?plynL("يتوفر تحديث","Update available","Güncelleme mevcut","Mise à jour disponible","Actualización disponible","Доступно обновление","Update verfügbar")
+    :plynL("أحدث إصدار","Latest version","En son sürüm","Dernière version","Última versión","Последняя версия","Neueste Version");
+}
 function renderMoreInto(menu,toggles,items=MENU){
   if(!menu||!toggles)return;
-  menu.innerHTML=items.map(m=>`<button class="row" data-menu="${m[0]}"><span class="ic">${uiIcon(m[1])}</span>${esc(m[0]==="legal"?plynL("الشروط والخصوصية","Terms & Privacy"):m[0]==="download"?plynL("تنزيل التطبيق","Download app","Uygulamayı indir","Télécharger l’application","Descargar la app","Скачать приложение","App herunterladen"):t(m[2]))}${m[0]==="download"&&window.vaultaxUpdateAvailable?`<span class="update-badge">${esc(plynL("يتوفر تحديث","Update available"))}</span>`:""}<span class="chev">›</span></button>`).join("");
+  menu.innerHTML=items.map(m=>`<button class="row" data-menu="${m[0]}"><span class="ic">${uiIcon(m[1])}</span>${esc(m[0]==="legal"?plynL("الشروط والخصوصية","Terms & Privacy"):m[0]==="download"?vaultaxDownloadMenuLabel():t(m[2]))}${m[0]==="download"&&!window.AndroidBridge&&window.vaultaxUpdateAvailable?`<span class="update-badge">${esc(plynL("يتوفر تحديث","Update available"))}</span>`:""}<span class="chev">›</span></button>`).join("");
   toggles.innerHTML=`<div class="row"><span class="ic">${uiIcon("eye")}</span>${esc(t("hideBal"))}<button class="switch${S.hidden?" on":""}" data-hide-switch="1" aria-label="${esc(t("hideBal"))}"></button></div><button class="row" data-reset-more="1"><span class="ic">${uiIcon("refresh")}</span>${esc(t("resetData"))}<span class="chev">›</span></button>`;
   menu.querySelectorAll("[data-menu]").forEach(b=>b.addEventListener("click",()=>openMenu(b.dataset.menu)));
   const hideSwitch=toggles.querySelector("[data-hide-switch]");if(hideSwitch)hideSwitch.addEventListener("click",()=>setHidden(!S.hidden));
@@ -8192,7 +8199,7 @@ function renderProfileMenu(){
   const items=MENU.filter(m=>m[0]!=="profile");
   menu.innerHTML=items.map(m=>{
     if(m[0]==="appearance")return `<button class="row" data-menu="${m[0]}"><span class="ic">${uiIcon(m[1])}</span>${esc(t(m[2]))}<span class="chev">›</span></button><div class="row"><span class="ic">${uiIcon("eye")}</span>${esc(t("hideBal"))}<button class="switch${S.hidden?" on":""}" data-hide-switch="1" aria-label="${esc(t("hideBal"))}"></button></div>`;
-    return `<button class="row" data-menu="${m[0]}"><span class="ic">${uiIcon(m[1])}</span>${esc(m[0]==="legal"?plynL("الشروط والخصوصية","Terms & Privacy"):m[0]==="download"?plynL("تنزيل التطبيق","Download app","Uygulamayı indir","Télécharger l’application","Descargar la app","Скачать приложение","App herunterladen"):t(m[2]))}${m[0]==="download"&&window.vaultaxUpdateAvailable?`<span class="update-badge">${esc(plynL("يتوفر تحديث","Update available"))}</span>`:""}<span class="chev">›</span></button>`;
+    return `<button class="row" data-menu="${m[0]}"><span class="ic">${uiIcon(m[1])}</span>${esc(m[0]==="legal"?plynL("الشروط والخصوصية","Terms & Privacy"):m[0]==="download"?vaultaxDownloadMenuLabel():t(m[2]))}${m[0]==="download"&&!window.AndroidBridge&&window.vaultaxUpdateAvailable?`<span class="update-badge">${esc(plynL("يتوفر تحديث","Update available"))}</span>`:""}<span class="chev">›</span></button>`;
   }).join("");
   const loggedIn=!!(API.token||API.sessionReady||plynIdentity());
   menu.insertAdjacentHTML("beforeend",loggedIn
@@ -8856,15 +8863,30 @@ const PLYN_SUPPORT_EMAIL="supportVaulta@proton.me";
 const PLYN_SUPPORT_WHATSAPP_DISPLAY="+27 84 752 8303";
 const PLYN_SUPPORT_WHATSAPP_NUMBER="27847528303";
 
-const VAULTAX_APP_VERSION=(()=>{try{const b=window.AndroidBridge;if(b&&b.getAppVersionCode){const v=Number(b.getAppVersionCode());if(v>0)return v;}}catch(_){}return 25;})();
+const VAULTAX_APP_VERSION=(()=>{try{const b=window.AndroidBridge;if(b&&b.getAppVersionCode){const v=Number(b.getAppVersionCode());if(v>0)return v;}}catch(_){}return 26;})();
 function vaultaxIsIOS(){return /iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);}
 function vaultaxRefCode(){try{return new URLSearchParams(location.search).get("ref")||localStorage.getItem("plynRef")||"";}catch(_){return "";}}
 function vaultaxDownloadApp(){
   /* Native app with a pending update: in-app download card instead
      of leaving to the browser. */
-  if(window.AndroidBridge&&window.vaultaxUpdateAvailable&&
-     typeof window.__vaultaxStartUpdate==="function"){
-    window.__vaultaxStartUpdate();return;
+  if(window.AndroidBridge){
+    if(window.vaultaxUpdateAvailable&&
+       typeof window.__vaultaxStartUpdate==="function"){
+      window.__vaultaxStartUpdate();return;
+    }
+    /* Native, no known update: recheck now instead of downloading
+       the same installed version through the browser. */
+    vaultaxCheckUpdate(true).then(ok=>{
+      if(window.vaultaxUpdateAvailable&&
+         typeof window.__vaultaxStartUpdate==="function"){
+        window.__vaultaxStartUpdate();
+      }else if(ok){
+        toast(plynL("أنت على أحدث إصدار","You are on the latest version","En son sürümdesiniz","Vous utilisez la dernière version","Ya tienes la última versión","У вас последняя версия","Sie nutzen die neueste Version"));
+      }else{
+        toast(plynL("تعذّر التحقق من التحديث","Could not check for updates","Güncelleme denetlenemedi","Impossible de vérifier les mises à jour","No se pudo comprobar si hay actualizaciones","Не удалось проверить обновления","Update-Prüfung fehlgeschlagen"));
+      }
+    });
+    return;
   }
   const cfg=window.PLYN_CONFIG||{};
   const apk=cfg.appDownloadUrl||"https://github.com/Exurs7app/VaultaX/raw/refs/heads/main/VaultaX.apk";
@@ -8906,12 +8928,13 @@ window.vaultaxUpdateAvailable=false;
 let vaultaxUpdateCheckAt=0,vaultaxUpdateRetry=0;
 async function vaultaxCheckUpdate(force){
   const now=Date.now();
-  if(!force&&now-vaultaxUpdateCheckAt<20000)return; /* throttle bursts */
+  if(!force&&now-vaultaxUpdateCheckAt<20000)return true; /* throttle bursts */
   vaultaxUpdateCheckAt=now;
   try{
     const r=await plynRawPost("appConfig",{},15000);
     vaultaxUpdateRetry=0;
     vaultaxApplyUpdateConfig(r);
+    return true;
   }catch(_){
     /* Failed check (weak network) must not wait 5 minutes:
        retry with backoff so a forced update still appears. */
@@ -8920,6 +8943,7 @@ async function vaultaxCheckUpdate(force){
       vaultaxUpdateRetry++;
       setTimeout(vaultaxCheckUpdate,Math.min(60000,8000*vaultaxUpdateRetry));
     }
+    return false;
   }
 }
 /* ---- Admin expansion: ban enforcement + update prompt ---- */
@@ -9216,9 +9240,11 @@ function vaultaxApplyUpdateConfig(r){
   try{localStorage.setItem("vaultax_update_cfg",JSON.stringify({latestVersion:latest,minVersion:min,apkUrl:vaultaxUpdateApkUrl,at:Date.now()}));}catch(_){}
   const wasAvailable=window.vaultaxUpdateAvailable;
   window.vaultaxUpdateAvailable=latest>VAULTAX_APP_VERSION;
-  if(window.vaultaxUpdateAvailable!==wasAvailable&&
-     typeof renderProfileMenu==="function"){
-    try{renderProfileMenu();}catch(_){}
+  if(window.vaultaxUpdateAvailable!==wasAvailable){
+    try{
+      if(typeof renderMore==="function")renderMore();
+      else if(typeof renderProfileMenu==="function")renderProfileMenu();
+    }catch(_){}
   }
   /* Native app only: the web app is always the latest build, so it
      never gets an update prompt and is never force-blocked. */
