@@ -8863,7 +8863,7 @@ const PLYN_SUPPORT_EMAIL="supportVaulta@proton.me";
 const PLYN_SUPPORT_WHATSAPP_DISPLAY="+27 84 752 8303";
 const PLYN_SUPPORT_WHATSAPP_NUMBER="27847528303";
 
-const VAULTAX_APP_VERSION=(()=>{try{const b=window.AndroidBridge;if(b&&b.getAppVersionCode){const v=Number(b.getAppVersionCode());if(v>0)return v;}}catch(_){}return 26;})();
+const VAULTAX_APP_VERSION=(()=>{try{const b=window.AndroidBridge;if(b&&b.getAppVersionCode){const v=Number(b.getAppVersionCode());if(v>0)return v;}}catch(_){}return 27;})();
 function vaultaxIsIOS(){return /iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);}
 function vaultaxRefCode(){try{return new URLSearchParams(location.search).get("ref")||localStorage.getItem("plynRef")||"";}catch(_){return "";}}
 function vaultaxDownloadApp(){
@@ -9044,6 +9044,14 @@ function vaultaxUpdateFmtMB(bytes){
 function vaultaxHideUpdatePrompt(){
   const el=document.getElementById("vaultaxUpdateOverlay");if(el)el.remove();
 }
+function vaultaxUpdateLogoHTML(){
+  /* Real app logo (same icon as the header / About), black rounded
+     box with a soft gold glow, both themes — approved preview. */
+  let src="";
+  try{const ic=document.querySelector(".logo-app-icon");if(ic)src=ic.src||"";}catch(_){}
+  if(src)return '<div style="width:64px;height:64px;margin:0 auto;border-radius:18px;background:#000;border:1px solid rgba(245,197,24,.45);display:flex;align-items:center;justify-content:center;box-shadow:0 8px 28px rgba(245,179,1,.35)"><img src="'+src+'" alt="VaultaX" style="width:42px;height:auto;display:block"></div>';
+  return '<div style="width:56px;height:56px;margin:0 auto;border-radius:16px;background:linear-gradient(145deg,#ffd94d,#f5b301);display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:900;color:#171717;box-shadow:0 8px 24px rgba(245,179,1,.45)">V</div>';
+}
 function vaultaxUpdateCardHTML(){
   const dark=document.documentElement.dataset.appearance==="dark";
   const st=vaultaxUpdateState;
@@ -9077,7 +9085,7 @@ function vaultaxUpdateCardHTML(){
     +'@keyframes vaultaxShine{0%{transform:translateX(120%)}100%{transform:translateX(-220%)}}</style>'
     +'<div role="dialog" aria-modal="true" style="background:'+cardBg+';color:'+cardFg
     +';border-radius:26px;max-width:360px;width:100%;padding:28px 24px 24px;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.45)">'
-    +'<div style="width:56px;height:56px;margin:0 auto;border-radius:16px;background:linear-gradient(145deg,#ffd94d,#f5b301);display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:900;color:#171717;box-shadow:0 8px 24px rgba(245,179,1,.45)">V</div>'
+    +vaultaxUpdateLogoHTML()
     +'<h3 style="margin:16px 0 10px;font-size:21px;font-weight:800">'+title+'</h3>'
     +'<div style="display:inline-block;background:'+badgeBg+';border:1px solid '+badgeBd
     +';color:#c9930a;border-radius:999px;padding:4px 16px;font-size:13.5px;font-weight:700" dir="ltr">VaultaX '
