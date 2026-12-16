@@ -40,6 +40,16 @@
   /* ---------- balance ---------- */
   .balance-wrap{position:relative;margin-top:34px;min-height:252px}
   .avail{font-size:19px;color:#d6d3e0;display:flex;align-items:center;gap:10px}
+  .home-uid{position:absolute;top:11px;right:18px;z-index:2;display:flex;align-items:center;gap:5px;max-width:48%;direction:ltr;color:#8a8496;font-size:11.5px;font-weight:700;letter-spacing:.2px}
+  .home-uid[hidden]{display:none}
+  html[dir="rtl"] .home-uid{left:18px;right:auto}
+  .home-uid b{color:inherit;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .home-uid button{flex:none;width:23px;height:23px;padding:0;border:0;border-radius:7px;background:rgba(127,127,160,.13);color:inherit;display:grid;place-items:center;cursor:pointer}
+  .home-uid button svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .home-uid button.copied{color:#16a34a}
+  html[data-appearance="dark"] .home-uid{color:#a49db5}
+  .fund-biometric-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:10px;padding:12px;border:1px solid rgba(199,169,73,.45);border-radius:14px;background:rgba(245,197,24,.10);color:inherit;font:inherit;font-weight:800;cursor:pointer}
+  .fund-biometric-btn svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
   .eye{padding:2px;display:grid;place-items:center}
   .eye svg{width:26px;height:26px;stroke:#a8a3ba;fill:none;stroke-width:1.7;stroke-linecap:round}
   .big{font-size:clamp(52px,15.5vw,72px);font-weight:800;letter-spacing:-1px;line-height:1.12;margin-top:6px}
@@ -1148,6 +1158,8 @@
   #screen-home.screen.active{animation:none}
   #screen-home .balance-wrap{margin-top:0;border-top:0;border-radius:0 0 27px 27px;
     padding-top:8px;box-shadow:0 18px 24px -18px rgba(0,0,0,.14)}
+  #screen-home .balance-wrap>.avail{width:auto;max-width:calc(100% - 158px)}
+  #screen-home .home-uid{z-index:3}
   #dots{display:none!important}
   #screen-home .actions{margin-top:12px}
   @media (max-width:600px){
@@ -3301,6 +3313,7 @@ html[data-appearance="dark"] #plynNet.ok{background:#12291c;color:#6ee7a8;border
 
   <section class="screen active" id="screen-home">
     <div class="balance-wrap" id="balanceWrap">
+      <div class="home-uid" id="homeUid" hidden><span>UID</span><b id="homeUidValue"></b><button type="button" id="homeUidCopy" aria-label="Copy UID"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></div>
       <div class="avail"><span data-i18n="avail">Available balance</span>
         <button class="eye" id="eyeBtn" aria-label="Show or hide balance">
           <svg viewBox="0 0 24 24"><path d="M3 12c2.6-4.4 5.7-6.6 9-6.6 1.2 0 2.4.3 3.5.9M21 12c-2.6 4.4-5.7 6.6-9 6.6-1.2 0-2.4-.3-3.5-.9"/><circle cx="12" cy="12" r="3.2"/><path d="M4 4l16 16"/></svg>
@@ -6180,7 +6193,7 @@ const API={
       }
       case "POST /v1/withdrawals":{
         const r=await plynRawPost("withdraw",{username,amount:body.amount,
-          wallet:body.destination,network:body.network,asset:body.asset,fundPassword:body.fundPassword||"",
+          wallet:body.destination,network:body.network,asset:body.asset,fundPassword:body.fundPassword||"",biometricVerified:body.biometricVerified===true,
           clientReference:"PLYN-WDR-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,8)});
         return{ok:true,data:{status:"pending",withdrawalStatus:r.withdrawalStatus||"pending",newBalance:r.newBalance,withdrawalAddresses:r.withdrawalAddresses||{}}};
       }
@@ -6198,7 +6211,7 @@ const API={
       case "POST /v1/transfers":{
         const r=await plynRawPost("transferInternal",{username,recipientUid:body.recipientUid,
           amount:body.amount,asset:"USDT",note:body.note||"",
-          fundPassword:body.fundPassword||"",clientReference:body.clientReference||""});
+          fundPassword:body.fundPassword||"",biometricVerified:body.biometricVerified===true,clientReference:body.clientReference||""});
         return{ok:true,data:{status:"completed",transfer:{status:"completed",
           recipient:r.recipient||"",recipientUid:r.recipientUid||body.recipientUid,
           amount:r.amount,asset:r.asset||"USDT",fee:0,total:r.total,
@@ -6206,7 +6219,7 @@ const API={
       }
       case "POST /v1/swaps":{
         const r=await plynRawPost("swapAssets",{username,fromAsset:body.fromAsset,
-          toAsset:body.toAsset,amount:body.amount,fundPassword:body.fundPassword||"",
+          toAsset:body.toAsset,amount:body.amount,fundPassword:body.fundPassword||"",biometricVerified:body.biometricVerified===true,
           clientReference:body.clientReference||""});
         return{ok:true,data:{status:"completed",swap:{status:"completed",
           fromAsset:r.fromAsset,fromAmount:r.fromAmount,toAsset:r.toAsset,
@@ -6316,8 +6329,8 @@ window.PLYN_BACKEND={
     {username:id.username||"",amount,txid:txid||"",asset:asset||"USDT",network:network||"",
      depositAddress:address||"",clientReference:"PLYN-DEP-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,8)});},
   profile:()=>{const id=plynIdentity()||{};return plynRawGet("getProfile",{username:id.username||""});},
-  withdraw:(amount,destination,network,asset,fundPassword)=>{const id=plynIdentity()||{};return plynRawPost("withdraw",
-    {username:id.username||"",amount,wallet:destination,network,asset,fundPassword:fundPassword||"",
+  withdraw:(amount,destination,network,asset,fundPassword,biometricVerified)=>{const id=plynIdentity()||{};return plynRawPost("withdraw",
+    {username:id.username||"",amount,wallet:destination,network,asset,fundPassword:fundPassword||"",biometricVerified:biometricVerified===true,
      clientReference:"PLYN-WDR-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,8)});},
   setFundPassword:(fundPassword,currentFundPassword)=>{const id=plynIdentity()||{};return plynRawPost("setFundPassword",
     {username:id.username||"",fundPassword,currentFundPassword:currentFundPassword||""});},
@@ -7188,7 +7201,14 @@ function renderMarkets(flashSym,dir){
 let balanceAnim=null,balanceShown=null;
 const loadSpin=(sm)=>'<span class="load-spin'+(sm?" sm":"")+'" role="status" aria-label="Loading"></span>';
 function accountLoading(){return hasAuthenticatedSession()&&!S.accountSummary;}
+function renderHomeUid(){
+  const wrap=$("homeUid"),valueEl=$("homeUidValue");if(!wrap||!valueEl)return;
+  const id=(typeof plynIdentity==="function"&&plynIdentity())||{};
+  const uid=String((S.profile&&(S.profile.uid||S.profile.id))||id.uid||"").trim();
+  valueEl.textContent=uid;wrap.hidden=!uid;
+}
 function renderBalance(){
+  renderHomeUid();
   const a=S.accounts[S.accIdx];
   $("bigBalance").classList.toggle("missing-value",!S.hidden&&(!a||a.available==null));
   $("overallBalance").classList.toggle("missing-value",!S.hidden&&(!a||a.todayProfit==null));
@@ -7355,7 +7375,7 @@ function openSend(){
     <div class="fp-label">${esc(t("chooseAsset"))}</div>${assetChips(sendAsset,"send-asset")}
     <div class="big-amount"><input id="fpAmt" type="number" inputmode="decimal" placeholder="0.00" min="0"><span class="sym" id="fpAmtSym">${esc(sendAsset)}</span></div>
     <div class="fp-error" id="fpAmtErr"></div><div class="fp-label">${esc(t("note"))}</div><input class="fp-input" id="fpNote" placeholder="${esc(t("notePh"))}">
-    <div class="fp-label">${esc(t("fundPassword"))}</div><input class="fp-input" id="fpFundPassword" type="password" autocomplete="current-password" maxlength="128" placeholder="${esc(t("fundPassword"))}">
+    <div class="fp-label">${esc(t("fundPassword"))}</div><input class="fp-input" id="fpFundPassword" type="password" autocomplete="current-password" maxlength="128" placeholder="${esc(t("fundPassword"))}">${plynFundBiometricButtonHTML("fpFundBiometric")}
     <div class="plyn-limits" id="sendLimits"></div><div style="margin-top:20px" id="fpSummary"></div><div class="fp-spacer"></div>
     <div class="slide-track" id="slideTrack"><div class="slide-fill" id="slideFill"></div><div class="slide-label" id="slideLabel">${esc(t("slideToSend"))}</div><button class="slide-thumb" id="slideThumb" aria-label="${esc(t("slideToSend"))}"><svg viewBox="0 0 24 24"><path d="M7 5l7 7-7 7M13 5l7 7-7 7"/></svg></button></div></div>`);
   const amtEl=$("fpAmt"),toEl=$("fpTo");
@@ -7380,7 +7400,8 @@ function openSend(){
   const maxSlide=()=>Math.max(0,track.clientWidth-thumb.clientWidth-10),paint=()=>{const rtl=document.documentElement.dir==="rtl";thumb.style.transform=`translateX(${(rtl?-1:1)*progress*maxSlide()}px)`;fill.style.width=progress*100+"%";};
   const reset=()=>{progress=0;thumb.style.transition="transform .35s ease";fill.style.transition="width .35s ease";paint();setTimeout(()=>{thumb.style.transition="";fill.style.transition="";},380);};
   let transferRef="PLYN-TRF-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,8);
-  const submit=async()=>{if(sendingNow)return;const recipient=toEl.value.trim(),amount=Number(amtEl.value);
+  const bioBtn=$("fpFundBiometric");if(bioBtn)bioBtn.addEventListener("click",async()=>{if(await plynFundBiometricAuthorize())submit(true);});
+  const submit=async(biometricVerified=false,retrying=false)=>{if(sendingNow&&!retrying)return;const recipient=toEl.value.trim(),amount=Number(amtEl.value);
     const errEl=$("fpAmtErr");const showErr=m=>{if(errEl){errEl.textContent=m;errEl.classList.add("show");}toast(m);};
     if(errEl)errEl.classList.remove("show");
     if(!validUid(recipient)){reset();return showErr(t("invalidRecipient"));}
@@ -7389,12 +7410,14 @@ function openSend(){
     if(!apiReady()||!hasAuthenticatedSession()){reset();return showErr(t("loginRequired"));}
     const fundPassword=$("fpFundPassword")?$("fpFundPassword").value:"";
     if(S.profile&&S.profile.fundPasswordEnabled===false){reset();openFundPasswordSetup();return;}
-    if(!fundPassword){reset();return showErr(t("fundPasswordRequired"));}
+    if(!fundPassword&&!biometricVerified){
+      if(plynFundBiometricEnabled()){reset();if(await plynFundBiometricAuthorize())return submit(true,true);return;}
+      reset();return showErr(t("fundPasswordRequired"));}
     const expiryValue=quote&&quote.expiresAt,expiry=typeof expiryValue==="number"?(expiryValue<1e12?expiryValue*1000:expiryValue):Date.parse(expiryValue);
     if(!quote||!quote.id||!Number.isFinite(expiry)||expiry<=Date.now()){reset();await refreshQuote();return showErr(t("quoteUnavailable"));}
     sendingNow=true;$("slideLabel").innerHTML=loadSpin(true);
     try{
-      const result=await API.request("/v1/transfers",{method:"POST",body:{recipientUid:recipient,asset:"USDT",amount,note:$("fpNote").value.trim(),fundPassword,clientReference:transferRef}});
+      const result=await API.request("/v1/transfers",{method:"POST",body:{recipientUid:recipient,asset:"USDT",amount,note:$("fpNote").value.trim(),fundPassword,biometricVerified,clientReference:transferRef}});
       const d=apiData(result),tx=d.transfer||d;
       if(!operationAccepted(d))throw new Error(t("requestFailed"));
       if($("fpFundPassword"))$("fpFundPassword").value="";
@@ -7402,6 +7425,8 @@ function openSend(){
     }catch(error){
       reset();
       if(error&&error.code==="fund_password_not_set"){openFundPasswordSetup();return;}
+      if(error&&error.code==="fund_password_incorrect"&&!biometricVerified&&plynFundBiometricEnabled()){
+        if(await plynFundBiometricAuthorize())return submit(true,true);return;}
       showErr(error&&error.message&&! /^[A-Z][A-Z_]+$/.test(error.message)?error.message:t("requestFailed"));
     }finally{sendingNow=false;if($("slideLabel"))$("slideLabel").textContent=t("slideToSend");}};
   track.addEventListener("pointerdown",e=>{dragX=e.clientX;try{track.setPointerCapture(e.pointerId);}catch(_){}});
@@ -7432,8 +7457,10 @@ function openSwap(preset){
     field(t("from"),`<select id="fFrom">${opts(presetFrom)}</select>`)+
     field(t("toAsset"),`<select id="fToA">${opts(presetTo)}</select>`)+
     field(t("amount"),`<input id="fAmt" type="number" inputmode="decimal" placeholder="0.00">`)+
-    field(t("fundPassword"),`<input id="fSwapFundPassword" type="password" autocomplete="current-password" class="sheet-input" maxlength="128">`)+
-    `<div class="plyn-limits">${plynLimitsHTML("swap")}</div><div id="swapSummary"></div>`,t("confirm"),async()=>{
+    field(t("fundPassword"),`<input id="fSwapFundPassword" type="password" autocomplete="current-password" class="sheet-input" maxlength="128">`)+plynFundBiometricButtonHTML("swapFundBiometric")+
+    `<div class="plyn-limits">${plynLimitsHTML("swap")}</div><div id="swapSummary"></div>`,t("confirm"),()=>attemptSwap(false));
+  const swapBioBtn=$("swapFundBiometric");if(swapBioBtn)swapBioBtn.addEventListener("click",async()=>{if(await plynFundBiometricAuthorize())attemptSwap(true);});
+  async function attemptSwap(biometricVerified){
     if($("sheetConfirm").disabled)return;
     const from=$("fFrom").value,to=$("fToA").value,amount=Number($("fAmt").value);
     if(!(amount>0)||from===to)return toast(t("invalidAmount"));
@@ -7441,10 +7468,12 @@ function openSwap(preset){
     if(amount>balanceOf(from))return toast(t("insufficient"));
     if(S.profile&&S.profile.fundPasswordEnabled===false){openFundPasswordSetup();return;}
     const fundPassword=$("fSwapFundPassword").value;
-    if(!fundPassword)return toast(t("fundPasswordRequired"));
+    if(!fundPassword&&!biometricVerified){
+      if(plynFundBiometricEnabled()){if(await plynFundBiometricAuthorize())return attemptSwap(true);return;}
+      return toast(t("fundPasswordRequired"));}
     setSheetConfirmBusy(true);
     try{
-      const result=await API.request("/v1/swaps",{method:"POST",body:{fromAsset:from,toAsset:to,amount,fundPassword,clientReference:swapRef}});
+      const result=await API.request("/v1/swaps",{method:"POST",body:{fromAsset:from,toAsset:to,amount,fundPassword,biometricVerified,clientReference:swapRef}});
       const d=apiData(result),tx=d.swap||d;
       if(!operationAccepted(d))throw new Error(t("requestFailed"));
       closeSheet();
@@ -7452,9 +7481,12 @@ function openSwap(preset){
       await refreshAccountSnapshot();await refreshMarketQuotes();
     }catch(error){
       if(error&&error.code==="fund_password_not_set"){openFundPasswordSetup();return;}
+      if(error&&error.code==="fund_password_incorrect"&&!biometricVerified&&plynFundBiometricEnabled()){
+        setSheetConfirmBusy(false);
+        if(await plynFundBiometricAuthorize())return attemptSwap(true);return;}
       toast(error&&error.message&&!/^[A-Z][A-Z_]+$/.test(error.message)?error.message:t("requestFailed"));
     }finally{setSheetConfirmBusy(false);}
-  });
+  }
   let swapQuoteUntil=0,swapTick=null;
   const stopTick=()=>{if(swapTick){clearInterval(swapTick);swapTick=null;}};
   const update=()=>{const from=$("fFrom").value,to=$("fToA").value,amount=Number($("fAmt").value);
@@ -7683,14 +7715,26 @@ function openWithdraw(restore={}){
     <div class="fp-actions wallet-form-actions"><button class="primary" id="withdrawSubmit">${esc(t("withdrawConfirm"))}</button></div></div>`);
   const assetSelect=$("withdrawAsset"),networkSelect=$("withdrawNetwork"),amountInput=$("withdrawAmount"),destinationInput=$("withdrawDestination");
   walletInitNetworkDropdown(networkSelect);assetSelect.value=selected;
-  let autoFilledAddress="";
+  /* Address is kept per asset+network: switching network clears the
+     other network's address (saved or typed) and returning restores
+     this network's own saved/typed address. */
+  const addressDrafts={},editedAddressKeys=new Set();
+  let currentAddressKey="";
+  const addressKey=()=>selected+"|"+selectedNetwork;
+  const savedAddressFor=()=>String(savedWithdrawalAddresses()[selectedNetwork]||"").trim();
+  const rememberCurrentAddress=()=>{
+    if(!currentAddressKey)return;
+    addressDrafts[currentAddressKey]=destinationInput.value.trim();
+    if(addressDrafts[currentAddressKey]&&addressDrafts[currentAddressKey]!==savedAddressFor())editedAddressKeys.add(currentAddressKey);
+    else editedAddressKeys.delete(currentAddressKey);
+  };
   const applySavedAddress=()=>{
-    const saved=String(savedWithdrawalAddresses()[selectedNetwork]||"").trim();
-    if(saved&&(!destinationInput.value.trim()||destinationInput.value.trim()===autoFilledAddress)){
-      destinationInput.value=saved;autoFilledAddress=saved;
-    }
+    currentAddressKey=addressKey();
+    const saved=savedAddressFor();
+    if(!(currentAddressKey in addressDrafts)||!editedAddressKeys.has(currentAddressKey))addressDrafts[currentAddressKey]=saved;
+    destinationInput.value=addressDrafts[currentAddressKey]||"";
     const hint=$("withdrawAddressHint");
-    if(hint)hint.textContent=saved&&destinationInput.value.trim()===saved?t("withdrawSavedAddressHint"):t("withdrawDestinationHint");
+    if(hint){hint.textContent=saved&&destinationInput.value.trim()===saved?t("withdrawSavedAddressHint"):t("withdrawDestinationHint");hint.style.color="";}
   };
   const updateReview=()=>{
     const amount=Number(amountInput.value),network=selectedNetwork,address=destinationInput.value.trim(),shortAddress=address.length>24?address.slice(0,10)+"…"+address.slice(-8):address||"—";
@@ -7699,20 +7743,22 @@ function openWithdraw(restore={}){
       addrHint.textContent=okAddr?plynL("✓ صيغة العنوان صحيحة لشبكة "+network,"✓ Address format is valid for "+network,"✓ Adres biçimi geçerli","✓ Format valide","✓ Formato válido","✓ Формат верный","✓ Format gültig")
         :plynL("⚠ صيغة العنوان لا تطابق شبكة "+network,"⚠ Address format does not match "+network,"⚠ Adres biçimi uymuyor","⚠ Format incorrect","⚠ Formato incorrecto","⚠ Неверный формат","⚠ Falsches Format");
       addrHint.style.color=okAddr?"#157347":"#b3261e";}
+    else if(addrHint){const saved=savedAddressFor();addrHint.textContent=saved&&address===saved?t("withdrawSavedAddressHint"):t("withdrawDestinationHint");addrHint.style.color="";}
     $("withdrawReview").innerHTML=`<div class="withdraw-review-heading">${esc(t("withdrawReviewHeading"))}</div><div class="withdraw-review-grid"><div><small>${esc(t("withdrawAmount"))}</small><b>${esc(amount>0?fmtAsset(amount,selected):"—")}</b></div><div><small>${esc(t("withdrawNetwork"))}</small><b>${esc(walletNetworkInfo(network).detail||"—")}</b></div><div class="withdraw-review-destination"><small>${esc(t("withdrawDestination"))}</small><b dir="ltr">${esc(shortAddress)}</b></div></div><div class="plyn-limits">${plynLimitsHTML("withdraw",selected)}</div>`;
   };
   const fillNetworks=preferred=>{
     const choices=walletNetworksFor(selected);selectedNetwork=preferred&&choices.includes(preferred)?preferred:(choices.includes(selectedNetwork)?selectedNetwork:(choices[0]||""));
     networkSelect.innerHTML=walletNetworkOptionTags(choices);networkSelect.value=selectedNetwork;walletSyncNetworkDropdown(networkSelect);applySavedAddress();updateReview();
   };
-  networkSelect.addEventListener("change",()=>{selectedNetwork=networkSelect.value;applySavedAddress();updateReview();});
+  networkSelect.addEventListener("change",()=>{rememberCurrentAddress();selectedNetwork=networkSelect.value;applySavedAddress();updateReview();});
   document.querySelectorAll("[data-withdraw-asset]").forEach(button=>button.addEventListener("click",()=>{
-    selected=button.dataset.withdrawAsset;assetSelect.value=selected;document.querySelectorAll("[data-withdraw-asset]").forEach(item=>item.classList.toggle("on",item===button));$("withdrawAmountAsset").textContent=selected;fillNetworks();
+    rememberCurrentAddress();selected=button.dataset.withdrawAsset;assetSelect.value=selected;document.querySelectorAll("[data-withdraw-asset]").forEach(item=>item.classList.toggle("on",item===button));$("withdrawAmountAsset").textContent=selected;fillNetworks();
   }));
   [amountInput,destinationInput].forEach(el=>{el.addEventListener("input",updateReview);el.addEventListener("change",updateReview);});
+  destinationInput.addEventListener("input",rememberCurrentAddress);
   fillNetworks(restore.network);
   if(restore.amount!=null)amountInput.value=restore.amount;
-  if(restore.destination!=null)destinationInput.value=restore.destination;
+  if(restore.destination!=null){destinationInput.value=restore.destination;rememberCurrentAddress();}
   else applySavedAddress();
   updateReview();
   /* Refresh saved addresses + fund-password state from the account. */
@@ -7724,16 +7770,20 @@ function openWithdraw(restore={}){
       applySavedAddress();updateReview();
     }).catch(()=>{});
   }
-  const submitWithdrawal=async(asset,network,amount,destination,fundPassword)=>{
+  const submitWithdrawal=async(asset,network,amount,destination,fundPassword,biometricVerified=false,allowBiometricRetry=true)=>{
     try{
-      const r=await window.PLYN_BACKEND.withdraw(amount,destination,network,asset,fundPassword);
+      const r=await window.PLYN_BACKEND.withdraw(amount,destination,network,asset,fundPassword,biometricVerified);
       if(S.profile){S.profile.withdrawalAddresses=r.withdrawalAddresses||{...savedWithdrawalAddresses(),[network]:destination};}
+      addressDrafts[asset+"|"+network]=destination;editedAddressKeys.delete(asset+"|"+network);
       closeSheet();toast(t("withdrawPendingReview"));
       await refreshAccountSnapshot();
       return true;
     }catch(error){
       const code=error&&error.code||"";
       if(code==="fund_password_not_set"){openFundPasswordForWithdraw(asset,network,amount,destination);return false;}
+      if(code==="fund_password_incorrect"&&allowBiometricRetry&&!biometricVerified&&plynFundBiometricEnabled()){
+        if(await plynFundBiometricAuthorize())return submitWithdrawal(asset,network,amount,destination,"",true,false);
+        return false;}
       const msg=error&&error.message&&!/^[A-Z][A-Z_]+$/.test(error.message)?error.message:t("requestFailed");
       toast(msg);return false;
     }
@@ -7791,16 +7841,29 @@ function openWithdraw(restore={}){
     if(!fundSet)return openFundPasswordForWithdraw(asset,network,amount,destination);
     openSheet(t("withdrawConfirm"),t("withdrawPasswordPrompt"),
       summary([[t("withdrawAmount"),fmtAsset(amount,asset)],[t("withdrawNetwork"),network.replaceAll("_"," ")],[t("withdrawDestination"),destination.length>20?destination.slice(0,9)+"…"+destination.slice(-7):destination]])+
-      field(t("fundPassword"),`<input id="withdrawFundPassword" type="password" autocomplete="current-password" class="sheet-input" maxlength="128">`),
+      field(t("fundPassword"),`<input id="withdrawFundPassword" type="password" autocomplete="current-password" class="sheet-input" maxlength="128">`)+plynFundBiometricButtonHTML("withdrawFundBiometric"),
       t("confirm"),async()=>{
         if($("sheetConfirm").disabled)return;
         const passwordInput=$("withdrawFundPassword");let fundPassword=passwordInput.value;
-        if(!fundPassword)return toast(t("fundPasswordRequired"));
+        if(!fundPassword){
+          if(plynFundBiometricEnabled()){
+            setSheetConfirmBusy(true);
+            try{if(await plynFundBiometricAuthorize())await submitWithdrawal(asset,network,amount,destination,"",true,false);}
+            finally{setSheetConfirmBusy(false);}
+            return;}
+          return toast(t("fundPasswordRequired"));}
         passwordInput.value="";
         setSheetConfirmBusy(true);
         try{await submitWithdrawal(asset,network,amount,destination,fundPassword);}
         finally{setSheetConfirmBusy(false);fundPassword="";}
       });
+    const withdrawBioBtn=$("withdrawFundBiometric");
+    if(withdrawBioBtn)withdrawBioBtn.addEventListener("click",async()=>{
+      if($("sheetConfirm").disabled)return;
+      setSheetConfirmBusy(true);
+      try{if(await plynFundBiometricAuthorize())await submitWithdrawal(asset,network,amount,destination,"",true,false);}
+      finally{setSheetConfirmBusy(false);}
+    });
   });
 }
 
@@ -8875,7 +8938,7 @@ const PLYN_SUPPORT_EMAIL="supportVaulta@proton.me";
 const PLYN_SUPPORT_WHATSAPP_DISPLAY="+27 84 752 8303";
 const PLYN_SUPPORT_WHATSAPP_NUMBER="27847528303";
 
-const VAULTAX_APP_VERSION=(()=>{try{const b=window.AndroidBridge;if(b&&b.getAppVersionCode){const v=Number(b.getAppVersionCode());if(v>0)return v;}}catch(_){}return 30;})();
+const VAULTAX_APP_VERSION=(()=>{try{const b=window.AndroidBridge;if(b&&b.getAppVersionCode){const v=Number(b.getAppVersionCode());if(v>0)return v;}}catch(_){}return 31;})();
 function vaultaxIsIOS(){return /iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);}
 function vaultaxRefCode(){try{return new URLSearchParams(location.search).get("ref")||localStorage.getItem("plynRef")||"";}catch(_){return "";}}
 function vaultaxDownloadApp(){
@@ -9623,6 +9686,18 @@ async function plynSetBiometric(on){
   plynAppLockSave({username:id.username,biometric:true,credId:store.username===id.username?store.credId||"":""});
   toast(t("biometricOn"));return true;
 }
+function plynFundBiometricEnabled(){try{return plynAppLockState().biometric===true;}catch(_){return false;}}
+function plynFundBiometricButtonHTML(id){
+  if(!plynFundBiometricEnabled())return "";
+  const label=plynL("استخدام البصمة","Use fingerprint","Parmak izi kullan","Utiliser l'empreinte","Usar huella","Использовать отпечаток","Fingerabdruck verwenden");
+  return `<button type="button" class="fund-biometric-btn" id="${id}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11a3 3 0 0 1 3 3c0 2.5-.5 4.5-1.5 6"/><path d="M9 14c0 3-.7 5-2 7"/><path d="M5.5 10.5A7 7 0 0 1 19 12c0 1.5-.1 3-.4 4.5"/><path d="M12 8a6 6 0 0 1 6 6"/><path d="M6 12a6 6 0 0 1 1-3.3"/></svg><span>${esc(label)}</span></button>`;
+}
+async function plynFundBiometricAuthorize(){
+  if(!plynFundBiometricEnabled())return false;
+  const result=await plynBiometricAuthenticate(false);
+  if(!result.ok&&result.code==="unavailable")toast(t("biometricUnavailable"));
+  return result.ok===true;
+}
 let plynLockPrompting=false;
 function plynHideAppLock(){
   const overlay=$("appLockOverlay");if(overlay)overlay.classList.remove("open");
@@ -9665,6 +9740,13 @@ setTimeout(()=>plynShowAppLock(),600);
 function setHidden(v){S.hidden=v;save();renderBalance();renderMore();renderWallet();
   toast(v?t("balancesHidden"):t("balancesShown"));}
 $("eyeBtn").addEventListener("click",()=>setHidden(!S.hidden));
+{const uidCopy=$("homeUidCopy");if(uidCopy)uidCopy.addEventListener("click",async()=>{
+  const value=($("homeUidValue")||{}).textContent||"";if(!value.trim())return;
+  const ok=await copyText(value.trim(),true);if(!ok)return;
+  const original=uidCopy.innerHTML;uidCopy.classList.add("copied");
+  uidCopy.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+  setTimeout(()=>{uidCopy.classList.remove("copied");uidCopy.innerHTML=original;},1800);
+});}
 let touchX=null;
 /* Edge dead-zone: swipes starting at the extreme screen edge belong
    to the system back gesture, never to the account carousel. */
