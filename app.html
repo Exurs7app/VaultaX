@@ -2552,6 +2552,21 @@ html[data-appearance="light"] .rf-qr-sheet{background:#fff;color:#191919;border-
   html[data-appearance="dark"] .hist-search,html[data-appearance="dark"] .hist-chip{background:#1c1c1e;border-color:#333;color:#eee}
   html[data-appearance="dark"] .hist-chip.on{background:#f5d76e;color:#171717;border-color:#f5d76e}
   html[data-appearance="dark"] .notif-del{background:#2a2a2c;color:#ff8a80}
+  /* Notification inbox: modern cards, emoji + accent colour per type
+     (trade/deposit/withdrawal/market/announcement/welcome). The icon
+     tile background and the unread edge come from inline custom
+     properties set per item in openNotifications(). */
+  .notif-wrap{gap:8px;margin:0 0 10px;align-items:center}
+  .notif-wrap .notif-item{align-items:flex-start;background:#fff;border:1px solid #ececec;border-radius:18px;padding:13px 14px;box-shadow:0 4px 14px rgba(23,23,23,.05);font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .notif-wrap .notif-item:active{transform:scale(.99)}
+  .notif-wrap .notif-item.unread{border-inline-start:3px solid var(--notif-accent,#f43f5e)}
+  .notif-item .ic{width:44px;height:44px;border-radius:15px;font-size:22px;border:0;line-height:1}
+  .notif-main{flex:1;min-width:0;display:block}
+  .notif-item .t{display:block;font-size:15.5px;font-weight:800;line-height:1.35;overflow-wrap:anywhere}
+  .notif-item .s{font-size:13.5px;line-height:1.55;overflow-wrap:anywhere}
+  .notif-item .time{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:750;margin-top:6px}
+  .notif-item .time::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
+  html[data-appearance="dark"] .notif-wrap .notif-item{background:#1e1e20;border-color:#2e2e33;box-shadow:none}
   html[data-appearance="dark"] .ticket-card{background:#1c1c1e;border-color:#333}
   html[data-appearance="dark"] .ticket-card .tk-msg{color:#eee}
   html[data-appearance="dark"] .ticket-reply{background:#16241a;color:#9fd8ae}
@@ -5739,7 +5754,13 @@ const PLYN_IDENTITY_KEY="plyn_identity_v1";
 function plynStoredToken(){try{return localStorage.getItem(PLYN_SESSION_KEY)||null;}catch(_){return null;}}
 function plynStoreToken(token){try{if(token)localStorage.setItem(PLYN_SESSION_KEY,token);else localStorage.removeItem(PLYN_SESSION_KEY);}catch(_){}}
 function plynIdentity(){try{return JSON.parse(localStorage.getItem(PLYN_IDENTITY_KEY)||"null");}catch(_){return null;}}
-function plynSaveIdentity(id){try{if(id){localStorage.setItem(PLYN_IDENTITY_KEY,JSON.stringify(id));if(window.__vaultaxOnIdentitySaved)window.__vaultaxOnIdentitySaved();}else localStorage.removeItem(PLYN_IDENTITY_KEY);}catch(_){}}
+function plynSaveIdentity(id){try{const prev=plynIdentity();const keyOf=x=>x?[x.username||"",x.email||"",x.uid||""].join("|").toLowerCase():"";const changed=keyOf(prev)!==keyOf(id);
+  if(id){localStorage.setItem(PLYN_IDENTITY_KEY,JSON.stringify(id));if(window.__vaultaxOnIdentitySaved)window.__vaultaxOnIdentitySaved();}else localStorage.removeItem(PLYN_IDENTITY_KEY);
+  /* Account switch / logout / first login: rebind this device's push
+     token to the new identity (anonymous after logout) right away,
+     instead of waiting for the next enterApp. Same-identity re-saves
+     from summary refreshes do not re-register. */
+  if(changed&&window.__plynRebindPushIdentity)window.__plynRebindPushIdentity();}catch(_){}}
 function plynDeviceId(){try{let d=localStorage.getItem("plyn_device_id");if(!d){d="plyn-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,10);localStorage.setItem("plyn_device_id",d);}return d;}catch(_){return "plyn-device";}}
 function plynDeviceLabel(){try{const ua=navigator.userAgent||"";if(/Android/i.test(ua)){const m=ua.match(/Android[^;]*;\s*([^)]+)\)/);return (m?m[1].trim():"Android")+" · Android";}if(/iPhone|iPad/i.test(ua))return "iPhone/iPad";if(/Windows/i.test(ua))return "Windows";if(/Macintosh/i.test(ua))return "Mac";return "متصفح";}catch(_){return "جهاز";}}
 function plynPlatform(){try{return window.AndroidBridge?"android":(/Android/i.test(navigator.userAgent)?"android-web":/iPhone|iPad/i.test(navigator.userAgent)?"ios-web":"web");}catch(_){return "web";}}
@@ -5880,8 +5901,66 @@ const PLYN_NOTIF_READ_KEY="plyn_notif_read_v1",PLYN_NOTIF_CLEARED_KEY="plyn_noti
 function plynNotifSet(key){try{return new Set(JSON.parse(localStorage.getItem(key)||"[]"));}catch(_){return new Set();}}
 function plynNotifSaveSet(key,set){try{localStorage.setItem(key,JSON.stringify([...set].slice(-300)));}catch(_){}}
 function plynNotifId(n){const raw=[n.createdAt||"",n.title||"",n.body||"",n.kind||""].join("|");let h=0;for(let i=0;i<raw.length;i++)h=((h<<5)-h+raw.charCodeAt(i))|0;return "inbox-"+(h>>>0).toString(36)+"-"+raw.length;}
+/* Notification type: the server PushInbox type/kind when present,
+   otherwise inferred from the title/body emoji and keywords, so older
+   inbox rows still get the right icon and colour. */
+function plynNotifType(n){
+  const raw=String((n&&(n.type||n.kind||n.category))||"").toLowerCase().replace(/[- ]/g,"_");
+  if(/trade|code|profit/.test(raw))return "trade";
+  if(raw.includes("withdraw"))return "withdrawal";
+  if(raw.includes("deposit"))return "deposit";
+  if(raw.includes("transfer")||raw==="money")return "transfer";
+  if(/market|price|coin/.test(raw))return "market";
+  if(raw.includes("welcome"))return "welcome";
+  if(/announce|broadcast|news/.test(raw))return "announcement";
+  const text=String((n&&n.title)||"")+" "+String((n&&n.body)||"");
+  if(/🎉|مرحباً بك|مرحبا بك|أهلاً بك|اهلا بك|\bwelcome\b/i.test(text))return "welcome";
+  if(/💹|صفقة|صفقات|تداول|\btrade\b|\btrading\b/i.test(text))return "trade";
+  if(/🏧|💸|سحب|\bwithdraw/i.test(text))return "withdrawal";
+  if(/💰|إيداع|ايداع|\bdeposit/i.test(text))return "deposit";
+  if(/📈|📉|أسعار|اسعار|السوق|الأسواق|\bmarket\b|\bprice\b|\b(BTC|ETH|SOL|BNB|XRP|USDT)\b/i.test(text))return "market";
+  if(/📣|إعلان|اعلان|\bannouncement\b/i.test(text))return "announcement";
+  return "general";
+}
+function plynNotifMeta(type){
+  switch(type){
+    case "trade":return{emoji:"💹",color:"#16a34a",bg:"rgba(22,163,74,.13)"};
+    case "deposit":return{emoji:"💰",color:"#b45309",bg:"rgba(245,197,24,.20)"};
+    case "withdrawal":return{emoji:"💸",color:"#ea580c",bg:"rgba(234,88,12,.13)"};
+    case "transfer":return{emoji:"💰",color:"#d97706",bg:"rgba(217,119,6,.14)"};
+    case "market":return{emoji:"📈",color:"#2563eb",bg:"rgba(37,99,235,.12)"};
+    case "welcome":return{emoji:"🎉",color:"#db2777",bg:"rgba(219,39,119,.12)"};
+    case "announcement":return{emoji:"📣",color:"#7c3aed",bg:"rgba(124,58,237,.12)"};
+    default:return{emoji:"🔔",color:"#b99755",bg:"rgba(185,151,85,.15)"};
+  }
+}
+/* Relative time: قبل 5 دقائق / 5m ago, falling back to a short date. */
+function plynNotifRelativeTime(createdAt){
+  const then=new Date(createdAt).getTime();
+  if(!createdAt||!Number.isFinite(then))return "";
+  let lang="ar";try{lang=(typeof S!=="undefined"&&S.lang)||(navigator.language||"ar").slice(0,2);}catch(_){}
+  const diff=Math.max(0,Date.now()-then),min=Math.floor(diff/60000),hr=Math.floor(min/60),day=Math.floor(hr/24);
+  if(day>=7){try{return new Intl.DateTimeFormat(lang==="ar"?"ar":"en-US",{month:"short",day:"numeric",year:"numeric"}).format(then);}catch(_){return new Date(then).toLocaleDateString();}}
+  if(lang==="ar"){
+    if(min<1)return "الآن";
+    const ar=(n,one,two,few,many)=>"قبل "+(n===1?one:n===2?two:n<=10?n+" "+few:n+" "+many);
+    if(min<60)return ar(min,"دقيقة","دقيقتين","دقائق","دقيقة");
+    if(hr<24)return ar(hr,"ساعة","ساعتين","ساعات","ساعة");
+    return ar(day,"يوم","يومين","أيام","يوم");
+  }
+  if(lang==="en"){
+    if(min<1)return "just now";
+    if(min<60)return min+"m ago";
+    if(hr<24)return hr+"h ago";
+    return day+"d ago";
+  }
+  try{const rtf=new Intl.RelativeTimeFormat(lang,{numeric:"auto",style:"short"});
+    if(min<60)return rtf.format(-Math.max(1,min),"minute");
+    if(hr<24)return rtf.format(-hr,"hour");
+    return rtf.format(-day,"day");}catch(_){return min<60?min+"m ago":hr<24?hr+"h ago":day+"d ago";}
+}
 function plynInboxItems(items){const read=plynNotifSet(PLYN_NOTIF_READ_KEY),cleared=plynNotifSet(PLYN_NOTIF_CLEARED_KEY);
-  return (items||[]).map(n=>{const id=plynNotifId(n);return{id,title:n.title||"",body:n.body||"",createdAt:n.createdAt||"",read:read.has(id),icon:"bell"};}).filter(n=>!cleared.has(n.id));}
+  return (items||[]).map(n=>{const id=plynNotifId(n);return{id,title:n.title||"",body:n.body||"",createdAt:n.createdAt||"",read:read.has(id),icon:"bell",type:plynNotifType(n),screen:n.screen||n.target||"",channel:n.channel||n.channel_id||""};}).filter(n=>!cleared.has(n.id));}
 function plynNotifPrefs(){try{return{notif:true,priceAlerts:false,...JSON.parse(localStorage.getItem(PLYN_NOTIF_PREFS_KEY)||"{}")};}catch(_){return{notif:true,priceAlerts:false};}}
 function plynSaveNotifPrefs(prefs){try{localStorage.setItem(PLYN_NOTIF_PREFS_KEY,JSON.stringify(prefs));}catch(_){}}
 let plynSummaryBatchUnavailable=false;
@@ -6205,7 +6284,7 @@ const API={
 window.PLYN_BACKEND={
   appConfig:()=>plynRawPost("appConfig",{}),
   registerPushToken:(token,topics)=>{const id=plynIdentity()||{};return plynRawPost("registerPushToken",
-    {token,topics:topics||"",email:id.email||"",uid:id.uid||"",deviceId:plynDeviceId(),platform:"android",appVersion:"8",lang:(navigator.language||"ar").slice(0,2),welcomeLocal:!!(window.AndroidBridge&&window.AndroidBridge.onUserEnteredApp)});},
+    {token,topics:topics||"",email:id.email||"",uid:id.uid||"",username:id.username||"",deviceId:plynDeviceId(),platform:"android",appVersion:"16",lang:(navigator.language||"ar").slice(0,2),welcomeLocal:!!(window.AndroidBridge&&window.AndroidBridge.onUserEnteredApp)});},
   priceAlerts:{
     list:()=>{const id=plynIdentity()||{};return plynRawPost("listPriceAlerts",{deviceId:plynDeviceId(),email:id.email||""});},
     create:(symbol,condition,target)=>{const id=plynIdentity()||{};return plynRawPost("createPriceAlert",
@@ -6230,6 +6309,24 @@ window.PLYN_BACKEND={
 };
 /* Firebase push: native shell delivers the FCM token here; register it
    with the backend (deviceId always, email/uid once logged in). */
+/* Rebind the FCM token to whoever is signed in NOW: native identity
+   (registerNative) plus a token re-delivery, which makes
+   __plynPushToken re-register with the backend under the current
+   email/uid — empty (anonymous) after logout, so the previous
+   account's trade/money pushes stop reaching this device. */
+var __plynPushBoundKey="",__plynPushBoundAt=0;
+window.__plynRebindPushIdentity=function(force){
+  try{
+    var b=window.AndroidBridge;if(!b)return;
+    var id=(typeof plynIdentity==="function"&&plynIdentity())||{};
+    var key=[id.username||"",id.email||"",id.uid||""].join("|").toLowerCase();
+    var now=Date.now();
+    if(!force&&key===__plynPushBoundKey&&now-__plynPushBoundAt<15000)return;
+    __plynPushBoundKey=key;__plynPushBoundAt=now;
+    if(typeof b.setPushIdentity==="function")b.setPushIdentity(plynDeviceId(),id.email||"",id.uid||"");
+    if(typeof b.requestPushToken==="function")b.requestPushToken();
+  }catch(_){}
+};
 window.__plynPushToken=function(token,topics){
   try{var b=window.AndroidBridge,id=(typeof plynIdentity==="function"&&plynIdentity())||{};
     if(b&&typeof b.setPushIdentity==="function")b.setPushIdentity(plynDeviceId(),id.email||"",id.uid||"");}catch(_){}
@@ -6250,9 +6347,15 @@ window.__plynPushToken=function(token,topics){
   tryRegister();
 };
 /* Foreground push payloads (native already shows the notification). */
-window.handleServerNotification=function(title,body){
+window.handleServerNotification=function(title,body,type,screen){
   try{
-    window.dispatchEvent(new CustomEvent("plyn-push",{detail:{title:title||"",body:body||""}}));
+    window.dispatchEvent(new CustomEvent("plyn-push",{detail:{title:title||"",body:body||"",type:type||"",screen:screen||""}}));
+    /* A foreground push means a new inbox row: refresh the bell/list
+       now instead of waiting for the next summary cycle. */
+    if(typeof hasAuthenticatedSession==="function"&&hasAuthenticatedSession()
+       &&typeof refreshNotificationsBadge==="function"){
+      accountSnapshotFetchedAt=0;refreshNotificationsBadge();
+    }
   }catch(_){}
 };
 /* Ask the native shell for the token + permission/welcome flow. */
@@ -8103,7 +8206,7 @@ function openMenu(key){
   if(key==="about"){
     var _ic=document.querySelector(".logo-app-icon");
     var _src=_ic?_ic.src:"";
-    var _html='<div class="about-hero"><div class="about-icon">'+(_src?'<img src="'+_src+'" alt="VaultaX">':'')+'</div><div class="about-name">VaultaX</div><div class="about-ver">'+esc(t("version"))+' 15.0</div></div><div class="about-rows"><div class="about-row"><span>'+esc(t("version"))+'</span><b dir="ltr">15.0</b></div><div class="about-row"><span>VaultaX</span><b>'+esc(t("tagline"))+'</b></div></div>';
+    var _html='<div class="about-hero"><div class="about-icon">'+(_src?'<img src="'+_src+'" alt="VaultaX">':'')+'</div><div class="about-name">VaultaX</div><div class="about-ver">'+esc(t("version"))+' 16.0</div></div><div class="about-rows"><div class="about-row"><span>'+esc(t("version"))+'</span><b dir="ltr">16.0</b></div><div class="about-row"><span>VaultaX</span><b>'+esc(t("tagline"))+'</b></div></div>';
     var rows=[];
     try{var b=window.AndroidBridge;
       if(b&&typeof b.getPushDiagnostics==="function"){
@@ -8466,11 +8569,14 @@ function openLanguage(){
 async function openNotifications(){
   const summaryAge=accountSnapshotFetchedAt?Date.now()-accountSnapshotFetchedAt:Infinity;
   if(apiReady()&&summaryAge>=45000){const result=await apiRead("/v1/notifications");if(result){const d=apiData(result);S.notifications=Array.isArray(d.notifications)?d.notifications:[];if(d.preferences)S.settings={...S.settings,...d.preferences};plynPersistAccountCache();}}
-  renderBell();const list=S.notifications.length?S.notifications.map((n,i)=>`<div class="notif-wrap"><button class="notif-item${n.read?"":" unread"}" data-notif="${i}"><span class="ic">${storedIcon(n.icon||"bell")}</span><span><span class="t">${esc(n.title||"—")}</span><div class="s">${esc(n.body||"")}</div><div class="time">${n.createdAt?new Date(n.createdAt).toLocaleString():""}</div></span></button><button type="button" class="notif-del" data-notif-del="${i}" aria-label="${esc(plynL("حذف الإشعار","Delete notification","Bildirimi sil","Supprimer","Eliminar","Удалить","Löschen"))}">✕</button></div>`).join(""):`<div class="empty-note">${esc(apiReady()?t("noNotif"):t("serviceUnavailable"))}</div>`;
+  renderBell();const list=S.notifications.length?S.notifications.map((n,i)=>{const meta=plynNotifMeta(n.type||plynNotifType(n));const title=String(n.title||"—").replace(/^[\u{1F000}-\u{1FAFF}\u2600-\u27BF\uFE0F\s]+/u,"")||n.title||"—";const when=plynNotifRelativeTime(n.createdAt);
+    return `<div class="notif-wrap"><button class="notif-item${n.read?"":" unread"}" data-notif="${i}" style="--notif-accent:${meta.color}"><span class="ic" style="background:${meta.bg}" aria-hidden="true">${meta.emoji}</span><span class="notif-main"><span class="t">${esc(title)}</span>${n.body?`<div class="s">${esc(n.body)}</div>`:""}${when?`<div class="time" style="color:${meta.color}">${esc(when)}</div>`:""}</span></button><button type="button" class="notif-del" data-notif-del="${i}" aria-label="${esc(plynL("حذف الإشعار","Delete notification","Bildirimi sil","Supprimer","Eliminar","Удалить","Löschen"))}">✕</button></div>`;}).join(""):`<div class="empty-note">${esc(apiReady()?t("noNotif"):t("serviceUnavailable"))}</div>`;
   openSheet(t("notifications"),t("notifSub"),`<div class="row"><span class="ic">${uiIcon("bell")}</span>${esc(t("notifOn"))}<button class="switch${S.settings.notif===true?" on":""}" id="notifSwitch"></button></div><div class="row"><span class="ic">${uiIcon("chart")}</span>${esc(t("priceAlerts"))}<button class="switch${S.settings.priceAlerts===true?" on":""}" id="priceSwitch"></button></div><div style="margin-top:8px">${list}</div><div class="sheet-actions"><button id="markReadBtn">${esc(t("markRead"))}</button><button id="clearBtn">${esc(t("clearAll"))}</button></div>`,null,null);
   const updatePref=key=>async e=>{const value=!S.settings[key];S.settings[key]=value;plynSaveNotifPrefs({notif:S.settings.notif===true,priceAlerts:S.settings.priceAlerts===true});e.currentTarget.classList.toggle("on",value);renderMenuDot();if(key==="notif"&&value)requestNotifPermission();};
   $("notifSwitch").addEventListener("click",updatePref("notif"));$("priceSwitch").addEventListener("click",updatePref("priceAlerts"));
-  document.querySelectorAll("[data-notif]").forEach(b=>b.addEventListener("click",()=>{const n=S.notifications[+b.dataset.notif];if(!n||!n.id)return;const read=plynNotifSet(PLYN_NOTIF_READ_KEY);read.add(n.id);plynNotifSaveSet(PLYN_NOTIF_READ_KEY,read);n.read=true;renderBell();b.classList.remove("unread");}));
+  document.querySelectorAll("[data-notif]").forEach(b=>b.addEventListener("click",()=>{const n=S.notifications[+b.dataset.notif];if(!n||!n.id)return;const read=plynNotifSet(PLYN_NOTIF_READ_KEY);read.add(n.id);plynNotifSaveSet(PLYN_NOTIF_READ_KEY,read);n.read=true;renderBell();b.classList.remove("unread");
+    /* Items the server tagged with a screen open it on tap. */
+    if(n.screen&&window.__plynOpenScreen)window.__plynOpenScreen(n.screen);}));
   document.querySelectorAll("[data-notif-del]").forEach(b=>b.addEventListener("click",()=>{const n=S.notifications[+b.dataset.notifDel];if(!n||!n.id)return;const cleared=plynNotifSet(PLYN_NOTIF_CLEARED_KEY);cleared.add(n.id);plynNotifSaveSet(PLYN_NOTIF_CLEARED_KEY,cleared);S.notifications.splice(+b.dataset.notifDel,1);renderBell();openNotifications();}));
   $("markReadBtn").addEventListener("click",()=>{const read=plynNotifSet(PLYN_NOTIF_READ_KEY);S.notifications.forEach(n=>{read.add(n.id);n.read=true;});plynNotifSaveSet(PLYN_NOTIF_READ_KEY,read);renderBell();openNotifications();});
   $("clearBtn").addEventListener("click",()=>{const cleared=plynNotifSet(PLYN_NOTIF_CLEARED_KEY);S.notifications.forEach(n=>cleared.add(n.id));plynNotifSaveSet(PLYN_NOTIF_CLEARED_KEY,cleared);S.notifications=[];renderBell();openNotifications();});
@@ -8717,7 +8823,7 @@ const PLYN_SUPPORT_EMAIL="supportVaulta@proton.me";
 const PLYN_SUPPORT_WHATSAPP_DISPLAY="+27 84 752 8303";
 const PLYN_SUPPORT_WHATSAPP_NUMBER="27847528303";
 
-const VAULTAX_APP_VERSION=15;
+const VAULTAX_APP_VERSION=16;
 function vaultaxIsIOS(){return /iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);}
 function vaultaxRefCode(){try{return new URLSearchParams(location.search).get("ref")||localStorage.getItem("plynRef")||"";}catch(_){return "";}}
 function vaultaxDownloadApp(){
@@ -9363,6 +9469,42 @@ function switchScreen(name,pushHistory){
 document.querySelectorAll("#bottomNav button").forEach(b=>
   b.addEventListener("click",()=>switchScreen(b.dataset.screen)));
 $("logoBtn").addEventListener("click",()=>switchScreen("home"));
+/* Notification tap deep link (native MainActivity forwards the intent
+   "screen" extra here, cold start and onNewIntent alike):
+   history -> statements/history sheet, markets -> Markets tab,
+   home -> Home. While the welcome/login screen or the app lock is up
+   the target is queued and applied as soon as the user is in. */
+let plynPendingOpenScreen="",plynOpenScreenTimer=null,plynOpenScreenTries=0;
+window.__plynOpenScreen=function(screen){
+  const target=String(screen||"").trim().toLowerCase();
+  if(!target)return false;
+  if(target!==plynPendingOpenScreen)plynOpenScreenTries=0;
+  const welcome=$("welcomeScreen"),lock=document.getElementById("appLockOverlay");
+  const blocked=(welcome&&!welcome.hidden)||(lock&&lock.classList.contains("open"));
+  if(blocked){
+    plynPendingOpenScreen=target;window.__plynPendingOpenScreen=target;
+    clearTimeout(plynOpenScreenTimer);
+    if(plynOpenScreenTries<40){plynOpenScreenTries++;
+      plynOpenScreenTimer=setTimeout(()=>{if(plynPendingOpenScreen)window.__plynOpenScreen(plynPendingOpenScreen);},900);}
+    return false;
+  }
+  plynPendingOpenScreen="";window.__plynPendingOpenScreen="";plynOpenScreenTries=0;
+  clearTimeout(plynOpenScreenTimer);
+  try{closeSheet();}catch(_){}
+  try{closeFullPage();}catch(_){}
+  try{closeMarket();}catch(_){}
+  switch(target){
+    case "history":case "statements":case "transactions":case "activity":
+      openStatements();break;
+    case "markets":case "market":switchScreen("markets");break;
+    case "assets":case "wallet":switchScreen("assets");break;
+    case "ai":case "sync":case "trade":switchScreen("ai");break;
+    case "notifications":case "inbox":openNotifications();break;
+    case "profile":openProfile();break;
+    case "home":default:switchScreen("home");break;
+  }
+  return true;
+};
 /* Header bar scrolls away naturally with the content on Home (see CSS);
    no scroll listener needed. Just clear any stale hidden class. */
 (function(){const hdr=document.querySelector(".app>header");if(hdr)hdr.classList.remove("header-hidden");})();
@@ -10929,7 +11071,8 @@ setInterval(()=>{if(!document.hidden)refreshAccountSnapshot();},60000);
   const clearStatus=id=>{const node=el(id);if(node){node.textContent='';node.hidden=true;node.classList.remove('success','visible');}};
   const focusSoon=id=>setTimeout(()=>el(id)?.focus(),50);
   function setView(name){Object.entries(ids).forEach(([key,id])=>{el(id).hidden=key!==name;});screen.scrollTop=0;for(const id of ['welcomeActionStatus','welcomeSignupStatus','welcomeLoginStatus','welcomeResetStatus'])clearStatus(id);const target={landing:'welcomeHeading',signup:'welcomeSignupHeading',login:'welcomeLoginHeading',reset:'welcomeResetHeading'}[name];focusSoon(target);}
-  function enterApp(isNewAccount){try{localStorage.removeItem(KEY);}catch(_){}setOpen(false);try{window.__plynPushEnteredApp&&window.__plynPushEnteredApp(!!isNewAccount);}catch(_){}}
+  function enterApp(isNewAccount){try{localStorage.removeItem(KEY);}catch(_){}setOpen(false);try{window.__plynPushEnteredApp&&window.__plynPushEnteredApp(!!isNewAccount);}catch(_){}
+    try{if(window.__plynPendingOpenScreen&&window.__plynOpenScreen)setTimeout(()=>window.__plynOpenScreen(window.__plynPendingOpenScreen),350);}catch(_){}}
   window.__plynEnterApp=enterApp;window.__plynShowWelcome=(view='landing')=>{try{localStorage.removeItem(KEY);}catch(_){}setView(view);setOpen(true);};
   let seen=false;try{localStorage.removeItem(KEY);seen=!!localStorage.getItem('plyn_session_token_v1');}catch(_){}setOpen(!seen);if(seen){try{setTimeout(function(){window.__plynPushEnteredApp&&window.__plynPushEnteredApp();},1500);}catch(_){}}
   function apiReady(){return !!(window.PLYN_CONFIG&&String(window.PLYN_CONFIG.apiBaseUrl||'').trim()&&window.PLYN_AUTH);}
