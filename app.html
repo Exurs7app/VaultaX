@@ -1952,7 +1952,7 @@
   .session-row small{color:#888;font-size:12px}
   .session-current{color:#137a58;font-weight:800;font-size:12px}
   .session-revoke{border:1px solid #f0c9c4;background:#fdf0ef;color:#c0392b;border-radius:999px;padding:7px 12px;font:inherit;font-size:12px;font-weight:800;cursor:pointer}
-.about-hero{text-align:center;padding:6px 0 14px}.about-icon{width:72px;height:72px;margin:0 auto 10px;border-radius:20px;display:grid;place-items:center;background:#111}.about-icon img{width:52px;height:auto}.about-name{font-size:22px;font-weight:850}.about-ver{opacity:.6;font-size:13px;margin-top:3px}.about-rows{border:1px solid rgba(127,127,160,.18);border-radius:16px;overflow:hidden}.about-row{display:flex;justify-content:space-between;gap:12px;padding:13px 15px;font-size:14px}.about-row+.about-row{border-top:1px solid rgba(127,127,160,.14)}.about-row span{opacity:.65}.about-row b{font-weight:750}
+.about-hero{text-align:center;padding:10px 0 18px}.about-icon{width:80px;height:80px;margin:0 auto 12px;border-radius:24px;display:grid;place-items:center;background:linear-gradient(145deg,#1c1c1e,#000);box-shadow:0 12px 28px rgba(0,0,0,.22)}.about-icon img{width:52px;height:auto}.about-name{font-size:22px;font-weight:850}.about-ver{opacity:.6;font-size:13px;margin-top:3px}.about-rows{border:1px solid rgba(127,127,160,.18);border-radius:16px;overflow:hidden}.about-row{display:flex;justify-content:space-between;gap:12px;padding:13px 15px;font-size:14px}.about-row+.about-row{border-top:1px solid rgba(127,127,160,.14)}.about-row span{opacity:.65}.about-row b{font-weight:750}
 </style>
   <link rel="icon" href="data:,">
   <style>
@@ -6123,7 +6123,7 @@ const API={
         const limit=Number(query.get("limit"))||50;
         const fresh=query.get("fresh")==="1";
         const ageMs=accountSnapshotFetchedAt?Date.now()-accountSnapshotFetchedAt:Infinity;
-        if(!fresh&&S.accountSummary&&ageMs<30000){
+        if(!fresh&&S.accountSummary&&ageMs<60000){
           return{ok:true,data:{transactions:(S.transactions||[]).slice(0,limit),activity:[]}};
         }
         const value=await refreshAccountSnapshot({force:true});
@@ -6505,9 +6505,11 @@ async function publicMarketJSON(url){
     return await response.json();
   }finally{if(timer)clearTimeout(timer);}
 }
-let marketRefreshInFlight=false;
+let marketRefreshInFlight=false,marketFetchedAt=0;
 async function refreshMarketQuotes(){
-  if(marketRefreshInFlight)return null;marketRefreshInFlight=true;
+  if(marketRefreshInFlight)return null;
+  if(marketFetchedAt&&Date.now()-marketFetchedAt<25000&&markets.some(m=>m.price!=null))return null;
+  marketRefreshInFlight=true;
   const tracked=markets.filter(m=>["XAUUSD","BTC","ETH","USDT","SOL","BNB","XRP"].includes(m.sym));
   tracked.forEach(m=>{if(m.price!=null)m.stale=true;});
   try{
@@ -6548,7 +6550,7 @@ async function refreshMarketQuotes(){
       usdt.low=Number.isFinite(Number(stats.low))?Number(stats.low):null;
       if(usdt.price!=null&&Number.isFinite(open)&&open>0)usdt.pct=((usdt.price-open)/open)*100;
     }
-    renderMarkets();renderWallet();if(currentMkt)fillMarketSheet(currentMkt);return results;
+    marketFetchedAt=Date.now();renderMarkets();renderWallet();if(currentMkt)fillMarketSheet(currentMkt);return results;
   }finally{marketRefreshInFlight=false;}
 }
 async function refreshServerData(){if(!apiReady()){
@@ -7954,7 +7956,7 @@ async function ai2OpenCodeHistory(){
     const el=$("ai2CodeHistList");if(el)el.innerHTML=listHTML();
   }));
   const cached=(Array.isArray(S.transactions)?S.transactions:[]).filter(x=>x.type==="trade_code");
-  const result=await apiRead("/v1/transactions?limit=100&fresh=1");
+  const result=await apiRead("/v1/transactions?limit=100");
   const d=result?apiData(result):null;
   if(d&&Array.isArray(d.transactions)){
     S.transactions=d.transactions;
@@ -8206,21 +8208,8 @@ function openMenu(key){
   if(key==="about"){
     var _ic=document.querySelector(".logo-app-icon");
     var _src=_ic?_ic.src:"";
-    var _html='<div class="about-hero"><div class="about-icon">'+(_src?'<img src="'+_src+'" alt="VaultaX">':'')+'</div><div class="about-name">VaultaX</div><div class="about-ver">'+esc(t("version"))+' 16.0</div></div><div class="about-rows"><div class="about-row"><span>'+esc(t("version"))+'</span><b dir="ltr">16.0</b></div><div class="about-row"><span>VaultaX</span><b>'+esc(t("tagline"))+'</b></div></div>';
-    var rows=[];
-    try{var b=window.AndroidBridge;
-      if(b&&typeof b.getPushDiagnostics==="function"){
-        var d=JSON.parse(b.getPushDiagnostics()||"{}");
-        rows.push(["حالة الإشعارات",""]);
-        rows.push(["تهيئة Firebase",String(d.init||"—")]);
-        rows.push(["رمز الجهاز (Token)",String(d.token||"—")]);
-        rows.push(["الاشتراك بالمواضيع",String(d.topics||"—")]);
-        rows.push(["تسجيل الخادم",String(d.register||"—")]);
-        rows.push(["إذن الإشعارات",String(d.permission||"—")]);
-        if(d.error)rows.push(["آخر خطأ",String(d.error)]);
-        if(d.time)rows.push(["آخر تحديث",String(d.time)]);
-      }}catch(_){}
-    return openSheet(t("about"),"",_html+(rows.length?summary(rows):""),t("close"),closeSheet);
+    var _html='<div class="about-hero"><div class="about-icon">'+(_src?'<img src="'+_src+'" alt="VaultaX">':'')+'</div><div class="about-name">VaultaX</div><div class="about-ver">'+esc(t("version"))+' 17.0</div></div><div class="about-rows"><div class="about-row"><span>'+esc(t("version"))+'</span><b dir="ltr">17.0</b></div><div class="about-row"><span>VaultaX</span><b>'+esc(t("tagline"))+'</b></div></div>';
+    return openSheet(t("about"),"",_html,t("close"),closeSheet);
   }
 }
 let verificationData=null,referralData=null,profileSecurityData=null;
@@ -9024,7 +9013,7 @@ function openSupportContact(){
   const checkIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
   const copiedLabel=plynL("تم النسخ","Copied","Kopyalandı","Copié","Copiado","Скопировано","Kopiert");
   const mailIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="m3.5 7 8.5 6 8.5-6"/></svg>';
-  const waIcon='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.9 9.9 0 0 0 4.79 1.22c5.46 0 9.9-4.45 9.9-9.91C21.94 6.45 17.5 2 12.04 2Zm0 18.03a8.1 8.1 0 0 1-4.13-1.13l-.3-.18-3.12.82.83-3.04-.2-.31a8.1 8.1 0 0 1-1.24-4.28c0-4.47 3.64-8.11 8.16-8.11 4.47 0 8.11 3.64 8.11 8.11 0 4.48-3.64 8.12-8.11 8.12Zm4.45-6.08c-.24-.12-1.44-.71-1.66-.79-.22-.08-.39-.12-.55.12-.16.25-.63.79-.77.95-.14.16-.29.18-.53.06a6.64 6.64 0 0 1-3.29-2.88c-.25-.43.25-.4.71-1.34.08-.16.04-.31-.02-.43-.06-.12-.55-1.32-.75-1.8-.2-.48-.4-.41-.55-.42h-.47c-.16 0-.43.06-.65.31-.22.24-.86.84-.86 2.05 0 1.2.88 2.34 1 2.5.12.16 1.73 2.64 4.19 3.7.59.25 1.04.4 1.4.52.59.19 1.12.16 1.54.1.47-.07 1.44-.59 1.65-1.16.2-.57.2-1.05.14-1.16-.06-.1-.22-.16-.47-.28Z"/></svg>';
+  const waIcon='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.9 9.9 0 0 0 4.79 1.22c5.46 0 9.9-4.45 9.9-9.91C21.94 6.45 17.5 2 12.04 2Zm0 18.03a8.1 8.1 0 0 1-4.13-1.13l-.3-.18-3.12.82.83-3.04-.2-.31a8.1 8.1 0 0 1-1.24-4.28c0-4.47 3.64-8.11 8.16-8.11 4.47 0 8.11 3.64 8.11 8.11 0 4.48-3.64 8.12-8.11 8.12Zm4.45-6.08c-.24-.12-1.44-.71-1.66-.79-.22-.08-.39-.12-.55.12-.16.25-.63.79-.77.95-.14.16-.29.18-.53.06a6.64 6.64 0 0 1-3.29-2.88c-.25-.43.25-.4.71-1.34.08-.17.04-.31-.02-.43-.06-.12-.55-1.32-.75-1.8-.2-.48-.4-.41-.55-.42h-.47c-.16 0-.43.06-.65.31-.22.24-.86.84-.86 2.05 0 1.2.88 2.34 1 2.5.12.16 1.73 2.64 4.19 3.7.59.25 1.04.4 1.4.52.59.19 1.12.16 1.54.1.47-.07 1.44-.59 1.65-1.16.2-.57.2-1.05.14-1.16-.06-.1-.22-.16-.47-.28Z"/></svg>';
   openSheet(t("support"),"",
     `<div class="support-compact">
       <button type="button" class="support-compact-row" id="supportEmailAddress"><span class="sc-ic">${mailIcon}</span><span class="sc-val" dir="ltr">${esc(PLYN_SUPPORT_EMAIL)}</span><span class="sc-copy" id="supportEmailCopy">${copyIcon}<span>${esc(copyBtn)}</span></span></button>
@@ -9463,7 +9452,7 @@ function switchScreen(name,pushHistory){
   if(name==="markets"){refreshMarketPage(!!window.__plynMarketSilent);window.__plynMarketSilent=false;}else if(window.__plynStopMarketLive)window.__plynStopMarketLive();
   else if(name==="home")refreshMarketQuotes();
   else if(name==="cards")refreshAccountSnapshot(30000);
-  else if(name==="assets"){renderWallet();refreshAccountSnapshot(30000);refreshMarketQuotes();}
+  else if(name==="assets"){renderWallet();refreshAccountSnapshot(60000);refreshMarketQuotes();}
   else if(name==="ai"){renderAI();refreshAccountSnapshot(30000);}
 }
 document.querySelectorAll("#bottomNav button").forEach(b=>
@@ -10431,7 +10420,7 @@ async function loadWalletTransactions(){
   if(!apiReady()){walletTransactionsStatus=walletTransactionsFromSnapshot?"loaded":"unavailable";return walletTransactionsFromSnapshot?S.transactions:null;}
   if(!hasAuthenticatedSession()){walletTransactionsStatus="login";return null;}
   const hadSnapshot=walletTransactionsFromSnapshot;walletTransactionsStatus="loading";
-  const result=await apiRead("/v1/transactions?limit=50&fresh=1");
+  const result=await apiRead("/v1/transactions?limit=50");
   if(!result){walletTransactionsStatus=hadSnapshot?"loaded":"error";return hadSnapshot?S.transactions:null;}
   const d=apiData(result);
   if(!d||!Array.isArray(d.transactions)){walletTransactionsStatus=hadSnapshot?"loaded":"error";return hadSnapshot?S.transactions:null;}
