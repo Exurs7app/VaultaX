@@ -8225,7 +8225,7 @@ function openMenu(key){
   if(key==="about"){
     var _ic=document.querySelector(".logo-app-icon");
     var _src=_ic?_ic.src:"";
-    var _html='<div class="about-hero"><div class="about-icon">'+(_src?'<img src="'+_src+'" alt="VaultaX">':'')+'</div><div class="about-name">VaultaX</div><div class="about-ver">'+esc(t("version"))+' 20.0</div></div><div class="about-rows"><div class="about-row"><span>'+esc(t("version"))+'</span><b dir="ltr">20.0</b></div><div class="about-row"><span>VaultaX</span><b>'+esc(t("tagline"))+'</b></div></div>';
+    var _html='<div class="about-hero"><div class="about-icon">'+(_src?'<img src="'+_src+'" alt="VaultaX">':'')+'</div><div class="about-name">VaultaX</div><div class="about-ver">'+esc(t("version"))+' '+VAULTAX_APP_VERSION+'.0</div></div><div class="about-rows"><div class="about-row"><span>'+esc(t("version"))+'</span><b dir="ltr">'+VAULTAX_APP_VERSION+'.0</b></div><div class="about-row"><span>VaultaX</span><b>'+esc(t("tagline"))+'</b></div></div>';
     return openSheet(t("about"),"",_html,t("close"),closeSheet);
   }
 }
@@ -8836,7 +8836,7 @@ const PLYN_SUPPORT_EMAIL="supportVaulta@proton.me";
 const PLYN_SUPPORT_WHATSAPP_DISPLAY="+27 84 752 8303";
 const PLYN_SUPPORT_WHATSAPP_NUMBER="27847528303";
 
-const VAULTAX_APP_VERSION=21;
+const VAULTAX_APP_VERSION=(()=>{try{const b=window.AndroidBridge;if(b&&b.getAppVersionCode){const v=Number(b.getAppVersionCode());if(v>0)return v;}}catch(_){}return 22;})();
 function vaultaxIsIOS(){return /iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);}
 function vaultaxRefCode(){try{return new URLSearchParams(location.search).get("ref")||localStorage.getItem("plynRef")||"";}catch(_){return "";}}
 function vaultaxDownloadApp(){
@@ -8890,7 +8890,7 @@ async function vaultaxCheckUpdate(){
     /* Failed check (weak network) must not wait 5 minutes:
        retry with backoff so a forced update still appears. */
     vaultaxUpdateCheckAt=0;
-    if(vaultaxUpdateRetry<5){
+    if(true){
       vaultaxUpdateRetry++;
       setTimeout(vaultaxCheckUpdate,Math.min(60000,8000*vaultaxUpdateRetry));
     }
@@ -8984,7 +8984,7 @@ function vaultaxShowUpdatePrompt(latest,min,force){
   if(el)el.remove();
   el=document.createElement("div");el.id="vaultaxUpdateOverlay";
   el.dataset.sig=sig;el.dataset.force=force?"1":"0";el.dir="rtl";
-  el.style.cssText="position:fixed;inset:0;z-index:29000;background:rgba(5,2,8,.72);display:flex;align-items:center;justify-content:center;padding:22px;font-family:inherit";
+  el.style.cssText="position:fixed;inset:0;z-index:999999;background:rgba(5,2,8,.72);display:flex;align-items:center;justify-content:center;padding:22px;font-family:inherit";
   el.innerHTML='<div role="dialog" aria-modal="true" style="background:#fff;color:#171717;border-radius:22px;max-width:360px;width:100%;padding:26px 22px;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.45)">'
     +'<svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="#b99755" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>'
     +'<h3 style="margin:10px 0 8px;font-size:20px;font-weight:800">يتوفر تحديث جديد</h3>'
@@ -8994,7 +8994,7 @@ function vaultaxShowUpdatePrompt(latest,min,force){
     +'<button type="button" id="vaultaxUpdateNowBtn" style="width:100%;background:#171717;color:#fff;border:0;border-radius:14px;padding:14px;font-size:16px;font-weight:800;cursor:pointer;font-family:inherit">تحديث الآن</button>'
     +(force?"":'<button type="button" id="vaultaxUpdateLaterBtn" style="width:100%;background:none;color:#555;border:0;padding:12px 4px 2px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit">لاحقاً</button>')
     +'</div>';
-  (document.body||document.documentElement).appendChild(el);
+  document.documentElement.appendChild(el);
   el.querySelector("#vaultaxUpdateNowBtn").addEventListener("click",()=>vaultaxOpenApk());
   const later=el.querySelector("#vaultaxUpdateLaterBtn");
   if(later)later.addEventListener("click",()=>{
@@ -9010,6 +9010,7 @@ function vaultaxApplyUpdateConfig(r){
   const min=Number(r.minVersion)||0;
   if(r.apkUrl)vaultaxUpdateApkUrl=String(r.apkUrl);
   window.vaultaxLatestVersion=latest;window.vaultaxMinVersion=min;
+  try{localStorage.setItem("vaultax_update_cfg",JSON.stringify({latestVersion:latest,minVersion:min,apkUrl:vaultaxUpdateApkUrl,at:Date.now()}));}catch(_){}
   const wasAvailable=window.vaultaxUpdateAvailable;
   window.vaultaxUpdateAvailable=latest>VAULTAX_APP_VERSION;
   if(window.vaultaxUpdateAvailable!==wasAvailable&&
@@ -9026,7 +9027,11 @@ function vaultaxApplyUpdateConfig(r){
   else vaultaxHideUpdatePrompt();
 }
 window.__vaultaxApplyUpdateConfig=vaultaxApplyUpdateConfig;
-setInterval(vaultaxCheckUpdate,60*1000);
+setInterval(vaultaxCheckUpdate,30000);
+setTimeout(vaultaxCheckUpdate,300);
+setTimeout(vaultaxCheckUpdate,5000);
+/* Cached force state: show immediately on reopen even before network. */
+try{const c=JSON.parse(localStorage.getItem("vaultax_update_cfg")||"null");if(c&&vaultaxIsNativeApp())vaultaxApplyUpdateConfig(c);}catch(_){}
 document.addEventListener("visibilitychange",()=>{
   if(!document.hidden)vaultaxCheckUpdate();
 });
@@ -9039,7 +9044,7 @@ document.addEventListener("DOMContentLoaded",()=>{
   if(sup)sup.addEventListener("click",()=>openSupportContact());
   const lang=document.getElementById("welcomeLangBtn");
   if(lang)lang.addEventListener("click",()=>openLanguage());
-  setTimeout(vaultaxCheckUpdate,2500);
+  setTimeout(vaultaxCheckUpdate,300);
 });
 function openSupportContact(){
   const emailTitle=plynL("البريد الإلكتروني","Email support","E-posta desteği","Assistance par e-mail","Soporte por correo","Поддержка по почте","E-Mail-Support");
