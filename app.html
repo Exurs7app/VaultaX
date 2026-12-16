@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<script>(function(){try{var p=JSON.parse(localStorage.getItem("plyn_v4_state")||"null")||{};var m=["auto","dark","light"].includes(p.theme)?p.theme:"auto";var d=m==="dark"||(m==="auto"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.appearance=d?"dark":"light";document.documentElement.dataset.appearanceMode=m;if(window.AndroidBridge)document.documentElement.classList.add("vaultax-native");}catch(e){document.documentElement.dataset.appearance="light";if(window.AndroidBridge)document.documentElement.classList.add("vaultax-native");}})();</script>
+<script>(function(){try{var p=JSON.parse(localStorage.getItem("plyn_v4_state")||"null")||{};var m=["auto","dark","light"].includes(p.theme)?p.theme:"auto";var sys=false;try{sys=!!(window.AndroidBridge&&AndroidBridge.isSystemDark&&AndroidBridge.isSystemDark());}catch(e){sys=!!(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);}var d=m==="dark"||(m==="auto"&&sys);document.documentElement.dataset.appearance=d?"dark":"light";document.documentElement.dataset.appearanceMode=m;if(window.AndroidBridge)document.documentElement.classList.add("vaultax-native");}catch(e){document.documentElement.dataset.appearance="light";if(window.AndroidBridge)document.documentElement.classList.add("vaultax-native");}})();</script>
 <title>VaultaX</title>
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -2426,6 +2426,7 @@ html[data-appearance="light"] .rf-chain-verb { background: rgba(216, 178, 92, .1
 .rf-qr-actions{display:flex;gap:10px;margin-top:14px}.rf-qr-actions .rf-btn{flex:1;min-height:46px}.rf-qr-copy{background:rgba(127,127,160,.18);color:inherit;border:0}
 html[data-appearance="light"] .rf-qr-sheet{background:#fff;color:#191919;border-color:#e8e8e8}
 .rf-qr-close { margin-top: 18px; width: 100%; }
+
 </style>
 <style id="plyn-welcome-styles">
   #welcomeScreen{--welcome-ink:#171717;--welcome-muted:#77777a;--welcome-line:#dedee1;--welcome-gold:#b99755;position:fixed;inset:0;z-index:20000;box-sizing:border-box;display:flex;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;padding:max(14px,env(safe-area-inset-top)) 22px max(20px,env(safe-area-inset-bottom));background:linear-gradient(180deg,#fff 0%,#fff 77%,#fdfdfd 100%);color:var(--welcome-ink);direction:rtl;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;-webkit-font-smoothing:antialiased}
@@ -5747,6 +5748,7 @@ var qrcode = function() {
 }(function () {
     return qrcode;
 }));
+
 </script>
 <script>
 window.PLYN_CONFIG = {
@@ -5759,6 +5761,7 @@ window.PLYN_CONFIG = {
   termsUrl: 'https://script.google.com/macros/s/AKfycbxiAkWvjOKbBWerLLWwUWRKu7rK-HHPG6F3F7G9nOVxv-LGY5_s6DXlLiUY7xGUB2nP/exec?page=terms',
   privacyUrl: 'https://script.google.com/macros/s/AKfycbxiAkWvjOKbBWerLLWwUWRKu7rK-HHPG6F3F7G9nOVxv-LGY5_s6DXlLiUY7xGUB2nP/exec?page=privacy'
 };
+
 </script>
 <script>
 "use strict";
@@ -8872,7 +8875,7 @@ const PLYN_SUPPORT_EMAIL="supportVaulta@proton.me";
 const PLYN_SUPPORT_WHATSAPP_DISPLAY="+27 84 752 8303";
 const PLYN_SUPPORT_WHATSAPP_NUMBER="27847528303";
 
-const VAULTAX_APP_VERSION=(()=>{try{const b=window.AndroidBridge;if(b&&b.getAppVersionCode){const v=Number(b.getAppVersionCode());if(v>0)return v;}}catch(_){}return 29;})();
+const VAULTAX_APP_VERSION=(()=>{try{const b=window.AndroidBridge;if(b&&b.getAppVersionCode){const v=Number(b.getAppVersionCode());if(v>0)return v;}}catch(_){}return 30;})();
 function vaultaxIsIOS(){return /iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);}
 function vaultaxRefCode(){try{return new URLSearchParams(location.search).get("ref")||localStorage.getItem("plynRef")||"";}catch(_){return "";}}
 function vaultaxDownloadApp(){
@@ -10457,18 +10460,113 @@ window.__plynMarketRender=renderMarketPage;
 setInterval(()=>{if(document.hidden||currentScreen!=="markets")return;if(!chartState.bars.length){refreshMarketPage(true);return;}refreshMarketAssetQuotes();},30000);
 
 const plynDarkQuery=window.matchMedia?matchMedia("(prefers-color-scheme: dark)"):null;
+function plynSystemDark(){
+  try{
+    const b=window.AndroidBridge;
+    if(b&&b.isSystemDark)return !!b.isSystemDark();
+  }catch(e){}
+  return !!(plynDarkQuery&&plynDarkQuery.matches);
+}
 function applyTheme(){
   if(!["auto","dark","light"].includes(S.theme))S.theme="auto";
-  const dark=S.theme==="dark"||(S.theme==="auto"&&!!(plynDarkQuery&&plynDarkQuery.matches));
+  const dark=S.theme==="dark"||(S.theme==="auto"&&plynSystemDark());
   document.documentElement.dataset.appearance=dark?"dark":"light";
   document.documentElement.dataset.appearanceMode=S.theme;
   const meta=document.querySelector('meta[name="color-scheme"]');
   if(meta)meta.setAttribute("content",dark?"dark":"light");
+  try{
+    const b=window.AndroidBridge;
+    if(b&&b.setDarkAppearance)b.setDarkAppearance(dark);
+  }catch(e){}
 }
 if(plynDarkQuery){
   const onDeviceTheme=()=>{if(S.theme==="auto")applyTheme();};
   if(plynDarkQuery.addEventListener)plynDarkQuery.addEventListener("change",onDeviceTheme);
   else if(plynDarkQuery.addListener)plynDarkQuery.addListener(onDeviceTheme);
+}
+window.__plynSystemThemeChanged=function(){if(S.theme==="auto")applyTheme();};
+/* Rebuild whichever full page is open in the new language, keeping the
+   user's place: form values, checked options, selected asset/network,
+   KYC stage, referral section and scroll position all survive. */
+function rerenderOpenFullPageForLanguage(){
+  if(!currentPage)return;
+  const fp=$("fullPage");if(!fp)return;
+  const page=currentPage,scroll=fp.scrollTop;
+  const shell=fp.querySelector(".rf-shell");
+  const shellScroll=shell?shell.scrollTop:0;
+  const fields=[];
+  fp.querySelectorAll("input,select,textarea").forEach((el,i)=>{
+    if(el.type==="file")return;
+    fields.push({id:el.id||"",name:el.name||"",value:el.value,
+      checked:!!el.checked,index:i});
+  });
+  const activeId=document.activeElement&&fp.contains(document.activeElement)
+    ?document.activeElement.id||"":"";
+  const restoreFields=()=>{
+    const els=Array.from(fp.querySelectorAll("input,select,textarea"))
+      .filter(el=>el.type!=="file");
+    fields.forEach(f=>{
+      let el=null;
+      if(f.id)el=fp.querySelector("#"+CSS.escape(f.id));
+      if(!el&&f.name)el=els.find(x=>x.name===f.name&&x.value===f.value);
+      if(!el)el=els[f.index];
+      if(!el)return;
+      if(el.type==="checkbox"||el.type==="radio")el.checked=f.checked;
+      else if(el.value!==f.value)el.value=f.value;
+    });
+    /* Let page logic (quotes, reviews, hints) recompute in new language. */
+    els.forEach(el=>{
+      if(el.value)el.dispatchEvent(new Event("input",{bubbles:true}));
+      if(el.tagName==="SELECT")el.dispatchEvent(new Event("change",{bubbles:true}));
+    });
+  };
+  const restorePlace=()=>{
+    fp.scrollTop=scroll;
+    const sh=fp.querySelector(".rf-shell");
+    if(sh)sh.scrollTop=shellScroll;
+    if(activeId){
+      const el=fp.querySelector("#"+CSS.escape(activeId));
+      if(el&&el.focus)try{el.focus({preventScroll:true});}catch(e){}
+    }
+  };
+  try{
+    if(page==="send")openSend();
+    else if(page==="receive"){
+      const net=$("depositNetwork");
+      openGet({asset:recvAsset,network:net?net.value:""});
+    }
+    else if(page==="withdraw"){
+      const asset=$("withdrawAsset"),net=$("withdrawNetwork");
+      openWithdraw({asset:asset?asset.value:"",network:net?net.value:""});
+    }
+    else if(page==="transfer-result"){if(lastSuccess)openSendSuccess();}
+    else if(page==="profile")openProfile();
+    else if(page==="profile-details")openProfileDetails();
+    else if(page==="referral"){
+      if(window.__plynReferralRerender)window.__plynReferralRerender();
+      else if(window.openReferralCenter)window.openReferralCenter();
+    }
+    else if(page==="wallet-history"){
+      /* Re-open same history; keep original form snapshot for back. */
+      const kind=walletHistoryReturnKind,state=walletHistoryFormState;
+      if(kind){
+        openWalletTransactionHistory(kind);
+        walletHistoryFormState=state;
+      }
+    }
+    else if(page==="wallet-info")openWalletInfo(walletInfoKind);
+    else if(page==="identity"){
+      if(kycShowingStatus)openKycStatus();else renderKycStage();
+    }
+    else return;
+  }catch(e){return;}
+  if(currentPage!==page)return;
+  restoreFields();
+  restorePlace();
+  /* Async pages (deposit address, history) finish rendering later;
+     re-apply scroll once their content lands. */
+  requestAnimationFrame(restorePlace);
+  setTimeout(restorePlace,350);
 }
 function applyLanguage(){
   if(S.langAuto)S.lang=detectDeviceLang();
@@ -10484,14 +10582,7 @@ function applyLanguage(){
   applyTheme();renderBalance();renderInsight();renderMarkets();
   renderCards();renderAI();renderMore();renderBell();renderWallet();
   if(currentMkt)fillMarketSheet(currentMkt);
-  if(currentPage==="send"||currentPage==="receive"){
-    const keep={};["fpTo","fpAmt","fpNote","fpReqAmt"].forEach(id=>{
-      const el=$(id);if(el)keep[id]=el.value;});
-    const page=currentPage;
-    if(page==="send")openSend();else openGet();
-    Object.keys(keep).forEach(id=>{const el=$(id);
-      if(el){el.value=keep[id];el.dispatchEvent(new Event("input"));}});
-  } else if(currentPage==="transfer-result"&&lastSuccess)openSendSuccess();
+  rerenderOpenFullPageForLanguage();
   if(window.__plynMarketRender)window.__plynMarketRender();
 }
 /* Edge-to-edge insets from Android (dp): status bar/cutout on top,
@@ -10509,7 +10600,9 @@ try{
 }catch(e){}
 window.__plynLocaleChanged=function(){if(S.langAuto)applyLanguage();};
 document.addEventListener("visibilitychange",()=>{
-  if(!document.hidden&&S.langAuto&&detectDeviceLang()!==S.lang)applyLanguage();});
+  if(document.hidden)return;
+  if(S.theme==="auto")applyTheme();
+  if(S.langAuto&&detectDeviceLang()!==S.lang)applyLanguage();});
 
 /* ---------- live-backed wallet rendering ---------- */
 Object.assign(I18N.en,{
@@ -10804,7 +10897,8 @@ function renderWallet(){
     return `<div class="wallet-asset-row"><span class="wallet-asset-icon">${walletAssetIconHTML(a.symbol)}</span><span class="wallet-asset-name"><b>${esc(label)}</b><small>${esc(a.symbol)}</small></span><span class="wallet-asset-balance">${esc(bal)}${usd}</span></div>`;}).join(""):(accountLoading()?`<div class="wallet-empty">${loadSpin()}</div>`:`<div class="wallet-empty">${esc(t("walletNoAssets"))}</div>`);}
 }
 
-function openWalletInfo(kind){
+let walletInfoKind="transfer";
+function openWalletInfo(kind){walletInfoKind=kind||"transfer";
   const title=kind==="withdraw"?t("walletWithdraw"):kind==="futures"?t("walletFuturesTitle"):kind==="deposit"?t("walletDeposit"):t("walletTransfer");
   const copy=kind==="withdraw"?t("walletWithdrawInfo"):kind==="futures"?t("walletFuturesInfo"):kind==="deposit"?t("walletDepositInfo"):(!apiReady()?t("walletNeedsApi"):t("walletActionInfo"));
   openFullPage("wallet-info",`<div class="fp-inner">${fpHead(title)}<div class="wallet-info-card"><div class="wallet-info-icon">${kind==="withdraw"?"↓":kind==="deposit"?"↑":kind==="futures"?"⇄":"↔"}</div><h2>${esc(title)}</h2><p>${esc(copy)}</p><div class="wallet-info-note">${esc(!apiReady()?t("walletNeedsApi"):!hasAuthenticatedSession()?t("walletNeedsLogin"):t("walletActionInfo"))}</div></div></div>`);
@@ -10841,7 +10935,8 @@ function kycDocumentLabel(value){
   const doc=kycDocuments.find(d=>d.id===v);
   return doc?t(doc.key):(value||"—");
 }
-function openKycStatus(){
+let kycShowingStatus=false;
+function openKycStatus(){kycShowingStatus=true;
   const raw=kycStatusKey(),verified=["verified","approved","completed"].includes(raw);
   const d=verificationData||{},fields=kycNoteFields(d.note);
   const residence=d.residence||d.country||fields["بلد الإقامة"]||verificationSelection.country||"";
@@ -10868,7 +10963,7 @@ async function openIdentityFlow(){
   }
   verificationSelection={country:"",documentType:""};kycStage=1;renderKycStage();
 }
-function renderKycStage(){
+function renderKycStage(){kycShowingStatus=false;
   const head=`<div class="fp-inner kyc-page">${fpHead(t("identityVerification"))}`;
   if(kycStage===1){
     openFullPage("identity",head+`<div class="kyc-card"><h2>${esc(t("kycResidenceTitle"))}</h2><p>${esc(t("kycResidenceSub"))}</p><div class="kyc-options"><label class="kyc-option"><input type="radio" name="kyc-residence" value="OTHER" ${verificationSelection.country==="OTHER"?"checked":""}><span>${esc(t("kycOutsideUS"))}</span></label><label class="kyc-option"><input type="radio" name="kyc-residence" value="US" ${verificationSelection.country==="US"?"checked":""}><span>${esc(t("kycUS"))}</span></label></div><button class="kyc-help-link" type="button" id="kycCountryHelp">${esc(t("kycCountryHelp"))}</button><div class="kyc-guidance" id="kycCountryReason">${esc(t("kycCountryReason"))}</div><button class="kyc-primary" type="button" id="kycContinue" ${verificationSelection.country?"":"disabled"}>${esc(t("kycContinue"))}</button></div></div>`);
@@ -10967,6 +11062,8 @@ setInterval(()=>{if(!document.hidden)refreshAccountSnapshot();},60000);
   let activeSection = 'overview';
   let returnToProfile = false;
   let toastTimer = 0;
+  const L = (ar,en,tr,fr,es,ru,de) => (typeof plynL === 'function' ? plynL(ar,en,tr,fr,es,ru,de) : ar);
+  const dir = () => (typeof S !== 'undefined' && S.lang === 'ar' ? 'rtl' : 'ltr');
 
   const icon = (name) => {
     const paths = {
@@ -11043,7 +11140,7 @@ setInterval(()=>{if(!document.hidden)refreshAccountSnapshot();},60000);
     toastTimer = setTimeout(() => { if (node) node.hidden = true; }, 2600);
   }
   async function copyText(text, kind) {
-    if (!text) { toast(`لا يتوفر ${kind} لنسخه.`); return false; }
+    if (!text) { toast(L(`لا يتوفر ${kind} لنسخه.`,`No ${kind} available to copy.`,`Kopyalanacak ${kind} yok.`,`Aucun ${kind} à copier.`,`No hay ${kind} para copiar.`,`Нет ${kind} для копирования.`,`Kein ${kind} zum Kopieren.`)); return false; }
     try {
       if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(text);
       else {
@@ -11059,15 +11156,16 @@ setInterval(()=>{if(!document.hidden)refreshAccountSnapshot();},60000);
         field.remove();
         if (!copied) throw new Error('clipboard unavailable');
       }
-      toast(`تم نسخ ${kind}.`);
+      toast(L(`تم نسخ ${kind}.`,`Copied ${kind}.`,`Kopyalandı: ${kind}.`,`Copié : ${kind}.`,`Copiado: ${kind}.`,`Скопировано: ${kind}.`,`Kopiert: ${kind}.`));
       return true;
     } catch (_) {
-      toast('تعذّر النسخ على هذا الجهاز.');
+      toast(L('تعذّر النسخ على هذا الجهاز.','Copy failed on this device.','Bu cihazda kopyalanamadı.','Copie impossible sur cet appareil.','No se pudo copiar en este dispositivo.','Не удалось скопировать на этом устройстве.','Kopieren auf diesem Gerät fehlgeschlagen.'));
       return false;
     }
   }
   function valueMarkup(value, className = '') {
-    return `<span class="${className}" dir="ltr" ${value ? '' : 'aria-label="غير متاح حالياً"'}>${value ? escapeHTML(value) : '—'}</span>`;
+    const unavailable = L('غير متاح حالياً','Not available yet','Henüz yok','Pas encore disponible','Aún no disponible','Пока недоступно','Noch nicht verfügbar');
+    return `<span class="${className}" dir="ltr" ${value ? '' : `aria-label="${unavailable}"`}>${value ? escapeHTML(value) : '—'}</span>`;
   }
   function tabButton(key, label, iconName) {
     const active = activeSection === key;
@@ -11089,12 +11187,12 @@ setInterval(()=>{if(!document.hidden)refreshAccountSnapshot();},60000);
   function myUsername() {
     return textValue(authenticatedReferralData().username);
   }
-  function levelLabel(level) { return level === 2 ? 'المستوى الثاني' : 'المستوى الأول'; }
+  function levelLabel(level) { return level === 2 ? L('المستوى الثاني','Level 2','Seviye 2','Niveau 2','Nivel 2','Уровень 2','Stufe 2') : L('المستوى الأول','Level 1','Seviye 1','Niveau 1','Nivel 1','Уровень 1','Stufe 1'); }
   function dateLabel(value) {
     if (!value) return '';
     const parsed = new Date(value.replace(' ', 'T'));
     if (!Number.isNaN(parsed.getTime())) {
-      try { return parsed.toLocaleDateString('ar', { year: 'numeric', month: 'short', day: 'numeric' }); } catch (_) {}
+      try { return parsed.toLocaleDateString((typeof S!=='undefined'&&S.lang)||'ar', { year: 'numeric', month: 'short', day: 'numeric' }); } catch (_) {}
     }
     return value.slice(0, 10);
   }
@@ -11113,30 +11211,30 @@ setInterval(()=>{if(!document.hidden)refreshAccountSnapshot();},60000);
     return `<div class="rf-list-empty rf-list-empty--solo">${message}</div>`;
   }
   function invitedContent(members) {
-    if (!members.length) return sectionShell('المدعوون', '', emptyBody('لا يوجد مدعوون بعد. شارك رمز الإحالة أو رابط الدعوة من نظرة عامة، وسيظهر هنا كل من يسجّل عن طريقك.'));
+    if (!members.length) return sectionShell(L('المدعوون','Invited','Davetliler','Invités','Invitados','Приглашённые','Eingeladene'), '', emptyBody(L('لا يوجد مدعوون بعد. شارك رمز الإحالة أو رابط الدعوة من نظرة عامة، وسيظهر هنا كل من يسجّل عن طريقك.','No invitees yet. Share your referral code or invite link from Overview and everyone who joins through you will appear here.','Henüz davetli yok. Davet kodunu paylaş, katılanlar burada görünsün.','Aucun invité pour le moment. Partagez votre code et vos invités apparaîtront ici.','Aún no hay invitados. Comparte tu código y aparecerán aquí.','Пока нет приглашённых. Поделитесь кодом, и они появятся здесь.','Noch keine Eingeladenen. Teile deinen Code, sie erscheinen hier.')));
     const rows = members.map((member) => {
       const joined = dateLabel(member.joinedAt);
-      return `<div class="rf-person-row">${avatarMarkup(member.username)}<div class="rf-person-main"><span class="rf-person-name" dir="ltr">${escapeHTML(member.username)}</span><span class="rf-person-meta">${levelLabel(member.level)}${joined ? ` · انضم ${escapeHTML(joined)}` : ''}</span></div><span class="rf-status-pill${member.active ? ' is-active' : ''}">${member.active ? 'نشط' : 'غير نشط'}</span></div>`;
+      return `<div class="rf-person-row">${avatarMarkup(member.username)}<div class="rf-person-main"><span class="rf-person-name" dir="ltr">${escapeHTML(member.username)}</span><span class="rf-person-meta">${levelLabel(member.level)}${joined ? ` · ${L('انضم','Joined','Katıldı','Inscrit le','Se unió','Присоединился','Beigetreten')} ${escapeHTML(joined)}` : ''}</span></div><span class="rf-status-pill${member.active ? ' is-active' : ''}">${member.active ? L('نشط','Active','Aktif','Actif','Activo','Активен','Aktiv') : L('غير نشط','Inactive','Pasif','Inactif','Inactivo','Неактивен','Inaktiv')}</span></div>`;
     }).join('');
-    return sectionShell('المدعوون', `${members.length} شخص`, rows);
+    return sectionShell(L('المدعوون','Invited','Davetliler','Invités','Invitados','Приглашённые','Eingeladene'), `${members.length} ${L('شخص','people','kişi','personnes','personas','чел.','Personen')}`, rows);
   }
   function recordsContent(members) {
-    if (!members.length) return sectionShell('السجلات', '', emptyBody('لا توجد سجلات دعوات بعد. عندما يدعو شخصٌ شخصاً آخر سيظهر التسلسل هنا: من دعا من.'));
+    if (!members.length) return sectionShell(L('السجلات','Records','Kayıtlar','Historique','Registros','Записи','Verlauf'), '', emptyBody(L('لا توجد سجلات دعوات بعد. عندما يدعو شخصٌ شخصاً آخر سيظهر التسلسل هنا: من دعا من.','No invitation records yet. When someone invites another person, the chain will appear here.','Henüz davet kaydı yok.','Aucun historique d\'invitation pour le moment.','Aún no hay registros de invitaciones.','Пока нет записей приглашений.','Noch kein Einladungsverlauf.')));
     const me = myUsername();
     const ordered = members.slice().sort((a, b) => String(a.joinedAt).localeCompare(String(b.joinedAt)));
     const rows = ordered.map((member) => {
       const inviter = member.invitedBy || (member.level === 1 ? me : '');
       const joined = dateLabel(member.joinedAt);
-      return `<div class="rf-chain-row"><div class="rf-chain-names"><span class="rf-chain-name" dir="ltr">${inviter ? escapeHTML(inviter) : '—'}</span><span class="rf-chain-verb">دعا</span><span class="rf-chain-name" dir="ltr">${escapeHTML(member.username)}</span></div><span class="rf-person-meta">${levelLabel(member.level)}${joined ? ` · ${escapeHTML(joined)}` : ''}</span></div>`;
+      return `<div class="rf-chain-row"><div class="rf-chain-names"><span class="rf-chain-name" dir="ltr">${inviter ? escapeHTML(inviter) : '—'}</span><span class="rf-chain-verb">${L('دعا','invited','davet etti','a invité','invitó a','пригласил','lud ein')}</span><span class="rf-chain-name" dir="ltr">${escapeHTML(member.username)}</span></div><span class="rf-person-meta">${levelLabel(member.level)}${joined ? ` · ${escapeHTML(joined)}` : ''}</span></div>`;
     }).join('');
-    return sectionShell('السجلات', `${ordered.length} سجل`, rows);
+    return sectionShell(L('السجلات','Records','Kayıtlar','Historique','Registros','Записи','Verlauf'), `${ordered.length} ${L('سجل','records','kayıt','entrées','registros','записей','Einträge')}`, rows);
   }
   function rewardsContent(members) {
-    if (!members.length) return sectionShell('المكافآت', '', emptyBody('لا توجد مكافآت بعد. ستظهر هنا مكافأة كل شخص دعوته باسمه عندما تتحقق.'));
+    if (!members.length) return sectionShell(L('المكافآت','Rewards','Ödüller','Récompenses','Recompensas','Награды','Belohnungen'), '', emptyBody(L('لا توجد مكافآت بعد. ستظهر هنا مكافأة كل شخص دعوته باسمه عندما تتحقق.','No rewards yet. Each invitee reward will appear here by name once earned.','Henüz ödül yok.','Aucune récompense pour le moment.','Aún no hay recompensas.','Пока нет наград.','Noch keine Belohnungen.')));
     const total = members.reduce((sum, member) => sum + member.reward, 0);
     const ordered = members.slice().sort((a, b) => b.reward - a.reward);
-    const rows = ordered.map((member) => `<div class="rf-person-row">${avatarMarkup(member.username)}<div class="rf-person-main"><span class="rf-person-name" dir="ltr">${escapeHTML(member.username)}</span><span class="rf-person-meta">${levelLabel(member.level)} · إيداعاته <span dir="ltr">${moneyLabel(member.depositTotal)}</span></span></div><span class="rf-reward-value" dir="ltr">+${moneyLabel(member.reward)}</span></div>`).join('');
-    return sectionShell('المكافآت', `الإجمالي <span dir="ltr">${moneyLabel(total)}</span>`, rows);
+    const rows = ordered.map((member) => `<div class="rf-person-row">${avatarMarkup(member.username)}<div class="rf-person-main"><span class="rf-person-name" dir="ltr">${escapeHTML(member.username)}</span><span class="rf-person-meta">${levelLabel(member.level)} · ${L('إيداعاته','Deposits','Yatırımları','Dépôts','Depósitos','Депозиты','Einzahlungen')} <span dir="ltr">${moneyLabel(member.depositTotal)}</span></span></div><span class="rf-reward-value" dir="ltr">+${moneyLabel(member.reward)}</span></div>`).join('');
+    return sectionShell(L('المكافآت','Rewards','Ödüller','Récompenses','Recompensas','Награды','Belohnungen'), `${L('الإجمالي','Total','Toplam','Total','Total','Итого','Gesamt')} <span dir="ltr">${moneyLabel(total)}</span>`, rows);
   }
   function sectionContent() {
     if (activeSection === 'overview') return '';
@@ -11154,10 +11252,10 @@ setInterval(()=>{if(!document.hidden)refreshAccountSnapshot();},60000);
     const shell = root.querySelector('.rf-shell');
     const isOverview = activeSection === 'overview';
     shell.className = 'rf-shell';
-    shell.innerHTML = `<main class="rf-page${isOverview ? '' : ' rf-page--sub'}" dir="rtl">
+    shell.innerHTML = `<main class="rf-page${isOverview ? '' : ' rf-page--sub'}" dir="${dir()}">
       <header class="rf-header">
-        <button class="rf-icon-btn" type="button" data-action="close" aria-label="رجوع إلى التطبيق">${icon('back')}</button>
-        <h1 class="rf-title">مركز الإحالة</h1>
+        <button class="rf-icon-btn" type="button" data-action="close" aria-label="${L('رجوع إلى التطبيق','Back to app','Uygulamaya dön','Retour à l\'application','Volver a la app','Назад в приложение','Zurück zur App')}">${icon('back')}</button>
+        <h1 class="rf-title">${L('مركز الإحالة','Referral Center','Davet Merkezi','Centre de parrainage','Centro de referidos','Реферальный центр','Empfehlungszentrum')}</h1>
         <span class="rf-header-spacer" aria-hidden="true"></span>
       </header>
       ${isOverview ? `<div class="rf-hero-art" aria-hidden="true">
@@ -11179,18 +11277,18 @@ setInterval(()=>{if(!document.hidden)refreshAccountSnapshot();},60000);
         </svg>
       </div>
       <section class="rf-intro" aria-labelledby="rfCommissionTitle">
-        <h2 id="rfCommissionTitle">العمولة <span class="rf-gold" dir="ltr">${commission ? escapeHTML(commission) : ''}</span></h2>
-        <p>ادعُ أصدقاءك للتسجيل والتداول، وتابع مكافآت إحالاتك.</p>
+        <h2 id="rfCommissionTitle">${L('العمولة','Commission','Komisyon','Commission','Comisión','Комиссия','Provision')} <span class="rf-gold" dir="ltr">${commission ? escapeHTML(commission) : ''}</span></h2>
+        <p>${L('ادعُ أصدقاءك للتسجيل والتداول، وتابع مكافآت إحالاتك.','Invite friends to join and trade, and track your referral rewards.','Arkadaşlarını davet et ve ödüllerini takip et.','Invitez vos amis et suivez vos récompenses.','Invita a tus amigos y sigue tus recompensas.','Приглашайте друзей и следите за наградами.','Lade Freunde ein und verfolge deine Belohnungen.')}</p>
       </section>
-      <section class="rf-dark-card" aria-label="بيانات الدعوة">
-        <div class="rf-data-row"><div class="rf-data-copy"><span class="rf-data-label">رمز الإحالة</span>${valueMarkup(code, 'rf-data-value')}</div><button class="rf-small-icon rf-copy-dark" type="button" data-action="copy-code" ${code ? '' : 'disabled'} aria-label="نسخ رمز الإحالة">${icon('copy')}</button></div>
-        <div class="rf-data-row"><div class="rf-data-copy"><span class="rf-data-label">رابط الدعوة</span>${valueMarkup(link, 'rf-data-value')}</div><button class="rf-small-icon rf-copy-dark" type="button" data-action="copy-link" ${link ? '' : 'disabled'} aria-label="نسخ رابط الدعوة">${icon('copy')}</button></div>
-        <div class="rf-share-row"><button class="rf-qr-btn" type="button" data-action="qr" ${link ? '' : 'disabled'} aria-label="رمز QR لرابط الدعوة">${icon('qr')}</button><button class="rf-btn rf-btn-gold" type="button" data-action="share" ${link ? '' : 'disabled'}>إرسال دعوة الآن</button></div>
+      <section class="rf-dark-card" aria-label="${L('بيانات الدعوة','Invite details','Davet bilgileri','Détails d\'invitation','Datos de invitación','Данные приглашения','Einladungsdaten')}">
+        <div class="rf-data-row"><div class="rf-data-copy"><span class="rf-data-label">${L('رمز الإحالة','Referral code','Davet kodu','Code de parrainage','Código de referido','Реферальный код','Empfehlungscode')}</span>${valueMarkup(code, 'rf-data-value')}</div><button class="rf-small-icon rf-copy-dark" type="button" data-action="copy-code" ${code ? '' : 'disabled'} aria-label="${L('نسخ رمز الإحالة','Copy referral code','Davet kodunu kopyala','Copier le code','Copiar código','Копировать код','Code kopieren')}">${icon('copy')}</button></div>
+        <div class="rf-data-row"><div class="rf-data-copy"><span class="rf-data-label">${L('رابط الدعوة','Invite link','Davet bağlantısı','Lien d\'invitation','Enlace de invitación','Ссылка-приглашение','Einladungslink')}</span>${valueMarkup(link, 'rf-data-value')}</div><button class="rf-small-icon rf-copy-dark" type="button" data-action="copy-link" ${link ? '' : 'disabled'} aria-label="${L('نسخ رابط الدعوة','Copy invite link','Bağlantıyı kopyala','Copier le lien','Copiar enlace','Копировать ссылку','Link kopieren')}">${icon('copy')}</button></div>
+        <div class="rf-share-row"><button class="rf-qr-btn" type="button" data-action="qr" ${link ? '' : 'disabled'} aria-label="${L('رمز QR لرابط الدعوة','Invite link QR code','Davet QR kodu','QR du lien','QR del enlace','QR ссылки','QR des Links')}">${icon('qr')}</button><button class="rf-btn rf-btn-gold" type="button" data-action="share" ${link ? '' : 'disabled'}>${L('إرسال دعوة الآن','Send invite now','Şimdi davet gönder','Envoyer l\'invitation','Enviar invitación ahora','Отправить приглашение','Jetzt Einladung senden')}</button></div>
       </section>
-      <button class="rf-benefit-strip" type="button" data-action="section" data-section="rewards"><span>مزايا مستواي</span><span class="rf-level-pill" dir="ltr">${level ? escapeHTML(level) : ''}</span><span class="rf-arrow" aria-hidden="true">‹</span></button>` : ''}
+      <button class="rf-benefit-strip" type="button" data-action="section" data-section="rewards"><span>${L('مزايا مستواي','My level benefits','Seviye avantajlarım','Avantages de mon niveau','Beneficios de mi nivel','Преимущества уровня','Meine Stufenvorteile')}</span><span class="rf-level-pill" dir="ltr">${level ? escapeHTML(level) : ''}</span><span class="rf-arrow" aria-hidden="true">‹</span></button>` : ''}
       ${sectionContent()}
-      <nav class="rf-tabs" aria-label="أقسام مركز الإحالة">
-        ${tabButton('overview', 'نظرة عامة', 'overview')}${tabButton('invited', 'المدعوون', 'invited')}${tabButton('records', 'السجلات', 'records')}${tabButton('rewards', 'المكافآت', 'rewards')}
+      <nav class="rf-tabs" aria-label="${L('أقسام مركز الإحالة','Referral sections','Davet bölümleri','Sections de parrainage','Secciones de referidos','Разделы рефералов','Empfehlungsbereiche')}">
+        ${tabButton('overview', L('نظرة عامة','Overview','Genel bakış','Aperçu','Resumen','Обзор','Übersicht'), 'overview')}${tabButton('invited', L('المدعوون','Invited','Davetliler','Invités','Invitados','Приглашённые','Eingeladene'), 'invited')}${tabButton('records', L('السجلات','Records','Kayıtlar','Historique','Registros','Записи','Verlauf'), 'records')}${tabButton('rewards', L('المكافآت','Rewards','Ödüller','Récompenses','Recompensas','Награды','Belohnungen'), 'rewards')}
       </nav>
     </main>`;
   }
@@ -11202,7 +11300,7 @@ setInterval(()=>{if(!document.hidden)refreshAccountSnapshot();},60000);
     if (isOpen()) { activeSection = 'overview'; render(); return; }
     returnToProfile = currentPage === 'profile';
     activeSection = 'overview';
-    openFullPage('referral', `<div id="${ROOT_ID}" dir="rtl"><div class="rf-shell"></div></div>`);
+    openFullPage('referral', `<div id="${ROOT_ID}" dir="${dir()}"><div class="rf-shell"></div></div>`);
     root = document.getElementById(ROOT_ID);
     root.addEventListener('click', onClick);
     root.addEventListener('keydown', onKeyDown);
@@ -11230,8 +11328,8 @@ setInterval(()=>{if(!document.hidden)refreshAccountSnapshot();},60000);
   }
   async function shareInvitation() {
     const link = readInvitationLink();
-    if (!link) { toast('لا يتوفر رابط دعوة للمشاركة.'); return; }
-    const text = 'انضم إلى VaultaX عن طريقي: ' + link;
+    if (!link) { toast(L('لا يتوفر رابط دعوة للمشاركة.','No invite link to share.','Paylaşılacak bağlantı yok.','Aucun lien à partager.','No hay enlace para compartir.','Нет ссылки для отправки.','Kein Link zum Teilen.')); return; }
+    const text = L('انضم إلى VaultaX عن طريقي: ','Join VaultaX through me: ','VaultaX\'a benimle katıl: ','Rejoins VaultaX grâce à moi : ','Únete a VaultaX conmigo: ','Присоединяйся к VaultaX со мной: ','Komm über mich zu VaultaX: ') + link;
     // Inside the Android app WebView navigator.share is unavailable: use the
     // native bridge, which opens the real device share sheet (ACTION_SEND).
     const bridge = window.AndroidBridge;
@@ -11239,35 +11337,35 @@ setInterval(()=>{if(!document.hidden)refreshAccountSnapshot();},60000);
       try { bridge.shareText(text); return; } catch (_) {}
     }
     if (navigator.share) {
-      try { await navigator.share({ title: 'VaultaX', text: 'انضم إلى VaultaX عن طريقي', url: link }); return; }
+      try { await navigator.share({ title: 'VaultaX', text: L('انضم إلى VaultaX عن طريقي','Join VaultaX through me','VaultaX\'a benimle katıl','Rejoins VaultaX grâce à moi','Únete a VaultaX conmigo','Присоединяйся к VaultaX со мной','Komm über mich zu VaultaX'), url: link }); return; }
       catch (error) { if (error && error.name === 'AbortError') return; }
     }
-    await copyText(link, 'رابط الدعوة');
+    await copyText(link, L('رابط الدعوة','invite link','davet bağlantısı','lien d\'invitation','enlace de invitación','ссылку-приглашение','Einladungslink'));
   }
   function showQr() {
     const link = readInvitationLink();
-    if (!link) { toast('لا يتوفر رابط دعوة.'); return; }
+    if (!link) { toast(L('لا يتوفر رابط دعوة.','No invite link available.','Davet bağlantısı yok.','Aucun lien d\'invitation.','No hay enlace de invitación.','Нет ссылки-приглашения.','Kein Einladungslink.')); return; }
     let svg = '';
     try {
       if (typeof qrcode !== 'function') throw new Error('qr unavailable');
       const qr = qrcode(0, 'M'); qr.addData(link); qr.make();
       svg = qr.createSvgTag({ cellSize: 6, margin: 16, scalable: true });
-    } catch (_) { toast('تعذّر إنشاء رمز QR.'); return; }
+    } catch (_) { toast(L('تعذّر إنشاء رمز QR.','Could not create the QR code.','QR kodu oluşturulamadı.','Impossible de créer le QR.','No se pudo crear el QR.','Не удалось создать QR-код.','QR-Code konnte nicht erstellt werden.')); return; }
     closeQr();
     const overlay = document.createElement('div');
     overlay.className = 'rf-qr-overlay';
     const code = readReferralCode();
-    overlay.innerHTML = `<div class="rf-qr-sheet" role="dialog" aria-label="رمز QR لرابط الدعوة">
-      <button class="rf-qr-x" type="button" data-action="qr-close" aria-label="إغلاق">✕</button>
-      <div class="rf-qr-title">رمز الدعوة</div>
+    overlay.innerHTML = `<div class="rf-qr-sheet" role="dialog" aria-label="${L('رمز QR لرابط الدعوة','Invite link QR code','Davet QR kodu','QR du lien','QR del enlace','QR ссылки','QR des Links')}">
+      <button class="rf-qr-x" type="button" data-action="qr-close" aria-label="${L('إغلاق','Close','Kapat','Fermer','Cerrar','Закрыть','Schließen')}">✕</button>
+      <div class="rf-qr-title">${L('رمز الدعوة','Invite QR','Davet QR','QR d\'invitation','QR de invitación','QR приглашения','Einladungs-QR')}</div>
       <div class="rf-qr-box">${svg}</div>
       <div class="rf-qr-code"><span>رمز الإحالة</span><b dir="ltr">${escapeHTML(code)}</b></div>
       <div class="rf-qr-link" dir="ltr">${escapeHTML(link)}</div>
-      <div class="rf-qr-actions"><button class="rf-btn rf-qr-copy" type="button" data-action="qr-copy">نسخ الرابط</button><button class="rf-btn rf-btn-gold" type="button" data-action="qr-share">مشاركة</button></div>
+      <div class="rf-qr-actions"><button class="rf-btn rf-qr-copy" type="button" data-action="qr-copy">${L('نسخ الرابط','Copy link','Bağlantıyı kopyala','Copier le lien','Copiar enlace','Копировать ссылку','Link kopieren')}</button><button class="rf-btn rf-btn-gold" type="button" data-action="qr-share">${L('مشاركة','Share','Paylaş','Partager','Compartir','Поделиться','Teilen')}</button></div>
     </div>`;
     overlay.addEventListener('click', (event) => {
       if (event.target === overlay || event.target.closest('[data-action="qr-close"]')) closeQr();
-      else if (event.target.closest('[data-action="qr-copy"]')) copyText(link, 'رابط الدعوة');
+      else if (event.target.closest('[data-action="qr-copy"]')) copyText(link, L('رابط الدعوة','invite link','davet bağlantısı','lien d\'invitation','enlace de invitación','ссылку-приглашение','Einladungslink'));
       else if (event.target.closest('[data-action="qr-share"]')) shareInvitation();
     });
     ensureRoot().appendChild(overlay);
@@ -11281,8 +11379,8 @@ setInterval(()=>{if(!document.hidden)refreshAccountSnapshot();},60000);
     if (!button || !root.contains(button) || button.disabled) return;
     const action = button.dataset.action;
     if (action === 'close') close();
-    else if (action === 'copy-code') copyText(readReferralCode(), 'رمز الإحالة');
-    else if (action === 'copy-link') copyText(readInvitationLink(), 'رابط الدعوة');
+    else if (action === 'copy-code') copyText(readReferralCode(), L('رمز الإحالة','referral code','davet kodu','code de parrainage','código de referido','реферальный код','Empfehlungscode'));
+    else if (action === 'copy-link') copyText(readInvitationLink(), L('رابط الدعوة','invite link','davet bağlantısı','lien d\'invitation','enlace de invitación','ссылку-приглашение','Einladungslink'));
     else if (action === 'share') shareInvitation();
     else if (action === 'qr') showQr();
     else if (action === 'section') {
@@ -11297,6 +11395,7 @@ setInterval(()=>{if(!document.hidden)refreshAccountSnapshot();},60000);
   function onKeyDown(event) {
     if (event.key === 'Escape' && isOpen()) { event.preventDefault(); close(); }
   }
+  window.__plynReferralRerender = () => { if (isOpen()) { root.setAttribute('dir', dir()); renderCenter(); } };
   window.openReferralCenter = open;
   window.closeReferralCenter = close;
   // A direct preview/deep link opens the very same center used by the profile menu.
@@ -11307,6 +11406,7 @@ setInterval(()=>{if(!document.hidden)refreshAccountSnapshot();},60000);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', openReferralFragment, { once: true });
   else openReferralFragment();
 })();
+
 </script>
 <script id="plyn-welcome-behavior">
 (()=>{
