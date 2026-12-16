@@ -6367,6 +6367,11 @@ window.__plynPushToken=function(token,topics){
 /* Foreground push payloads (native already shows the notification). */
 window.handleServerNotification=function(title,body,type,screen){
   try{
+    if(String(screen||"").toLowerCase()==="update"||
+       String(type||"").toLowerCase().indexOf("update")>=0){
+      if(typeof window.__vaultaxStartUpdate==="function")
+        window.__vaultaxStartUpdate();
+    }
     window.dispatchEvent(new CustomEvent("plyn-push",{detail:{title:title||"",body:body||"",type:type||"",screen:screen||""}}));
     /* A foreground push means a new inbox row: refresh the bell/list
        now instead of waiting for the next summary cycle. */
@@ -8851,10 +8856,16 @@ const PLYN_SUPPORT_EMAIL="supportVaulta@proton.me";
 const PLYN_SUPPORT_WHATSAPP_DISPLAY="+27 84 752 8303";
 const PLYN_SUPPORT_WHATSAPP_NUMBER="27847528303";
 
-const VAULTAX_APP_VERSION=(()=>{try{const b=window.AndroidBridge;if(b&&b.getAppVersionCode){const v=Number(b.getAppVersionCode());if(v>0)return v;}}catch(_){}return 24;})();
+const VAULTAX_APP_VERSION=(()=>{try{const b=window.AndroidBridge;if(b&&b.getAppVersionCode){const v=Number(b.getAppVersionCode());if(v>0)return v;}}catch(_){}return 25;})();
 function vaultaxIsIOS(){return /iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);}
 function vaultaxRefCode(){try{return new URLSearchParams(location.search).get("ref")||localStorage.getItem("plynRef")||"";}catch(_){return "";}}
 function vaultaxDownloadApp(){
+  /* Native app with a pending update: in-app download card instead
+     of leaving to the browser. */
+  if(window.AndroidBridge&&window.vaultaxUpdateAvailable&&
+     typeof window.__vaultaxStartUpdate==="function"){
+    window.__vaultaxStartUpdate();return;
+  }
   const cfg=window.PLYN_CONFIG||{};
   const apk=cfg.appDownloadUrl||"https://github.com/Exurs7app/VaultaX/raw/refs/heads/main/VaultaX.apk";
   if(vaultaxIsIOS()&&!bridge()){
@@ -8893,9 +8904,9 @@ function vaultaxDownloadApp(){
 }
 window.vaultaxUpdateAvailable=false;
 let vaultaxUpdateCheckAt=0,vaultaxUpdateRetry=0;
-async function vaultaxCheckUpdate(){
+async function vaultaxCheckUpdate(force){
   const now=Date.now();
-  if(now-vaultaxUpdateCheckAt<20000)return; /* throttle bursts */
+  if(!force&&now-vaultaxUpdateCheckAt<20000)return; /* throttle bursts */
   vaultaxUpdateCheckAt=now;
   try{
     const r=await plynRawPost("appConfig",{},15000);
@@ -8989,35 +9000,212 @@ function vaultaxOpenApk(url){
   if(b&&b.openExternalUrl){try{b.openExternalUrl(apk);return;}catch(_){}}
   location.href=apk;
 }
+/* ---- In-app update (احمد order 2026-12-16): theme-adaptive 1ج card,
+   download starts automatically when an update is detected on open
+   (no tap needed), gold progress bar + percent + size, then the
+   system installer opens directly. Update push tap (screen=update)
+   starts the same flow immediately. Falls back to the browser
+   download only when the native downloader is unavailable. ---- */
+let vaultaxUpdateState={phase:"idle",latest:0,min:0,force:false,
+  downloaded:0,total:0,startedAt:0,autoStartedFor:0};
+function vaultaxUpdateBridge(){
+  const b=window.AndroidBridge;
+  return (b&&typeof b.startUpdateDownload==="function"&&
+    typeof b.installUpdate==="function")?b:null;
+}
+function vaultaxUpdateFmtMB(bytes){
+  if(!bytes||bytes<0)return "0.0";
+  return (bytes/1048576).toFixed(1);
+}
 function vaultaxHideUpdatePrompt(){
   const el=document.getElementById("vaultaxUpdateOverlay");if(el)el.remove();
 }
-function vaultaxShowUpdatePrompt(latest,min,force){
-  const sig=latest+"/"+min+"/"+(force?"1":"0");
-  let el=document.getElementById("vaultaxUpdateOverlay");
-  if(el&&el.dataset.sig===sig)return;
-  if(el)el.remove();
-  el=document.createElement("div");el.id="vaultaxUpdateOverlay";
-  el.dataset.sig=sig;el.dataset.force=force?"1":"0";el.dir="rtl";
-  el.style.cssText="position:fixed;inset:0;z-index:999999;background:rgba(5,2,8,.72);display:flex;align-items:center;justify-content:center;padding:22px;font-family:inherit";
-  el.innerHTML='<div role="dialog" aria-modal="true" style="background:#fff;color:#171717;border-radius:22px;max-width:360px;width:100%;padding:26px 22px;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.45)">'
-    +'<svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="#b99755" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>'
-    +'<h3 style="margin:10px 0 8px;font-size:20px;font-weight:800">يتوفر تحديث جديد</h3>'
-    +'<p style="margin:0 0 20px;color:#555;font-size:14.5px;line-height:1.7">'
-    +(force?"يجب تحديث التطبيق إلى أحدث إصدار للمتابعة.":"يتوفر إصدار جديد من VaultaX. حدّث الآن للحصول على أحدث الميزات والإصلاحات.")
-    +'</p>'
-    +'<button type="button" id="vaultaxUpdateNowBtn" style="width:100%;background:#171717;color:#fff;border:0;border-radius:14px;padding:14px;font-size:16px;font-weight:800;cursor:pointer;font-family:inherit">تحديث الآن</button>'
-    +(force?"":'<button type="button" id="vaultaxUpdateLaterBtn" style="width:100%;background:none;color:#555;border:0;padding:12px 4px 2px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit">لاحقاً</button>')
+function vaultaxUpdateCardHTML(){
+  const dark=document.documentElement.dataset.appearance==="dark";
+  const st=vaultaxUpdateState;
+  const pct=st.total>0?Math.min(100,Math.floor(st.downloaded*100/st.total)):0;
+  const cardBg=dark?"#17171a":"#ffffff";
+  const cardFg=dark?"#ffffff":"#171717";
+  const subFg=dark?"#a7a7b3":"#6b6b76";
+  const trackBg=dark?"#2c2c33":"#efe9d8";
+  const badgeBg=dark?"rgba(245,197,24,.12)":"#fdf6dd";
+  const badgeBd=dark?"rgba(245,197,24,.45)":"#f0df9e";
+  let title,btnLabel,btnDisabled=false,showLater=false;
+  if(st.phase==="downloading"){title="جارٍ تنزيل التحديث";btnLabel="جارٍ التحميل…";btnDisabled=true;}
+  else if(st.phase==="downloaded"){title="اكتمل التنزيل";btnLabel="تثبيت الآن";}
+  else if(st.phase==="permission"){title="اكتمل التنزيل";btnLabel="السماح بالتثبيت ثم التثبيت";}
+  else if(st.phase==="error"){title="تعذّر تنزيل التحديث";btnLabel="إعادة المحاولة";}
+  else{title="يتوفر تحديث جديد";btnLabel="تحديث الآن";showLater=!st.force;}
+  if(st.phase==="downloading"&&!st.force)showLater=true;
+  let eta="";
+  if(st.phase==="downloading"&&st.total>0&&st.downloaded>0&&st.startedAt){
+    const rate=st.downloaded/Math.max(1,(Date.now()-st.startedAt)/1000);
+    const left=Math.max(0,Math.round((st.total-st.downloaded)/rate));
+    eta="متبقٍّ ~"+left+"s";
+  }
+  const sizeLine=st.total>0
+    ?vaultaxUpdateFmtMB(st.downloaded)+" / "+vaultaxUpdateFmtMB(st.total)+" MB"
+    :(st.downloaded>0?vaultaxUpdateFmtMB(st.downloaded)+" MB":"");
+  const spinner=st.phase==="downloading"
+    ?'<span style="display:inline-block;width:16px;height:16px;border:2.5px solid rgba(23,23,23,.3);border-top-color:#171717;border-radius:50%;vertical-align:-3px;margin-inline-end:8px;animation:vaultaxSpin .8s linear infinite"></span>'
+    :"";
+  return '<style>@keyframes vaultaxSpin{to{transform:rotate(360deg)}}'
+    +'@keyframes vaultaxShine{0%{transform:translateX(120%)}100%{transform:translateX(-220%)}}</style>'
+    +'<div role="dialog" aria-modal="true" style="background:'+cardBg+';color:'+cardFg
+    +';border-radius:26px;max-width:360px;width:100%;padding:28px 24px 24px;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.45)">'
+    +'<div style="width:56px;height:56px;margin:0 auto;border-radius:16px;background:linear-gradient(145deg,#ffd94d,#f5b301);display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:900;color:#171717;box-shadow:0 8px 24px rgba(245,179,1,.45)">V</div>'
+    +'<h3 style="margin:16px 0 10px;font-size:21px;font-weight:800">'+title+'</h3>'
+    +'<div style="display:inline-block;background:'+badgeBg+';border:1px solid '+badgeBd
+    +';color:#c9930a;border-radius:999px;padding:4px 16px;font-size:13.5px;font-weight:700" dir="ltr">VaultaX '
+    +st.latest+'.0</div>'
+    +((st.phase==="downloading"||st.phase==="downloaded"||st.phase==="permission")
+      ?'<div id="vaultaxUpdatePct" style="margin:20px 0 6px;font-size:44px;font-weight:900;line-height:1" dir="ltr">'
+        +(st.phase==="downloading"?(st.total>0?pct:"…"):100)
+        +'<span style="color:#f5b301;font-size:26px">%</span></div>'
+        +'<div style="height:9px;border-radius:99px;background:'+trackBg+';overflow:hidden;position:relative;margin:12px 0 10px">'
+        +'<div id="vaultaxUpdateBar" style="height:100%;border-radius:99px;background:linear-gradient(90deg,#f5b301,#ffd94d);width:'
+        +(st.phase==="downloading"?pct:100)+'%;transition:width .25s ease;position:relative;overflow:hidden">'
+        +'<span style="position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.55) 50%,transparent 70%);animation:vaultaxShine 1.4s linear infinite"></span>'
+        +'</div></div>'
+        +'<div style="display:flex;justify-content:space-between;font-size:13px;color:'+subFg+';margin-bottom:18px">'
+        +'<span id="vaultaxUpdateSize" dir="ltr">'+sizeLine+'</span><span id="vaultaxUpdateEta" style="color:#c9930a;font-weight:700">'+eta+'</span></div>'
+      :'<p style="margin:14px 0 20px;color:'+subFg+';font-size:14.5px;line-height:1.7">'
+        +(st.phase==="error"?"تحقق من الاتصال وحاول مجدداً."
+          :(st.force?"يجب تحديث التطبيق إلى أحدث إصدار للمتابعة."
+            :"يتوفر إصدار جديد من VaultaX. حدّث الآن للحصول على أحدث الميزات والإصلاحات."))
+        +'</p>')
+    +'<button type="button" id="vaultaxUpdateNowBtn" '+(btnDisabled?"disabled ":"")
+    +'style="width:100%;background:linear-gradient(145deg,#ffd94d,#f5b301);color:#171717;border:0;border-radius:16px;padding:15px;font-size:16.5px;font-weight:800;cursor:'
+    +(btnDisabled?"default":"pointer")+';font-family:inherit;opacity:'+(btnDisabled?".92":"1")+'">'
+    +spinner+btnLabel+'</button>'
+    +(showLater?'<button type="button" id="vaultaxUpdateLaterBtn" style="width:100%;background:none;color:'
+      +subFg+';border:0;padding:12px 4px 2px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit">لاحقاً</button>':"")
     +'</div>';
-  document.documentElement.appendChild(el);
-  el.querySelector("#vaultaxUpdateNowBtn").addEventListener("click",()=>vaultaxOpenApk());
+}
+function vaultaxRenderUpdateCard(){
+  let el=document.getElementById("vaultaxUpdateOverlay");
+  if(!el){
+    el=document.createElement("div");el.id="vaultaxUpdateOverlay";el.dir="rtl";
+    el.style.cssText="position:fixed;inset:0;z-index:999999;background:rgba(5,2,8,.72);display:flex;align-items:center;justify-content:center;padding:22px;font-family:inherit";
+    document.documentElement.appendChild(el);
+    el.addEventListener("click",ev=>{
+      if(ev.target===el&&!vaultaxUpdateState.force){
+        vaultaxUpdateDismissedFor=vaultaxUpdateState.latest;
+        vaultaxHideUpdatePrompt();
+      }
+    });
+  }
+  el.dataset.force=vaultaxUpdateState.force?"1":"0";
+  el.innerHTML=vaultaxUpdateCardHTML();
+  const nowBtn=el.querySelector("#vaultaxUpdateNowBtn");
+  if(nowBtn)nowBtn.addEventListener("click",()=>{
+    const st=vaultaxUpdateState;
+    if(st.phase==="downloaded"||st.phase==="permission")vaultaxInstallUpdate();
+    else if(st.phase!=="downloading")vaultaxStartUpdateDownload();
+  });
   const later=el.querySelector("#vaultaxUpdateLaterBtn");
   if(later)later.addEventListener("click",()=>{
-    vaultaxUpdateDismissedFor=latest;vaultaxHideUpdatePrompt();
+    vaultaxUpdateDismissedFor=vaultaxUpdateState.latest;
+    vaultaxHideUpdatePrompt();
   });
-  if(!force)el.addEventListener("click",ev=>{
-    if(ev.target===el){vaultaxUpdateDismissedFor=latest;vaultaxHideUpdatePrompt();}
-  });
+}
+function vaultaxStartUpdateDownload(){
+  const st=vaultaxUpdateState;
+  const b=vaultaxUpdateBridge();
+  if(!b){vaultaxOpenApk();return;}
+  if(st.phase==="downloading")return;
+  /* Already downloaded this version: go straight to the installer. */
+  try{
+    if(Number(b.downloadedUpdateVersion())>=st.latest&&st.latest>0){
+      st.phase="downloaded";st.downloaded=st.total=1;
+      vaultaxRenderUpdateCard();vaultaxInstallUpdate();return;
+    }
+  }catch(_){}
+  st.phase="downloading";st.downloaded=0;st.total=0;st.startedAt=Date.now();
+  vaultaxRenderUpdateCard();
+  const apk=vaultaxUpdateApkUrl||
+    (window.PLYN_CONFIG&&window.PLYN_CONFIG.appDownloadUrl)||
+    "https://github.com/Exurs7app/VaultaX/raw/refs/heads/main/VaultaX.apk";
+  try{b.startUpdateDownload(apk,st.latest);}
+  catch(_){st.phase="error";vaultaxRenderUpdateCard();}
+}
+function vaultaxInstallUpdate(){
+  const b=vaultaxUpdateBridge();
+  if(!b){vaultaxOpenApk();return;}
+  let r="";
+  try{r=String(b.installUpdate()||"");}catch(_){}
+  if(r==="permission"){
+    vaultaxUpdateState.phase="permission";vaultaxRenderUpdateCard();
+  }else if(r==="none"){
+    vaultaxStartUpdateDownload();
+  }
+  /* "installing": system installer is open; card stays behind it so
+     cancelling the install returns to the install button. */
+}
+window.__vaultaxUpdateProgress=function(downloaded,total){
+  const st=vaultaxUpdateState;
+  if(st.phase!=="downloading")return;
+  st.downloaded=Number(downloaded)||0;st.total=Number(total)||0;
+  /* Update in place: re-rendering the whole card every tick would
+     restart the spinner/shine animations. */
+  const bar=document.getElementById("vaultaxUpdateBar");
+  if(!bar){if(document.getElementById("vaultaxUpdateOverlay"))vaultaxRenderUpdateCard();return;}
+  const pct=st.total>0?Math.min(100,Math.floor(st.downloaded*100/st.total)):0;
+  bar.style.width=pct+"%";
+  const pctEl=document.getElementById("vaultaxUpdatePct");
+  if(pctEl)pctEl.innerHTML=(st.total>0?pct:"…")
+    +'<span style="color:#f5b301;font-size:26px">%</span>';
+  const sizeEl=document.getElementById("vaultaxUpdateSize");
+  if(sizeEl)sizeEl.textContent=st.total>0
+    ?vaultaxUpdateFmtMB(st.downloaded)+" / "+vaultaxUpdateFmtMB(st.total)+" MB"
+    :vaultaxUpdateFmtMB(st.downloaded)+" MB";
+  const etaEl=document.getElementById("vaultaxUpdateEta");
+  if(etaEl&&st.total>0&&st.downloaded>0&&st.startedAt){
+    const rate=st.downloaded/Math.max(1,(Date.now()-st.startedAt)/1000);
+    etaEl.textContent="متبقٍّ ~"
+      +Math.max(0,Math.round((st.total-st.downloaded)/rate))+"s";
+  }
+};
+window.__vaultaxUpdateDownloaded=function(version){
+  const st=vaultaxUpdateState;
+  st.phase="downloaded";
+  if(st.total>0)st.downloaded=st.total;
+  /* If the user dismissed a non-force update while it downloaded in
+     the background, do not pop the installer uninvited; the card
+     offers install on next open. */
+  if(vaultaxUpdateDismissedFor===st.latest&&!st.force)return;
+  vaultaxRenderUpdateCard();
+  vaultaxInstallUpdate();
+};
+window.__vaultaxUpdateError=function(){
+  const st=vaultaxUpdateState;
+  if(st.phase!=="downloading")return;
+  st.phase="error";
+  if(document.getElementById("vaultaxUpdateOverlay")||st.force)
+    vaultaxRenderUpdateCard();
+};
+/* Push-notification tap / explicit request: check config fresh, then
+   start immediately even if this version was dismissed before. */
+window.__vaultaxStartUpdate=function(){
+  vaultaxUpdateDismissedFor=0;
+  const st=vaultaxUpdateState;
+  if(st.latest>VAULTAX_APP_VERSION){
+    vaultaxRenderUpdateCard();vaultaxStartUpdateDownload();
+  }
+  if(typeof vaultaxCheckUpdate==="function")vaultaxCheckUpdate(true);
+};
+function vaultaxShowUpdatePrompt(latest,min,force){
+  const st=vaultaxUpdateState;
+  st.latest=Math.max(latest,min);st.min=min;st.force=!!force;
+  if(st.phase==="idle"||st.phase==="error")st.phase="prompt";
+  vaultaxRenderUpdateCard();
+  /* Auto-start on open: no tap needed (احمد order). Once per version
+     per app session; a failed download waits for the retry tap. */
+  if(st.autoStartedFor!==st.latest&&st.phase!=="downloading"&&
+     st.phase!=="downloaded"&&st.phase!=="permission"){
+    st.autoStartedFor=st.latest;
+    vaultaxStartUpdateDownload();
+  }
 }
 function vaultaxApplyUpdateConfig(r){
   if(!r)return;
@@ -9039,7 +9227,7 @@ function vaultaxApplyUpdateConfig(r){
     vaultaxShowUpdatePrompt(Math.max(latest,min),min,true);
   else if(latest>VAULTAX_APP_VERSION&&vaultaxUpdateDismissedFor!==latest)
     vaultaxShowUpdatePrompt(latest,min,false);
-  else vaultaxHideUpdatePrompt();
+  else if(vaultaxUpdateState.phase!=="downloading")vaultaxHideUpdatePrompt();
 }
 window.__vaultaxApplyUpdateConfig=vaultaxApplyUpdateConfig;
 setInterval(vaultaxCheckUpdate,30000);
@@ -9528,6 +9716,13 @@ let plynPendingOpenScreen="",plynOpenScreenTimer=null,plynOpenScreenTries=0;
 window.__plynOpenScreen=function(screen){
   const target=String(screen||"").trim().toLowerCase();
   if(!target)return false;
+  if(target==="update"){
+    /* Update push tap: start downloading right away, even over the
+       welcome/login screen (force card already sits above it). */
+    if(typeof window.__vaultaxStartUpdate==="function")
+      window.__vaultaxStartUpdate();
+    return true;
+  }
   if(target!==plynPendingOpenScreen)plynOpenScreenTries=0;
   const welcome=$("welcomeScreen"),lock=document.getElementById("appLockOverlay");
   const blocked=(welcome&&!welcome.hidden)||(lock&&lock.classList.contains("open"));
@@ -9576,6 +9771,12 @@ renderMenuDot();setInterval(renderMenuDot,4000);
 /* Android back: topmost sheet first, then full-screen page,
    then screen history; only Home with nothing open exits the app. */
 window.handleAndroidBack=function(){
+  const upd=document.getElementById("vaultaxUpdateOverlay");
+  if(upd){
+    if(upd.dataset.force==="1")return true;
+    vaultaxUpdateDismissedFor=vaultaxUpdateState.latest;
+    vaultaxHideUpdatePrompt();return true;
+  }
   const openNetworkPicker=document.querySelector(".wallet-network-picker.is-open");
   if(openNetworkPicker){openNetworkPicker.classList.remove("is-open");openNetworkPicker.querySelector(".wallet-network-trigger")?.setAttribute("aria-expanded","false");openNetworkPicker.querySelector(".wallet-network-menu").hidden=true;return true;}
   if($("sheet").classList.contains("open")){closeSheet();return true;}
