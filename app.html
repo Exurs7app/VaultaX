@@ -6550,7 +6550,7 @@ async function refreshMarketQuotes(){
       usdt.low=Number.isFinite(Number(stats.low))?Number(stats.low):null;
       if(usdt.price!=null&&Number.isFinite(open)&&open>0)usdt.pct=((usdt.price-open)/open)*100;
     }
-    marketFetchedAt=Date.now();renderMarkets();renderWallet();if(currentMkt)fillMarketSheet(currentMkt);return results;
+    marketFetchedAt=Date.now();try{localStorage.setItem('plyn_market_cache_v1',JSON.stringify({at:marketFetchedAt,rows:markets.map(m=>({sym:m.sym,price:m.price,pct:m.pct,high:m.high,low:m.low}))}));}catch(_){}renderMarkets();renderWallet();if(currentMkt)fillMarketSheet(currentMkt);return results;
   }finally{marketRefreshInFlight=false;}
 }
 async function refreshServerData(){if(!apiReady()){
@@ -8208,7 +8208,7 @@ function openMenu(key){
   if(key==="about"){
     var _ic=document.querySelector(".logo-app-icon");
     var _src=_ic?_ic.src:"";
-    var _html='<div class="about-hero"><div class="about-icon">'+(_src?'<img src="'+_src+'" alt="VaultaX">':'')+'</div><div class="about-name">VaultaX</div><div class="about-ver">'+esc(t("version"))+' 18.0</div></div><div class="about-rows"><div class="about-row"><span>'+esc(t("version"))+'</span><b dir="ltr">18.0</b></div><div class="about-row"><span>VaultaX</span><b>'+esc(t("tagline"))+'</b></div></div>';
+    var _html='<div class="about-hero"><div class="about-icon">'+(_src?'<img src="'+_src+'" alt="VaultaX">':'')+'</div><div class="about-name">VaultaX</div><div class="about-ver">'+esc(t("version"))+' 19.0</div></div><div class="about-rows"><div class="about-row"><span>'+esc(t("version"))+'</span><b dir="ltr">19.0</b></div><div class="about-row"><span>VaultaX</span><b>'+esc(t("tagline"))+'</b></div></div>';
     return openSheet(t("about"),"",_html,t("close"),closeSheet);
   }
 }
@@ -8819,7 +8819,7 @@ const PLYN_SUPPORT_EMAIL="supportVaulta@proton.me";
 const PLYN_SUPPORT_WHATSAPP_DISPLAY="+27 84 752 8303";
 const PLYN_SUPPORT_WHATSAPP_NUMBER="27847528303";
 
-const VAULTAX_APP_VERSION=16;
+const VAULTAX_APP_VERSION=19;
 function vaultaxIsIOS(){return /iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);}
 function vaultaxRefCode(){try{return new URLSearchParams(location.search).get("ref")||localStorage.getItem("plynRef")||"";}catch(_){return "";}}
 function vaultaxDownloadApp(){
@@ -8860,11 +8860,24 @@ function vaultaxDownloadApp(){
   location.href=apk;
 }
 window.vaultaxUpdateAvailable=false;
+let vaultaxUpdateCheckAt=0,vaultaxUpdateRetry=0;
 async function vaultaxCheckUpdate(){
+  const now=Date.now();
+  if(now-vaultaxUpdateCheckAt<20000)return; /* throttle bursts */
+  vaultaxUpdateCheckAt=now;
   try{
     const r=await plynRawPost("appConfig",{},15000);
+    vaultaxUpdateRetry=0;
     vaultaxApplyUpdateConfig(r);
-  }catch(_){}
+  }catch(_){
+    /* Failed check (weak network) must not wait 5 minutes:
+       retry with backoff so a forced update still appears. */
+    vaultaxUpdateCheckAt=0;
+    if(vaultaxUpdateRetry<5){
+      vaultaxUpdateRetry++;
+      setTimeout(vaultaxCheckUpdate,Math.min(60000,8000*vaultaxUpdateRetry));
+    }
+  }
 }
 /* ---- Admin expansion: ban enforcement + update prompt ---- */
 const VAULTAX_BANNED_KEY="vaultax_banned_v1";
@@ -8928,9 +8941,9 @@ async function vaultaxSessionCheck(){
   finally{vaultaxSessionCheckInFlight=false;}
 }
 window.__vaultaxSessionCheck=vaultaxSessionCheck;
-setInterval(()=>{if(!document.hidden)vaultaxSessionCheck();},20000);
+setInterval(()=>{if(!document.hidden)vaultaxSessionCheck();},60000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)vaultaxSessionCheck();});
-setTimeout(vaultaxSessionCheck,3000);
+setTimeout(vaultaxSessionCheck,20000);
 if(vaultaxBannedFlag()){
   vaultaxShowBannedBanner();
   if(plynStoredToken())setTimeout(vaultaxHandleBanned,800);
@@ -8996,7 +9009,11 @@ function vaultaxApplyUpdateConfig(r){
   else vaultaxHideUpdatePrompt();
 }
 window.__vaultaxApplyUpdateConfig=vaultaxApplyUpdateConfig;
-setInterval(vaultaxCheckUpdate,5*60*1000);
+setInterval(vaultaxCheckUpdate,60*1000);
+document.addEventListener("visibilitychange",()=>{
+  if(!document.hidden)vaultaxCheckUpdate();
+});
+window.addEventListener("focus",vaultaxCheckUpdate);
 
 document.addEventListener("DOMContentLoaded",()=>{
   const d=document.getElementById("welcomeDownloadBtn");
@@ -10677,6 +10694,7 @@ try{applyLanguage();}catch(e){
 }
 save();
 try{plynRestoreAccountCache();}catch(_){}
+try{const _mc=JSON.parse(localStorage.getItem('plyn_market_cache_v1')||'null');if(_mc&&Date.now()-_mc.at<86400000){(_mc.rows||[]).forEach(r=>{const m=markets.find(x=>x.sym===r.sym);if(m&&r.price!=null){m.price=r.price;m.pct=r.pct;m.high=r.high;m.low=r.low;m.stale=true;}});renderMarkets();}}catch(_){}
 refreshServerData();
 setInterval(()=>{if(!document.hidden)refreshAccountSnapshot();},60000);
 </script>
