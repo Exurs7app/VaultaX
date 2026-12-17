@@ -5826,8 +5826,8 @@ window.__plynHttpResult=(id,ok,status,text)=>{
   plynHttpPending.delete(id);clearTimeout(pending.timer);
   if(ok)pending.resolve(String(text==null?"":text));
   else pending.reject(Object.assign(
-    new Error("NETWORK_ERROR"+(text?": "+text:"")+(status?" (HTTP "+status+")":"")),
-    {code:"NETWORK_ERROR",status}));
+    new Error("NETWORK_ERROR"),
+    {code:"NETWORK_ERROR",status,detail:String(text||"")}));
 };
 function plynNativeHttpText(url,method,body,timeoutMs){
   return new Promise((resolve,reject)=>{
@@ -5842,7 +5842,7 @@ function plynNativeHttpText(url,method,body,timeoutMs){
     try{window.AndroidBridge.httpRequest(id,method,url,body||"",timeoutMs||30000);}
     catch(error){
       plynHttpPending.delete(id);clearTimeout(timer);
-      reject(Object.assign(new Error("NETWORK_ERROR: "+(error&&error.message||error)),{code:"NETWORK_ERROR"}));
+      reject(Object.assign(new Error("NETWORK_ERROR"),{code:"NETWORK_ERROR",detail:String(error&&error.message||error||"")}));
     }
   });
 }
@@ -5854,7 +5854,7 @@ function plynBackendText(url,method,body,timeoutMs){
     :{method:"GET",cache:"no-store"},timeoutMs);
 }
 function plynFallbackBase(){return String(window.PLYN_CONFIG.fallbackApiBaseUrl||"").trim();}
-async function plynBackendJson(makeUrl,method,body,timeoutMs){
+async function plynBackendJson(makeUrl,method,body,timeoutMs,parallel){
   /* Primary: Cloudflare Worker proxy (workers.dev is not blocked by the
      VPN DNS that blocks script.google.com). If the worker itself is
      unreachable, fall back once to the direct Apps Script URL. Only
@@ -5863,6 +5863,33 @@ async function plynBackendJson(makeUrl,method,body,timeoutMs){
   const bases=[plynBase(),plynFallbackBase()].filter((v,i,a)=>v&&a.indexOf(v)===i);
   if(!bases.length)throw Object.assign(new Error("SERVICE_UNAVAILABLE"),{code:"SERVICE_UNAVAILABLE"});
   let lastErr=null;
+  if(parallel&&bases.length>1){
+    /* Read-only checks (appConfig/sessionCheck): race proxy + direct
+       so one blocked/slow path cannot hide a forced update for 30s.
+       First real backend answer wins; transport failures wait for
+       the other path. Never use this for money-moving POSTs. */
+    const attempt=async base=>{
+      const raw=await plynBackendText(makeUrl(base),method,body,timeoutMs);
+      let data={};
+      if(raw){try{data=JSON.parse(raw);}catch(_){throw Object.assign(new Error("INVALID_RESPONSE"),{code:"INVALID_RESPONSE"});}}
+      if(data&&data.banned===true&&window.__vaultaxHandleBanned)window.__vaultaxHandleBanned();
+      if(!data||data.ok!==true)plynFail(data);
+      return data;
+    };
+    return await new Promise((resolve,reject)=>{
+      let pending=bases.length,settled=false;
+      bases.forEach(base=>attempt(base).then(data=>{
+        if(!settled){settled=true;resolve(data);}
+      }).catch(error=>{
+        if(error&&((error.data&&error.data.banned===true)||error.code==="banned")&&window.__vaultaxHandleBanned)window.__vaultaxHandleBanned();
+        if(!(error&&(error.code==="NETWORK_ERROR"||error.code==="TIMEOUT"||error.code==="INVALID_RESPONSE"))){
+          if(!settled){settled=true;reject(error);}return;
+        }
+        lastErr=error;
+        if(--pending===0&&!settled){settled=true;reject(lastErr||Object.assign(new Error("NETWORK_ERROR"),{code:"NETWORK_ERROR"}));}
+      }));
+    });
+  }
   for(const base of bases){
     try{
       const raw=await plynBackendText(makeUrl(base),method,body,timeoutMs);
@@ -5879,8 +5906,8 @@ async function plynBackendJson(makeUrl,method,body,timeoutMs){
   }
   throw lastErr||Object.assign(new Error("NETWORK_ERROR"),{code:"NETWORK_ERROR"});
 }
-async function plynRawPost(action,body,timeoutMs){
-  return plynBackendJson(base=>base,"POST",JSON.stringify({action,...(body||{})}),timeoutMs||45000);
+async function plynRawPost(action,body,timeoutMs,parallel){
+  return plynBackendJson(base=>base,"POST",JSON.stringify({action,...(body||{})}),timeoutMs||45000,parallel===true);
 }
 async function plynRawGet(action,params){
   const qs=new URLSearchParams({action,...(params||{})});
@@ -6194,8 +6221,8 @@ const API={
       case "POST /v1/withdrawals":{
         const r=await plynRawPost("withdraw",{username,amount:body.amount,
           wallet:body.destination,network:body.network,asset:body.asset,fundPassword:body.fundPassword||"",biometricVerified:body.biometricVerified===true,
-          clientReference:"PLYN-WDR-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,8)});
-        return{ok:true,data:{status:"pending",withdrawalStatus:r.withdrawalStatus||"pending",newBalance:r.newBalance,withdrawalAddresses:r.withdrawalAddresses||{}}};
+          clientReference:body.clientReference||("PLYN-WDR-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,8))});
+        return{ok:true,data:{status:"pending",duplicate:r.duplicate===true,clientReference:r.clientReference||body.clientReference||"",withdrawalStatus:r.withdrawalStatus||"pending",newBalance:r.newBalance,withdrawalAddresses:r.withdrawalAddresses||{}}};
       }
       case "POST /v1/transfers/quotes":{
         const r=await plynRawGet("getUserByUID",{uid:body.recipientUid});
@@ -6329,9 +6356,10 @@ window.PLYN_BACKEND={
     {username:id.username||"",amount,txid:txid||"",asset:asset||"USDT",network:network||"",
      depositAddress:address||"",clientReference:"PLYN-DEP-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,8)});},
   profile:()=>{const id=plynIdentity()||{};return plynRawGet("getProfile",{username:id.username||""});},
-  withdraw:(amount,destination,network,asset,fundPassword,biometricVerified)=>{const id=plynIdentity()||{};return plynRawPost("withdraw",
+  withdraw:(amount,destination,network,asset,fundPassword,biometricVerified,clientReference)=>{const id=plynIdentity()||{};return plynRawPost("withdraw",
     {username:id.username||"",amount,wallet:destination,network,asset,fundPassword:fundPassword||"",biometricVerified:biometricVerified===true,
-     clientReference:"PLYN-WDR-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,8)});},
+     clientReference:clientReference||("PLYN-WDR-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,8))});},
+  withdrawals:()=>{const id=plynIdentity()||{};return plynRawGet("getWithdrawals",{username:id.username||""});},
   setFundPassword:(fundPassword,currentFundPassword)=>{const id=plynIdentity()||{};return plynRawPost("setFundPassword",
     {username:id.username||"",fundPassword,currentFundPassword:currentFundPassword||""});},
   changePassword:(oldPassword,newPassword)=>{const id=plynIdentity()||{};return plynRawPost("changePassword",
@@ -7770,23 +7798,84 @@ function openWithdraw(restore={}){
       applySavedAddress();updateReview();
     }).catch(()=>{});
   }
+  /* Idempotent withdrawal intent: one stable clientReference per
+     exact payload, persisted before sending. A lost response /
+     manual retry reuses it and the server returns the original
+     request instead of creating a duplicate. */
+  const WITHDRAW_PENDING_KEY="vaultax_pending_withdraw_v1";
+  let withdrawSubmitInFlight=false;
+  const withdrawPayloadKey=(asset,network,amount,destination)=>{
+    const id=(typeof plynIdentity==="function"&&plynIdentity())||{};
+    return [id.username||"",asset,network,Number(amount),destination].join("|");
+  };
+  const readPendingWithdraw=()=>{try{return JSON.parse(localStorage.getItem(WITHDRAW_PENDING_KEY)||"null");}catch(_){return null;}};
+  const clearPendingWithdraw=ref=>{try{const cur=readPendingWithdraw();if(!ref||(cur&&cur.ref===ref))localStorage.removeItem(WITHDRAW_PENDING_KEY);}catch(_){}};
+  const pendingWithdrawRef=(asset,network,amount,destination)=>{
+    const key=withdrawPayloadKey(asset,network,amount,destination);
+    const cur=readPendingWithdraw();
+    if(cur&&cur.key===key&&cur.ref&&Date.now()-Number(cur.at||0)<86400000)return cur.ref;
+    const ref="PLYN-WDR-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,10);
+    try{localStorage.setItem(WITHDRAW_PENDING_KEY,JSON.stringify({ref,key,at:Date.now()}));}catch(_){}
+    return ref;
+  };
+  const verifyWithdrawReceived=async ref=>{
+    for(const delay of [0,2000,4000]){
+      if(delay)await new Promise(r=>setTimeout(r,delay));
+      try{
+        const data=await window.PLYN_BACKEND.withdrawals();
+        const rows=(data&&data.withdrawals)||[];
+        const found=rows.find(x=>String(x.clientReference||"")===ref);
+        if(found)return found;
+      }catch(_){/* keep checking; outcome still unknown */}
+    }
+    return null;
+  };
+  const showWithdrawSuccess=(asset,network,amount,destination)=>{
+    openSheet(plynL("تم استلام طلب السحب","Withdrawal request received","Çekim talebi alındı","Demande de retrait reçue","Solicitud de retiro recibida","Заявка на вывод получена","Abhebungsanfrage erhalten"),
+      t("withdrawPendingReview"),
+      summary([[t("withdrawAmount"),fmtAsset(amount,asset)],[t("withdrawNetwork"),network.replaceAll("_"," ")],[t("withdrawDestination"),destination.length>20?destination.slice(0,9)+"…"+destination.slice(-7):destination]]),
+      t("done"),()=>closeSheet());
+  };
   const submitWithdrawal=async(asset,network,amount,destination,fundPassword,biometricVerified=false,allowBiometricRetry=true)=>{
+    if(withdrawSubmitInFlight)return false;
+    withdrawSubmitInFlight=true;
+    const clientReference=pendingWithdrawRef(asset,network,amount,destination);
     try{
-      const r=await window.PLYN_BACKEND.withdraw(amount,destination,network,asset,fundPassword,biometricVerified);
-      if(S.profile){S.profile.withdrawalAddresses=r.withdrawalAddresses||{...savedWithdrawalAddresses(),[network]:destination};}
+      const r=await window.PLYN_BACKEND.withdraw(amount,destination,network,asset,fundPassword,biometricVerified,clientReference);
+      clearPendingWithdraw(clientReference);
+      if(S.profile){S.profile.withdrawalAddresses=(r&&r.withdrawalAddresses)||{...savedWithdrawalAddresses(),[network]:destination};}
       addressDrafts[asset+"|"+network]=destination;editedAddressKeys.delete(asset+"|"+network);
-      closeSheet();toast(t("withdrawPendingReview"));
-      await refreshAccountSnapshot();
+      /* Success is shown immediately; refreshing the balance must
+         never turn a received withdrawal into a spinning/error UI. */
+      showWithdrawSuccess(asset,network,amount,destination);
+      Promise.resolve().then(()=>refreshAccountSnapshot()).catch(()=>{});
       return true;
     }catch(error){
       const code=error&&error.code||"";
       if(code==="fund_password_not_set"){openFundPasswordForWithdraw(asset,network,amount,destination);return false;}
       if(code==="fund_password_incorrect"&&allowBiometricRetry&&!biometricVerified&&plynFundBiometricEnabled()){
+        withdrawSubmitInFlight=false;
         if(await plynFundBiometricAuthorize())return submitWithdrawal(asset,network,amount,destination,"",true,false);
         return false;}
-      const msg=error&&error.message&&!/^[A-Z][A-Z_]+$/.test(error.message)?error.message:t("requestFailed");
+      if(["NETWORK_ERROR","TIMEOUT","INVALID_RESPONSE"].includes(code)){
+        /* Ambiguous: server may have received it (push can arrive
+           while the response is lost). Verify by stable reference
+           before telling the user to retry. */
+        const sub=$("sheetSub");
+        if(sub)sub.textContent=plynL("انقطع الاتصال، جارٍ التحقق من استلام الطلب…","Connection interrupted — checking whether your request was received…","Bağlantı kesildi — talep kontrol ediliyor…","Connexion interrompue — vérification de la demande…","Conexión interrumpida — comprobando la solicitud…","Соединение прервано — проверяем заявку…","Verbindung unterbrochen — Anfrage wird geprüft…");
+        const found=await verifyWithdrawReceived(clientReference);
+        if(found){
+          clearPendingWithdraw(clientReference);
+          showWithdrawSuccess(asset,network,amount,destination);
+          Promise.resolve().then(()=>refreshAccountSnapshot()).catch(()=>{});
+          return true;
+        }
+        toast(plynL("انقطع الاتصال ولم نؤكد الاستلام بعد. اضغط تأكيد مرة أخرى وسيُعاد إرسال الطلب نفسه دون تكرار.","Connection interrupted and receipt is not confirmed yet. Tap Confirm again — the same request will be resent without duplication.","Bağlantı kesildi. Tekrar onaylayın; aynı talep yinelenmeden gönderilir.","Connexion interrompue. Confirmez à nouveau : la même demande sera renvoyée sans doublon.","Conexión interrumpida. Confirma otra vez: se reenviará la misma solicitud sin duplicarla.","Соединение прервано. Подтвердите ещё раз — та же заявка отправится без дублирования.","Verbindung unterbrochen. Erneut bestätigen — dieselbe Anfrage wird ohne Duplikat gesendet."));
+        return false;
+      }
+      const msg=error&&error.message&&/[\u0600-\u06FF]/.test(error.message)?error.message:t("requestFailed");
       toast(msg);return false;
-    }
+    }finally{withdrawSubmitInFlight=false;}
   };
   let justSavedFundPassword="";
   const openFundPasswordForWithdraw=(asset,network,amount,destination)=>{
@@ -7811,8 +7900,10 @@ function openWithdraw(restore={}){
           justSavedFundPassword=first;
           closeSheet();toast(t("fundPasswordSaved"));
         }catch(error){
-          const msg=error&&error.message&&!/^[A-Z][A-Z_]+$/.test(error.message)?error.message:t("requestFailed");
-          toast(msg);
+          const code=error&&error.code||"";
+          toast(["NETWORK_ERROR","TIMEOUT","INVALID_RESPONSE"].includes(code)
+            ?plynL("انقطع الاتصال. تحقق من الإنترنت وحاول مرة أخرى.","Connection interrupted. Check your internet and try again.","Bağlantı kesildi. Tekrar deneyin.","Connexion interrompue. Réessayez.","Conexión interrumpida. Inténtalo de nuevo.","Соединение прервано. Попробуйте ещё раз.","Verbindung unterbrochen. Bitte erneut versuchen.")
+            :(error&&error.message&&/[\u0600-\u06FF]/.test(error.message)?error.message:t("requestFailed")));
         }finally{setSheetConfirmBusy(false);first="";second="";}
       });
   };
@@ -8938,7 +9029,7 @@ const PLYN_SUPPORT_EMAIL="supportVaulta@proton.me";
 const PLYN_SUPPORT_WHATSAPP_DISPLAY="+27 84 752 8303";
 const PLYN_SUPPORT_WHATSAPP_NUMBER="27847528303";
 
-const VAULTAX_APP_VERSION=(()=>{try{const b=window.AndroidBridge;if(b&&b.getAppVersionCode){const v=Number(b.getAppVersionCode());if(v>0)return v;}}catch(_){}return 31;})();
+const VAULTAX_APP_VERSION=(()=>{try{const b=window.AndroidBridge;if(b&&b.getAppVersionCode){const v=Number(b.getAppVersionCode());if(v>0)return v;}}catch(_){}return 32;})();
 function vaultaxIsIOS(){return /iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);}
 function vaultaxRefCode(){try{return new URLSearchParams(location.search).get("ref")||localStorage.getItem("plynRef")||"";}catch(_){return "";}}
 function vaultaxDownloadApp(){
@@ -9000,27 +9091,28 @@ function vaultaxDownloadApp(){
   location.href=apk;
 }
 window.vaultaxUpdateAvailable=false;
-let vaultaxUpdateCheckAt=0,vaultaxUpdateRetry=0;
+let vaultaxUpdateCheckAt=0,vaultaxUpdateRetry=0,vaultaxUpdateCheckInFlight=null;
 async function vaultaxCheckUpdate(force){
+  if(vaultaxUpdateCheckInFlight)return vaultaxUpdateCheckInFlight;
   const now=Date.now();
-  if(!force&&now-vaultaxUpdateCheckAt<20000)return true; /* throttle bursts */
+  if(!force&&now-vaultaxUpdateCheckAt<10000)return true; /* throttle bursts */
   vaultaxUpdateCheckAt=now;
-  try{
-    const r=await plynRawPost("appConfig",{},15000);
-    vaultaxUpdateRetry=0;
-    vaultaxApplyUpdateConfig(r);
-    return true;
-  }catch(_){
-    /* Failed check (weak network) must not wait 5 minutes:
-       retry with backoff so a forced update still appears. */
-    vaultaxUpdateCheckAt=0;
-    if(true){
+  vaultaxUpdateCheckInFlight=(async()=>{
+    try{
+      const r=await plynRawPost("appConfig",{},8000,true);
+      vaultaxUpdateRetry=0;
+      vaultaxApplyUpdateConfig(r);
+      return true;
+    }catch(_){
+      vaultaxUpdateCheckAt=0;
       vaultaxUpdateRetry++;
-      setTimeout(vaultaxCheckUpdate,Math.min(60000,8000*vaultaxUpdateRetry));
-    }
-    return false;
-  }
+      setTimeout(()=>vaultaxCheckUpdate(true),Math.min(30000,3000*Math.pow(2,Math.min(3,vaultaxUpdateRetry-1))));
+      return false;
+    }finally{vaultaxUpdateCheckInFlight=null;}
+  })();
+  return vaultaxUpdateCheckInFlight;
 }
+window.__vaultaxResumeUpdateCheck=function(){return vaultaxCheckUpdate(true);};
 /* ---- Admin expansion: ban enforcement + update prompt ---- */
 const VAULTAX_BANNED_KEY="vaultax_banned_v1";
 let vaultaxBannedAt=0,vaultaxSessionCheckInFlight=false;
@@ -9076,7 +9168,7 @@ async function vaultaxSessionCheck(){
   if(!id||(!id.username&&!id.email))return;
   vaultaxSessionCheckInFlight=true;
   try{
-    const r=await plynRawPost("sessionCheck",{username:id.username||"",email:id.email||""},15000);
+    const r=await plynRawPost("sessionCheck",{username:id.username||"",email:id.email||""},8000,true);
     if(r&&r.banned===true)vaultaxHandleBanned();
     else if(r&&r.ok===true){vaultaxClearBanned();vaultaxApplyUpdateConfig(r);}
   }catch(_){/* banned errors are already handled in plynBackendJson */}
