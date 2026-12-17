@@ -40,11 +40,12 @@
   /* ---------- balance ---------- */
   .balance-wrap{position:relative;margin-top:34px;min-height:252px}
   .avail{font-size:19px;color:#d6d3e0;display:flex;align-items:center;gap:10px}
-  .home-uid{position:absolute;top:11px;right:18px;z-index:2;display:flex;align-items:center;gap:5px;max-width:48%;direction:ltr;color:#8a8496;font-size:11.5px;font-weight:700;letter-spacing:.2px}
+  .home-uid{position:absolute;top:-13px;right:6px;z-index:2;display:grid;grid-template-columns:auto auto;align-items:center;column-gap:5px;row-gap:1px;max-width:48%;direction:ltr;color:#8a8496;font-size:11.5px;font-weight:700;letter-spacing:.2px}
   .home-uid[hidden]{display:none}
-  html[dir="rtl"] .home-uid{left:4px;right:auto}
-  .home-uid b{color:inherit;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .home-uid button{flex:none;width:23px;height:23px;padding:0;border:0;border-radius:0;background:none;box-shadow:none;outline:none;color:inherit;display:grid;place-items:center;cursor:pointer}
+  html[dir="rtl"] .home-uid{left:6px;right:auto}
+  .home-uid>span{grid-row:2;grid-column:1}
+  .home-uid b{grid-row:2;grid-column:2;color:inherit;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .home-uid button{grid-row:1;grid-column:1;flex:none;width:23px;height:23px;padding:0;border:0;border-radius:0;background:none;box-shadow:none;outline:none;color:inherit;display:grid;place-items:center;cursor:pointer}
   .home-uid button svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
   .home-uid button.copied{color:#16a34a}
   html[data-appearance="dark"] .home-uid{color:#a49db5}
@@ -1160,6 +1161,11 @@
     padding-top:8px;box-shadow:0 18px 24px -18px rgba(0,0,0,.14)}
   #screen-home .balance-wrap>.avail{width:auto;max-width:calc(100% - 158px)}
   #screen-home .home-uid{z-index:3}
+  /* Let the UID copy icon sit above the UID row, over the card's top edge,
+     while keeping the card glow clipped to the card itself. */
+  #screen-home .balance-wrap{overflow:visible;z-index:36}
+  #screen-home .balance-wrap::before{clip-path:inset(135px 100px 0 0)}
+  html[dir="rtl"] #screen-home .balance-wrap::before{clip-path:inset(135px 0 0 100px)}
   #dots{display:none!important}
   #screen-home .actions{margin-top:12px}
   @media (max-width:600px){
@@ -9029,7 +9035,7 @@ const PLYN_SUPPORT_EMAIL="supportVaulta@proton.me";
 const PLYN_SUPPORT_WHATSAPP_DISPLAY="+27 84 752 8303";
 const PLYN_SUPPORT_WHATSAPP_NUMBER="27847528303";
 
-const VAULTAX_APP_VERSION=(()=>{try{const b=window.AndroidBridge;if(b&&b.getAppVersionCode){const v=Number(b.getAppVersionCode());if(v>0)return v;}}catch(_){}return 33;})();
+const VAULTAX_APP_VERSION=(()=>{try{const b=window.AndroidBridge;if(b&&b.getAppVersionCode){const v=Number(b.getAppVersionCode());if(v>0)return v;}}catch(_){}return 34;})();
 function vaultaxIsIOS(){return /iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);}
 function vaultaxRefCode(){try{return new URLSearchParams(location.search).get("ref")||localStorage.getItem("plynRef")||"";}catch(_){return "";}}
 function vaultaxDownloadApp(){
