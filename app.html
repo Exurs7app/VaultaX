@@ -42,9 +42,9 @@
   .avail{font-size:19px;color:#d6d3e0;display:flex;align-items:center;gap:10px}
   .home-uid{position:absolute;top:11px;right:18px;z-index:2;display:flex;align-items:center;gap:5px;max-width:48%;direction:ltr;color:#8a8496;font-size:11.5px;font-weight:700;letter-spacing:.2px}
   .home-uid[hidden]{display:none}
-  html[dir="rtl"] .home-uid{left:18px;right:auto}
+  html[dir="rtl"] .home-uid{left:4px;right:auto}
   .home-uid b{color:inherit;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .home-uid button{flex:none;width:23px;height:23px;padding:0;border:0;border-radius:7px;background:rgba(127,127,160,.13);color:inherit;display:grid;place-items:center;cursor:pointer}
+  .home-uid button{flex:none;width:23px;height:23px;padding:0;border:0;border-radius:0;background:none;box-shadow:none;outline:none;color:inherit;display:grid;place-items:center;cursor:pointer}
   .home-uid button svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
   .home-uid button.copied{color:#16a34a}
   html[data-appearance="dark"] .home-uid{color:#a49db5}
@@ -3313,7 +3313,7 @@ html[data-appearance="dark"] #plynNet.ok{background:#12291c;color:#6ee7a8;border
 
   <section class="screen active" id="screen-home">
     <div class="balance-wrap" id="balanceWrap">
-      <div class="home-uid" id="homeUid" hidden><span>UID</span><b id="homeUidValue"></b><button type="button" id="homeUidCopy" aria-label="Copy UID"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></div>
+      <div class="home-uid" id="homeUid" hidden><button type="button" id="homeUidCopy" aria-label="Copy UID"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button><span>UID</span><b id="homeUidValue"></b></div>
       <div class="avail"><span data-i18n="avail">Available balance</span>
         <button class="eye" id="eyeBtn" aria-label="Show or hide balance">
           <svg viewBox="0 0 24 24"><path d="M3 12c2.6-4.4 5.7-6.6 9-6.6 1.2 0 2.4.3 3.5.9M21 12c-2.6 4.4-5.7 6.6-9 6.6-1.2 0-2.4-.3-3.5-.9"/><circle cx="12" cy="12" r="3.2"/><path d="M4 4l16 16"/></svg>
@@ -9029,7 +9029,7 @@ const PLYN_SUPPORT_EMAIL="supportVaulta@proton.me";
 const PLYN_SUPPORT_WHATSAPP_DISPLAY="+27 84 752 8303";
 const PLYN_SUPPORT_WHATSAPP_NUMBER="27847528303";
 
-const VAULTAX_APP_VERSION=(()=>{try{const b=window.AndroidBridge;if(b&&b.getAppVersionCode){const v=Number(b.getAppVersionCode());if(v>0)return v;}}catch(_){}return 32;})();
+const VAULTAX_APP_VERSION=(()=>{try{const b=window.AndroidBridge;if(b&&b.getAppVersionCode){const v=Number(b.getAppVersionCode());if(v>0)return v;}}catch(_){}return 33;})();
 function vaultaxIsIOS(){return /iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);}
 function vaultaxRefCode(){try{return new URLSearchParams(location.search).get("ref")||localStorage.getItem("plynRef")||"";}catch(_){return "";}}
 function vaultaxDownloadApp(){
@@ -9530,14 +9530,14 @@ function plynLimitsHTML(kind,asset){
   if(kind==="withdraw"){
     const min=asset&&asset!=="USDT"?"\u2248 10 USDT":"10 USDT";
     return row(minLabel,min)+row(feeLabel,"0")+
-      row(procLabel,plynL("مراجعة يدوية","Manual review","Manuel inceleme","Examen manuel","Revisión manual","Ручная проверка","Manuelle Prüfung"))+
-      `<p class="plyn-limits-note">${esc(plynL("يظهر الطلب «قيد المراجعة» حتى الاعتماد أو الرفض، وعند الرفض يعود المبلغ إلى رصيدك. تأكد من صيغة العنوان والشبكة قبل الإرسال.",
-        "The request stays under review until approved or rejected; if rejected, the amount returns to your balance. Check the address format and network before sending.",
-        "Talep onaylanana veya reddedilene kadar incelemede kalır; reddedilirse tutar bakiyenize döner. Göndermeden önce adres biçimini ve ağı kontrol edin.",
-        "La demande reste en cours d'examen jusqu'à approbation ou refus ; en cas de refus, le montant revient sur votre solde. Vérifiez le format de l'adresse et le réseau avant l'envoi.",
-        "La solicitud queda en revisión hasta su aprobación o rechazo; si se rechaza, el importe vuelve a tu saldo. Comprueba el formato de la dirección y la red antes de enviar.",
-        "Заявка остаётся на проверке до одобрения или отказа; при отказе сумма вернётся на баланс. Проверьте формат адреса и сеть перед отправкой.",
-        "Die Anfrage bleibt bis zur Genehmigung oder Ablehnung in Prüfung; bei Ablehnung wird der Betrag zurückgebucht. Prüfen Sie Adressformat und Netzwerk vor dem Senden."))}</p>`;
+      row(procLabel,plynL("تلقائية","Automatic","Otomatik","Automatique","Automático","Автоматическая","Automatisch"))+
+      `<p class="plyn-limits-note">${esc(plynL("تأكد من الشبكة والعنوان قبل الإرسال؛ لا يمكن التراجع بعد التأكيد.",
+        "Verify the network and address before sending; withdrawals cannot be reversed once confirmed.",
+        "Göndermeden önce ağı ve adresi doğrulayın; onaylanan çekimler geri alınamaz.",
+        "Vérifiez le réseau et l'adresse avant l'envoi ; un retrait confirmé est irréversible.",
+        "Verifica la red y la dirección antes de enviar; un retiro confirmado no se puede revertir.",
+        "Проверьте сеть и адрес перед отправкой; подтверждённый вывод нельзя отменить.",
+        "Prüfen Sie Netzwerk und Adresse vor dem Senden; bestätigte Auszahlungen sind nicht umkehrbar."))}</p>`;
   }
   if(kind==="transfer"){
     return row(minLabel,"1 USDT")+row(feeLabel,"0")+
