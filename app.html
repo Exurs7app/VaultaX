@@ -3019,6 +3019,41 @@ html[data-appearance="dark"] #plynNet.ok{background:#12291c;color:#6ee7a8;border
   html[data-appearance="dark"] .deposit-detail-value{color:#d8d8d8}
   html[data-appearance="dark"] .deposit-detail-copy{color:#ffe95c}
   html[data-appearance="dark"] .deposit-detail-copy.is-copied{color:#4ade80}
+  /* v36 first preview: USDT icon on top, black asset word, status colours */
+  .deposit-detail-mark.asset{width:64px;height:64px;background:none}
+  .deposit-detail-mark.asset .coin-img{width:64px;height:64px}
+  .deposit-detail-amount .amt-num.pos{color:#0b8a4b}
+  .deposit-detail-amount .amt-num.neg,.deposit-detail-amount .amt-num.rejected{color:#d92d20}
+  .deposit-detail-amount .amt-asset{color:#111}
+  .deposit-detail-row>b .amt-num.pos{color:#0b8a4b}
+  .deposit-detail-row>b .amt-num.neg{color:#d92d20}
+  .deposit-detail-row>b .amt-asset{color:#111}
+  .deposit-detail-status .st-completed{color:#0b8a4b}
+  .deposit-detail-status .st-pending{color:#e07b00}
+  .deposit-detail-status .st-rejected{color:#d92d20}
+  .wallet-history-sheet .tx .amt .amt-num.pos{color:#0b8a4b}
+  .wallet-history-sheet .tx .amt .amt-num.neg{color:#d92d20}
+  .wallet-history-sheet .tx .amt .amt-asset{color:#111}
+  .wallet-history-sheet .tx .s .st-completed{color:#0b8a4b;font-weight:750}
+  .wallet-history-sheet .tx .s .st-pending{color:#e07b00;font-weight:750}
+  .wallet-history-sheet .tx .s .st-rejected{color:#d92d20;font-weight:750}
+  html[data-appearance="dark"] .deposit-detail-amount .amt-asset,
+  html[data-appearance="dark"] .deposit-detail-row>b .amt-asset,
+  html[data-appearance="dark"] .wallet-history-sheet .tx .amt .amt-asset{color:#f5f5f5}
+  html[data-appearance="dark"] .deposit-detail-amount .amt-num.pos,
+  html[data-appearance="dark"] .deposit-detail-row>b .amt-num.pos,
+  html[data-appearance="dark"] .wallet-history-sheet .tx .amt .amt-num.pos,
+  html[data-appearance="dark"] .deposit-detail-status .st-completed,
+  html[data-appearance="dark"] .wallet-history-sheet .tx .s .st-completed{color:#4ade80}
+  html[data-appearance="dark"] .deposit-detail-amount .amt-num.neg,
+  html[data-appearance="dark"] .deposit-detail-amount .amt-num.rejected,
+  html[data-appearance="dark"] .deposit-detail-row>b .amt-num.neg,
+  html[data-appearance="dark"] .wallet-history-sheet .tx .amt .amt-num.neg,
+  html[data-appearance="dark"] .deposit-detail-status .st-rejected,
+  html[data-appearance="dark"] .wallet-history-sheet .tx .s .st-rejected{color:#ff8a80}
+  html[data-appearance="dark"] .deposit-detail-status .st-pending,
+  html[data-appearance="dark"] .wallet-history-sheet .tx .s .st-pending{color:#ffb74d}
+  html[data-appearance="dark"] .deposit-detail-mark.asset{background:none}
 </style>
 </head>
 <body>
@@ -9035,7 +9070,7 @@ const PLYN_SUPPORT_EMAIL="supportVaulta@proton.me";
 const PLYN_SUPPORT_WHATSAPP_DISPLAY="+27 84 752 8303";
 const PLYN_SUPPORT_WHATSAPP_NUMBER="27847528303";
 
-const VAULTAX_APP_VERSION=(()=>{try{const b=window.AndroidBridge;if(b&&b.getAppVersionCode){const v=Number(b.getAppVersionCode());if(v>0)return v;}}catch(_){}return 35;})();
+const VAULTAX_APP_VERSION=(()=>{try{const b=window.AndroidBridge;if(b&&b.getAppVersionCode){const v=Number(b.getAppVersionCode());if(v>0)return v;}}catch(_){}return 36;})();
 function vaultaxIsIOS(){return /iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);}
 function vaultaxRefCode(){try{return new URLSearchParams(location.search).get("ref")||localStorage.getItem("plynRef")||"";}catch(_){return "";}}
 function vaultaxDownloadApp(){
@@ -10885,12 +10920,12 @@ Object.assign(I18N.ar,{
 
 
 Object.assign(I18N.en,{
-  walletSub:"Balances linked to your account.",walletAssetsSub:"Balances in your wallet.",walletNoFeed:"Data unavailable",walletNoAssets:"No balances to display yet.",walletFuturesSub:"Positions and margin, when available.",walletNoFutures:"Futures information is unavailable.",walletOpenFutures:"Futures trading unavailable",walletActionInfo:"This service is currently unavailable.",walletDepositInfo:"Real deposit details are not available yet.",walletWithdrawInfo:"Withdrawals are currently unavailable.",walletFuturesInfo:"Futures are currently unavailable.",walletNeedsLogin:"Sign in to continue.",walletNeedsApi:"This operation is currently unavailable.",walletDepositHistory:"Deposit history",walletWithdrawHistory:"Withdrawal history",walletDepositHistorySub:"Deposit records confirmed by the account service.",walletWithdrawHistorySub:"Withdrawal records submitted to the account service.",walletHistoryButton:"Transaction history",walletTxLoading:"Loading history…",walletTxUnavailable:"History is not available yet.",walletTxUnavailableSub:"Connect and sign in to the account service to view real transactions.",walletTxLogin:"Sign in to view your history.",walletTxLoginSub:"Your transaction records are linked to your account.",walletTxError:"Could not load history.",walletTxErrorSub:"Close this window and try again.",walletDepositHistoryEmpty:"No deposits have been recorded yet.",walletWithdrawHistoryEmpty:"No withdrawals have been recorded yet.",walletTxEmptySub:"Records will appear here when the account service returns them.",walletTxDeposit:"Deposit",walletTxWithdraw:"Withdrawal",walletTxPending:"Processing",walletTxCompleted:"Completed",walletTxFailed:"Failed",
+  walletSub:"Balances linked to your account.",walletAssetsSub:"Balances in your wallet.",walletNoFeed:"Data unavailable",walletNoAssets:"No balances to display yet.",walletFuturesSub:"Positions and margin, when available.",walletNoFutures:"Futures information is unavailable.",walletOpenFutures:"Futures trading unavailable",walletActionInfo:"This service is currently unavailable.",walletDepositInfo:"Real deposit details are not available yet.",walletWithdrawInfo:"Withdrawals are currently unavailable.",walletFuturesInfo:"Futures are currently unavailable.",walletNeedsLogin:"Sign in to continue.",walletNeedsApi:"This operation is currently unavailable.",walletDepositHistory:"Deposit history",walletWithdrawHistory:"Withdrawal history",walletDepositHistorySub:"Deposit records confirmed by the account service.",walletWithdrawHistorySub:"Withdrawal records submitted to the account service.",walletHistoryButton:"Transaction history",walletTxLoading:"Loading history…",walletTxUnavailable:"History is not available yet.",walletTxUnavailableSub:"Connect and sign in to the account service to view real transactions.",walletTxLogin:"Sign in to view your history.",walletTxLoginSub:"Your transaction records are linked to your account.",walletTxError:"Could not load history.",walletTxErrorSub:"Close this window and try again.",walletDepositHistoryEmpty:"No deposits have been recorded yet.",walletWithdrawHistoryEmpty:"No withdrawals have been recorded yet.",walletTxEmptySub:"Records will appear here when the account service returns them.",walletTxDeposit:"Deposit",walletTxWithdraw:"Withdrawal",walletTxPending:"Processing",walletTxCompleted:"Completed",walletTxFailed:"Rejected",
   sendTitle:"Transfer to a user",sendSub:"Enter the recipient's UID and the amount.",to:"User ID (UID)",toPh:"Enter recipient UID",chooseAsset:"Choose an asset",recipientGets:"Recipient receives",availableAfter:"Balance after transfer",slideToSend:"Slide to confirm",invalidRecipient:"Enter a valid UID.",transferUnavailable:"Transfers are currently unavailable.",getSub:"Choose an asset and network to view receiving details.",
   withdrawTitle:"Withdraw",withdrawSub:"Choose an asset, network, and destination.",withdrawAsset:"Asset",withdrawNetwork:"Network",withdrawAddress:"Destination address",withdrawAddressPh:"Paste the destination address",withdrawAmount:"Amount",withdrawConfirm:"Confirm withdrawal",withdrawPasswordPrompt:"Enter your funds password to confirm.",withdrawUnavailable:"Withdrawals are currently unavailable.",fundPassword:"Funds password",fundPasswordSub:"Set a password to help protect withdrawals.",fundPasswordRequired:"Enter your funds password.",fundPasswordMismatch:"The passwords do not match.",fundPasswordSaved:"Funds password updated.",fundPasswordNotAvailable:"Funds password status unavailable",fundPasswordSetup:"Set funds password",newFundPassword:"New funds password",confirmFundPassword:"Confirm funds password",notSet:"Not set",notAvailable:"Unavailable",enabled:"Enabled",copyAddress:"Copy address",depositLiveNotice:"Use the asset and network shown above.",depositNetworkHint:"Choose the exact network used by the sending wallet.",depositQrHint:"Scan this code to send the selected asset to the address above.",depositAddressLoading:"Loading deposit details…",depositNetworkMismatch:"The server returned details for a different network. No address was shown.",depositConfirm:"Deposit completed",depositConfirmUnavailable:"Deposit verification is not available yet. No successful deposit will be recorded.",depositSending:"Sending deposit request…",depositRequestSent:"Deposit request sent. It is now under review.",withdrawNetworkHint:"The selected network must match the destination address network.",withdrawAmountHint:"Enter the amount you want to withdraw.",withdrawDestinationHint:"Check the address and network carefully before continuing.",withdrawReviewHeading:"Withdrawal summary",securityServiceUnavailable:"Security service is currently unavailable."
 });
 Object.assign(I18N.ar,{
-  walletSub:"عرض الأصول والأرصدة المرتبطة بحسابك.",walletAssetsTitle:"الأصول",walletAssetsSub:"الأرصدة المتاحة في محفظتك.",walletNoFeed:"البيانات غير متاحة",walletNoAssets:"لا توجد أرصدة لعرضها حالياً.",walletFuturesSub:"المراكز والهامش عند توفر بياناتهما.",walletNoFutures:"بيانات العقود الآجلة غير متاحة حالياً.",walletOpenFutures:"العقود الآجلة غير متاحة",walletActionInfo:"هذه الخدمة غير متاحة حالياً.",walletDepositInfo:"بيانات الإيداع الحقيقية غير متاحة حالياً.",walletWithdrawInfo:"السحب غير متاح حالياً.",walletFuturesInfo:"العقود الآجلة غير متاحة حالياً.",walletNeedsLogin:"سجّل الدخول للمتابعة.",walletNeedsApi:"هذه العملية غير متاحة حالياً.",walletDepositHistory:"سجل الإيداع",walletWithdrawHistory:"سجل السحب",walletDepositHistorySub:"عمليات الإيداع التي سجلتها خدمة الحساب.",walletWithdrawHistorySub:"عمليات السحب التي سجلتها خدمة الحساب.",walletHistoryButton:"سجل العمليات",walletTxLoading:"جارٍ تحميل السجل…",walletTxUnavailable:"السجل غير متاح حالياً.",walletTxUnavailableSub:"اربط حسابك بخدمة الحساب وسجّل الدخول لعرض العمليات الفعلية.",walletTxLogin:"سجّل الدخول لعرض سجلك.",walletTxLoginSub:"ترتبط سجلات العمليات بحسابك.",walletTxError:"تعذّر تحميل السجل.",walletTxErrorSub:"أغلق النافذة وحاول مجدداً.",walletDepositHistoryEmpty:"لا توجد عمليات إيداع مسجلة حتى الآن.",walletWithdrawHistoryEmpty:"لا توجد عمليات سحب مسجلة حتى الآن.",walletTxEmptySub:"ستظهر العمليات هنا عند ورودها من خدمة الحساب.",walletTxDeposit:"إيداع",walletTxWithdraw:"سحب",walletTxPending:"قيد المعالجة",walletTxCompleted:"مكتملة",walletTxFailed:"فشلت",
+  walletSub:"عرض الأصول والأرصدة المرتبطة بحسابك.",walletAssetsTitle:"الأصول",walletAssetsSub:"الأرصدة المتاحة في محفظتك.",walletNoFeed:"البيانات غير متاحة",walletNoAssets:"لا توجد أرصدة لعرضها حالياً.",walletFuturesSub:"المراكز والهامش عند توفر بياناتهما.",walletNoFutures:"بيانات العقود الآجلة غير متاحة حالياً.",walletOpenFutures:"العقود الآجلة غير متاحة",walletActionInfo:"هذه الخدمة غير متاحة حالياً.",walletDepositInfo:"بيانات الإيداع الحقيقية غير متاحة حالياً.",walletWithdrawInfo:"السحب غير متاح حالياً.",walletFuturesInfo:"العقود الآجلة غير متاحة حالياً.",walletNeedsLogin:"سجّل الدخول للمتابعة.",walletNeedsApi:"هذه العملية غير متاحة حالياً.",walletDepositHistory:"سجل الإيداع",walletWithdrawHistory:"سجل السحب",walletDepositHistorySub:"عمليات الإيداع التي سجلتها خدمة الحساب.",walletWithdrawHistorySub:"عمليات السحب التي سجلتها خدمة الحساب.",walletHistoryButton:"سجل العمليات",walletTxLoading:"جارٍ تحميل السجل…",walletTxUnavailable:"السجل غير متاح حالياً.",walletTxUnavailableSub:"اربط حسابك بخدمة الحساب وسجّل الدخول لعرض العمليات الفعلية.",walletTxLogin:"سجّل الدخول لعرض سجلك.",walletTxLoginSub:"ترتبط سجلات العمليات بحسابك.",walletTxError:"تعذّر تحميل السجل.",walletTxErrorSub:"أغلق النافذة وحاول مجدداً.",walletDepositHistoryEmpty:"لا توجد عمليات إيداع مسجلة حتى الآن.",walletWithdrawHistoryEmpty:"لا توجد عمليات سحب مسجلة حتى الآن.",walletTxEmptySub:"ستظهر العمليات هنا عند ورودها من خدمة الحساب.",walletTxDeposit:"إيداع",walletTxWithdraw:"سحب",walletTxPending:"قيد المعالجة",walletTxCompleted:"مكتملة",walletTxFailed:"مرفوضة",
   walletNoAssets:"لا توجد أرصدة لعرضها حالياً.",
   sendTitle:"تحويل إلى مستخدم",sendSub:"أدخل معرّف المستخدم (UID) والمبلغ.",to:"معرّف المستخدم (UID)",toPh:"أدخل معرّف المستلم",chooseAsset:"اختر الأصل",recipientGets:"المبلغ الذي سيصل إلى المستلم",availableAfter:"الرصيد بعد التحويل",slideToSend:"اسحب للتأكيد",note:"ملاحظة",notePh:"ملاحظة اختيارية",invalidRecipient:"أدخل معرّف مستخدم صالحاً.",transferUnavailable:"خدمة التحويل غير متاحة حالياً.",getTitle:"إيداع",getSub:"اختر الأصل والشبكة لعرض بيانات الاستلام.",
   withdrawTitle:"سحب",withdrawSub:"اختر الأصل والشبكة وأدخل عنوان الوجهة.",withdrawAsset:"الأصل",withdrawNetwork:"الشبكة",withdrawAddress:"عنوان الوجهة",withdrawAddressPh:"أدخل عنوان الوجهة",withdrawAmount:"المبلغ",withdrawConfirm:"تأكيد السحب",withdrawPasswordPrompt:"أدخل كلمة مرور الأموال لتأكيد طلب السحب.",withdrawUnavailable:"خدمة السحب غير متاحة حالياً.",fundPassword:"كلمة مرور الأموال",fundPasswordSub:"أنشئ كلمة مرور لحماية عمليات السحب.",fundPasswordRequired:"أدخل كلمة مرور الأموال.",fundPasswordMismatch:"كلمتا المرور غير متطابقتين.",fundPasswordSaved:"تم تحديث كلمة مرور الأموال.",fundPasswordNotAvailable:"الحالة غير متاحة",fundPasswordSetup:"إعداد كلمة مرور الأموال",newFundPassword:"كلمة مرور جديدة",confirmFundPassword:"تأكيد كلمة المرور",notSet:"غير مُعدّة",notAvailable:"غير متاحة",enabled:"مفعّلة",copyAddress:"نسخ العنوان",depositLiveNotice:"استخدم الأصل والشبكة المحددين أعلاه.",depositNetworkHint:"اختر الشبكة نفسها المستخدمة في محفظة الإرسال.",depositQrHint:"امسح الرمز لإرسال الأصل المحدد إلى العنوان المعروض.",depositAddressLoading:"جارٍ تحميل بيانات الإيداع…",depositNetworkMismatch:"أعادت الخدمة بيانات لشبكة مختلفة؛ لم يُعرض أي عنوان.",depositConfirm:"تم الإيداع",depositConfirmUnavailable:"خدمة التحقق من الإيداع غير متاحة حالياً؛ لن يُسجّل الإيداع كمكتمل.",depositSending:"جارٍ إرسال طلب الإيداع…",depositRequestSent:"تم إرسال طلب الإيداع، وهو الآن قيد المعالجة.",withdrawNetworkHint:"يجب أن تطابق الشبكة المختارة شبكة عنوان الوجهة.",withdrawAmountHint:"أدخل المبلغ الذي تريد سحبه.",withdrawDestinationHint:"تحقق من العنوان والشبكة بعناية قبل المتابعة.",withdrawReviewHeading:"ملخص السحب",securityServiceUnavailable:"خدمة الأمان غير متاحة حالياً.",
@@ -10946,6 +10981,17 @@ function walletTransactionStatusLabel(item){
   return raw;
 }
 let walletDepositHistoryRows=[],walletWithdrawHistoryRows=[];
+function walletTxStatusKind(item){
+  const raw=String(item&&(item.status||item.state)||"").trim().toLowerCase().replace(/[ -]/g,"_");
+  if(["rejected","failed","cancelled","canceled","reversed","مرفوض","مرفوضة"].includes(raw))return "rejected";
+  if(["pending","processing","requested","submitted","held","confirming","قيد_المعالجة","قيد_المراجعة"].includes(raw))return "pending";
+  return "completed";
+}
+function walletAmountHTML(sign,amount,asset,cls){
+  if(!Number.isFinite(amount))return "—";
+  const num=sign+Math.abs(amount).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:8});
+  return `<span class="amt-num ${cls}">${esc(num)}</span>${asset?` <span class="amt-asset">${esc(asset)}</span>`:""}`;
+}
 function walletHistoryRowsHTML(rows,kind){
   const relevant=(Array.isArray(rows)?rows:[]).map(item=>({item,kind:walletTransactionKind(item)})).filter(entry=>entry.kind===kind).sort((a,b)=>{
     const dateOf=x=>{const v=x.item&&(x.item.createdAt||x.item.created_at||x.item.timestamp||x.item.date);if(v==null)return 0;const n=typeof v==="number"?v:Number(v);return Number.isFinite(n)&&n>0?(n<100000000000?n*1000:n):new Date(v).getTime()||0;};
@@ -10955,9 +11001,10 @@ function walletHistoryRowsHTML(rows,kind){
   if(kind==="withdraw")walletWithdrawHistoryRows=relevant.map(entry=>entry.item);
   if(!relevant.length)return "";
   return `<div class="wallet-history-sheet">${relevant.map(({item},index)=>{
-    const amount=Number(item.amount),asset=String(item.asset||item.currency||"").trim(),sign=kind==="deposit"?"+":"−",amountText=Number.isFinite(amount)?sign+Math.abs(amount).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:8})+(asset?" "+esc(asset):""):"—";
-    const status=walletTransactionStatusLabel(item),icon=kind==="deposit"?"↑":"↓";
-    const inner=`<span class="ic" aria-hidden="true">${icon}</span><span class="tx-main"><span class="t">${esc(kind==="deposit"?t("walletTxDeposit"):t("walletTxWithdraw"))}</span><div class="s">${esc(walletTransactionDate(item))}${status?" · "+esc(status):""}</div></span><span class="amt ${kind==="deposit"?"pos":""} num-ltr">${amountText}</span>`;
+    const amount=Number(item.amount),asset=String(item.asset||item.currency||"").trim(),sign=kind==="deposit"?"+":"−";
+    const amountHTML=walletAmountHTML(sign,amount,asset,kind==="deposit"?"pos":"neg");
+    const status=walletTransactionStatusLabel(item),statusKind=walletTxStatusKind(item),icon=kind==="deposit"?"↑":"↓";
+    const inner=`<span class="ic" aria-hidden="true">${icon}</span><span class="tx-main"><span class="t">${esc(kind==="deposit"?t("walletTxDeposit"):t("walletTxWithdraw"))}</span><div class="s">${esc(walletTransactionDate(item))}${status?` · <span class="st-${statusKind}">${esc(status)}</span>`:""}</div></span><span class="amt num-ltr">${amountHTML}</span>`;
     if(kind==="deposit")return `<button type="button" class="tx wallet-history-row" data-deposit-history="${index}" aria-label="${esc(plynL("تفاصيل الإيداع","Deposit details","Para yatırma ayrıntıları","Détails du dépôt","Detalles del depósito","Детали депозита","Einzahlungsdetails"))}">${inner}</button>`;
     return `<button type="button" class="tx wallet-history-row" data-withdraw-history="${index}" aria-label="${esc(plynL("تفاصيل السحب","Withdrawal details","Para çekme ayrıntıları","Détails du retrait","Detalles del retiro","Детали вывода","Auszahlungsdetails"))}">${inner}</button>`;
   }).join("")}</div>`;
@@ -10966,7 +11013,7 @@ function openWalletHistoryDetail(item,kind){
   const isDeposit=kind!=="withdraw";
   if(!item)return;
   const amount=Number(item.amount),asset=String(item.asset||item.currency||"USDT").trim()||"USDT";
-  const amountText=Number.isFinite(amount)?(isDeposit?"+":"−")+Math.abs(amount).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:8})+" "+asset:"—";
+  const amountHTML=walletAmountHTML(isDeposit?"+":"−",amount,asset,isDeposit?"pos":"neg");
   const network=String(item.networkLabel||item.network||"").trim();
   const networkKey=String(item.network||"").trim();
   let address=String(isDeposit?(item.depositAddress||item.address||""):(item.walletAddress||item.wallet||item.address||"")).trim();
@@ -10976,17 +11023,13 @@ function openWalletHistoryDetail(item,kind){
   const txNumber=String(item.transactionNumber||item.txid||item.clientReference||item.reference||item.id||"").trim();
   const txDisplay=/^\d{25}$/.test(txNumber)?txNumber.replace(/(\d{5})(?=\d)/g,"$1 "):txNumber;
   const status=walletTransactionStatusLabel(item);
-  const rawStatus=String(item.status||"").trim().toLowerCase();
-  const statusKind=["rejected","failed","cancelled","canceled","مرفوض"].includes(rawStatus)?"rejected"
-    :["pending","processing","قيد المعالجة","قيد المراجعة"].includes(rawStatus)?"pending":"completed";
-  const markIcon=statusKind==="rejected"?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>'
-    :statusKind==="pending"?'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>'
-    :'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+  const statusKind=walletTxStatusKind(item);
+  const markIcon=coinIconHTML(asset,asset);
   const L=plynL;
   const copyRow=(label,value,display,copyLabel,extraClass)=>value?`<div class="deposit-detail-copy-row"><div class="deposit-detail-copy-top"><span>${esc(label)}</span><button type="button" class="deposit-detail-copy" data-deposit-detail-copy="${esc(copyLabel)}" aria-label="${esc(copyLabel)}">${DEPOSIT_COPY_ICON}<span>${esc(t("copy"))}</span></button></div><div class="deposit-detail-value ${extraClass||""}" dir="ltr">${esc(display||value)}</div></div>`:"";
-  const body=`<div class="deposit-detail"><div class="deposit-detail-hero"><div class="deposit-detail-mark ${statusKind}">${markIcon}</div><div class="deposit-detail-amount ${statusKind==="rejected"?"rejected":isDeposit?"pos":"neg"}">${esc(amountText)}</div>${status?`<div class="deposit-detail-status">${esc(status)}${network?` · <span dir="ltr">${esc(network)}</span>`:""}</div>`:""}</div><div class="deposit-detail-list">`
+  const body=`<div class="deposit-detail"><div class="deposit-detail-hero"><div class="deposit-detail-mark asset">${markIcon}</div><div class="deposit-detail-amount">${amountHTML}</div>${status?`<div class="deposit-detail-status"><span class="st-${statusKind}">${esc(status)}</span>${network?` · <span dir="ltr">${esc(network)}</span>`:""}</div>`:""}</div><div class="deposit-detail-list">`
     +(network?`<div class="deposit-detail-row"><span>${esc(L("الشبكة","Network","Ağ","Réseau","Red","Сеть","Netzwerk"))}</span><b dir="ltr">${esc(network)}</b></div>`:"")
-    +`<div class="deposit-detail-row"><span>${esc(L("المبلغ","Amount","Tutar","Montant","Importe","Сумма","Betrag"))}</span><b dir="ltr">${esc(amountText)}</b></div>`
+    +`<div class="deposit-detail-row"><span>${esc(L("المبلغ","Amount","Tutar","Montant","Importe","Сумма","Betrag"))}</span><b dir="ltr">${amountHTML}</b></div>`
     +`<div class="deposit-detail-row"><span>${esc(L("الوقت","Time","Zaman","Heure","Hora","Время","Zeit"))}</span><b>${esc(walletTransactionDate(item))}</b></div>`
     +copyRow(isDeposit?L("عنوان الإيداع","Deposit address","Para yatırma adresi","Adresse de dépôt","Dirección de depósito","Адрес депозита","Einzahlungsadresse"):L("عنوان السحب","Withdrawal address","Para çekme adresi","Adresse de retrait","Dirección de retiro","Адрес вывода","Auszahlungsadresse"),address,address,t("copyAddress"))
     +copyRow(L("رقم العملية","Transaction number","İşlem numarası","Numéro de transaction","Número de transacción","Номер операции","Transaktionsnummer"),txNumber,txDisplay,
