@@ -9035,7 +9035,7 @@ const PLYN_SUPPORT_EMAIL="supportVaulta@proton.me";
 const PLYN_SUPPORT_WHATSAPP_DISPLAY="+27 84 752 8303";
 const PLYN_SUPPORT_WHATSAPP_NUMBER="27847528303";
 
-const VAULTAX_APP_VERSION=(()=>{try{const b=window.AndroidBridge;if(b&&b.getAppVersionCode){const v=Number(b.getAppVersionCode());if(v>0)return v;}}catch(_){}return 34;})();
+const VAULTAX_APP_VERSION=(()=>{try{const b=window.AndroidBridge;if(b&&b.getAppVersionCode){const v=Number(b.getAppVersionCode());if(v>0)return v;}}catch(_){}return 35;})();
 function vaultaxIsIOS(){return /iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);}
 function vaultaxRefCode(){try{return new URLSearchParams(location.search).get("ref")||localStorage.getItem("plynRef")||"";}catch(_){return "";}}
 function vaultaxDownloadApp(){
@@ -9204,7 +9204,60 @@ function vaultaxOpenApk(url){
    starts the same flow immediately. Falls back to the browser
    download only when the native downloader is unavailable. ---- */
 let vaultaxUpdateState={phase:"idle",latest:0,min:0,force:false,
-  downloaded:0,total:0,startedAt:0,autoStartedFor:0};
+  downloaded:0,total:0,startedAt:0,autoStartedFor:0,displayPct:0};
+let vaultaxUpdateProgressTimer=0;
+/* احمد-approved capped progress: rise quickly 1 -> 80 in about a
+   second, then map the real downloaded fraction onto 80 -> 99.
+   100 appears only when the APK is fully downloaded + verified.
+   Size and ETA below always use the real byte counts. */
+function vaultaxUpdateDisplayPct(st){
+  if(st.phase==="downloaded"||st.phase==="permission")return 100;
+  if(st.phase!=="downloading")return Math.max(0,Math.min(99,st.displayPct||0));
+  const elapsed=st.startedAt?Math.max(0,Date.now()-st.startedAt):0;
+  const t=Math.min(1,elapsed/1000);
+  const fast=1+79*(1-Math.pow(1-t,3));
+  let mapped=fast;
+  if(elapsed>=1000){
+    mapped=80;
+    if(st.total>0&&st.downloaded>0)
+      mapped=80+19*Math.min(1,st.downloaded/st.total);
+  }
+  const pct=Math.floor(Math.max(fast,mapped,st.displayPct||0));
+  st.displayPct=Math.max(1,Math.min(99,pct));
+  return st.displayPct;
+}
+function vaultaxPaintUpdateProgress(){
+  const st=vaultaxUpdateState;
+  const pct=vaultaxUpdateDisplayPct(st);
+  const bar=document.getElementById("vaultaxUpdateBar");
+  if(bar)bar.style.width=pct+"%";
+  const pctEl=document.getElementById("vaultaxUpdatePct");
+  if(pctEl)pctEl.innerHTML=pct
+    +'<span style="color:#f5b301;font-size:26px">%</span>';
+  const sizeEl=document.getElementById("vaultaxUpdateSize");
+  if(sizeEl)sizeEl.textContent=st.total>0
+    ?vaultaxUpdateFmtMB(st.downloaded)+" / "+vaultaxUpdateFmtMB(st.total)+" MB"
+    :(st.downloaded>0?vaultaxUpdateFmtMB(st.downloaded)+" MB":"");
+  const etaEl=document.getElementById("vaultaxUpdateEta");
+  if(etaEl&&st.total>0&&st.downloaded>0&&st.startedAt){
+    const rate=st.downloaded/Math.max(1,(Date.now()-st.startedAt)/1000);
+    etaEl.textContent="متبقٍّ ~"
+      +Math.max(0,Math.round((st.total-st.downloaded)/rate))+"s";
+  }
+}
+function vaultaxStartUpdateProgressTimer(){
+  if(vaultaxUpdateProgressTimer)return;
+  vaultaxUpdateProgressTimer=setInterval(()=>{
+    if(vaultaxUpdateState.phase!=="downloading"){
+      vaultaxStopUpdateProgressTimer();return;
+    }
+    vaultaxPaintUpdateProgress();
+  },50);
+}
+function vaultaxStopUpdateProgressTimer(){
+  if(vaultaxUpdateProgressTimer)clearInterval(vaultaxUpdateProgressTimer);
+  vaultaxUpdateProgressTimer=0;
+}
 function vaultaxUpdateBridge(){
   const b=window.AndroidBridge;
   return (b&&typeof b.startUpdateDownload==="function"&&
@@ -9228,7 +9281,7 @@ function vaultaxUpdateLogoHTML(){
 function vaultaxUpdateCardHTML(){
   const dark=document.documentElement.dataset.appearance==="dark";
   const st=vaultaxUpdateState;
-  const pct=st.total>0?Math.min(100,Math.floor(st.downloaded*100/st.total)):0;
+  const pct=vaultaxUpdateDisplayPct(st);
   const cardBg=dark?"#17171a":"#ffffff";
   const cardFg=dark?"#ffffff":"#171717";
   const subFg=dark?"#a7a7b3":"#6b6b76";
@@ -9265,7 +9318,7 @@ function vaultaxUpdateCardHTML(){
     +st.latest+'.0</div>'
     +((st.phase==="downloading"||st.phase==="downloaded"||st.phase==="permission")
       ?'<div id="vaultaxUpdatePct" style="margin:20px 0 6px;font-size:44px;font-weight:900;line-height:1" dir="ltr">'
-        +(st.phase==="downloading"?(st.total>0?pct:"…"):100)
+        +(st.phase==="downloading"?pct:100)
         +'<span style="color:#f5b301;font-size:26px">%</span></div>'
         +'<div style="height:9px;border-radius:99px;background:'+trackBg+';overflow:hidden;position:relative;margin:12px 0 10px">'
         +'<div id="vaultaxUpdateBar" style="height:100%;border-radius:99px;background:linear-gradient(90deg,#f5b301,#ffd94d);width:'
@@ -9322,12 +9375,13 @@ function vaultaxStartUpdateDownload(){
   /* Already downloaded this version: go straight to the installer. */
   try{
     if(Number(b.downloadedUpdateVersion())>=st.latest&&st.latest>0){
-      st.phase="downloaded";st.downloaded=st.total=1;
+      st.phase="downloaded";st.downloaded=st.total=1;st.displayPct=100;
       vaultaxRenderUpdateCard();vaultaxInstallUpdate();return;
     }
   }catch(_){}
-  st.phase="downloading";st.downloaded=0;st.total=0;st.startedAt=Date.now();
-  vaultaxRenderUpdateCard();
+  st.phase="downloading";st.downloaded=0;st.total=0;
+  st.startedAt=Date.now();st.displayPct=1;
+  vaultaxRenderUpdateCard();vaultaxStartUpdateProgressTimer();
   const apk=vaultaxUpdateApkUrl||
     (window.PLYN_CONFIG&&window.PLYN_CONFIG.appDownloadUrl)||
     "https://github.com/Exurs7app/VaultaX/raw/refs/heads/main/VaultaX.apk";
@@ -9351,29 +9405,16 @@ window.__vaultaxUpdateProgress=function(downloaded,total){
   const st=vaultaxUpdateState;
   if(st.phase!=="downloading")return;
   st.downloaded=Number(downloaded)||0;st.total=Number(total)||0;
-  /* Update in place: re-rendering the whole card every tick would
-     restart the spinner/shine animations. */
-  const bar=document.getElementById("vaultaxUpdateBar");
-  if(!bar){if(document.getElementById("vaultaxUpdateOverlay"))vaultaxRenderUpdateCard();return;}
-  const pct=st.total>0?Math.min(100,Math.floor(st.downloaded*100/st.total)):0;
-  bar.style.width=pct+"%";
-  const pctEl=document.getElementById("vaultaxUpdatePct");
-  if(pctEl)pctEl.innerHTML=(st.total>0?pct:"…")
-    +'<span style="color:#f5b301;font-size:26px">%</span>';
-  const sizeEl=document.getElementById("vaultaxUpdateSize");
-  if(sizeEl)sizeEl.textContent=st.total>0
-    ?vaultaxUpdateFmtMB(st.downloaded)+" / "+vaultaxUpdateFmtMB(st.total)+" MB"
-    :vaultaxUpdateFmtMB(st.downloaded)+" MB";
-  const etaEl=document.getElementById("vaultaxUpdateEta");
-  if(etaEl&&st.total>0&&st.downloaded>0&&st.startedAt){
-    const rate=st.downloaded/Math.max(1,(Date.now()-st.startedAt)/1000);
-    etaEl.textContent="متبقٍّ ~"
-      +Math.max(0,Math.round((st.total-st.downloaded)/rate))+"s";
+  if(!document.getElementById("vaultaxUpdateBar")){
+    if(document.getElementById("vaultaxUpdateOverlay"))vaultaxRenderUpdateCard();
+    return;
   }
+  vaultaxPaintUpdateProgress();
 };
 window.__vaultaxUpdateDownloaded=function(version){
   const st=vaultaxUpdateState;
-  st.phase="downloaded";
+  st.phase="downloaded";st.displayPct=100;
+  vaultaxStopUpdateProgressTimer();
   if(st.total>0)st.downloaded=st.total;
   /* If the user dismissed a non-force update while it downloaded in
      the background, do not pop the installer uninvited; the card
@@ -9385,7 +9426,7 @@ window.__vaultaxUpdateDownloaded=function(version){
 window.__vaultaxUpdateError=function(){
   const st=vaultaxUpdateState;
   if(st.phase!=="downloading")return;
-  st.phase="error";
+  st.phase="error";vaultaxStopUpdateProgressTimer();
   if(document.getElementById("vaultaxUpdateOverlay")||st.force)
     vaultaxRenderUpdateCard();
 };
