@@ -6059,8 +6059,10 @@ function plynNotifRelativeTime(createdAt){
     if(hr<24)return rtf.format(-hr,"hour");
     return rtf.format(-day,"day");}catch(_){return min<60?min+"m ago":hr<24?hr+"h ago":day+"d ago";}
 }
+function plynIsDepositPendingNotif(n){const text=String((n&&n.title)||"")+" "+String((n&&n.body)||"");
+  return /تم استلام طلب الإيداع|تم استلام طلب إيداعك/.test(text)||(/deposit request/i.test(text)&&/under review/i.test(text));}
 function plynInboxItems(items){const read=plynNotifSet(PLYN_NOTIF_READ_KEY),cleared=plynNotifSet(PLYN_NOTIF_CLEARED_KEY);
-  return (items||[]).map(n=>{const id=plynNotifId(n);return{id,title:n.title||"",body:n.body||"",createdAt:n.createdAt||"",read:read.has(id),icon:"bell",type:plynNotifType(n),screen:n.screen||n.target||"",channel:n.channel||n.channel_id||""};}).filter(n=>!cleared.has(n.id));}
+  return (items||[]).filter(n=>!plynIsDepositPendingNotif(n)).map(n=>{const id=plynNotifId(n);return{id,title:n.title||"",body:n.body||"",createdAt:n.createdAt||"",read:read.has(id),icon:"bell",type:plynNotifType(n),screen:n.screen||n.target||"",channel:n.channel||n.channel_id||""};}).filter(n=>!cleared.has(n.id));}
 function plynNotifPrefs(){try{return{notif:true,priceAlerts:false,...JSON.parse(localStorage.getItem(PLYN_NOTIF_PREFS_KEY)||"{}")};}catch(_){return{notif:true,priceAlerts:false};}}
 function plynSaveNotifPrefs(prefs){try{localStorage.setItem(PLYN_NOTIF_PREFS_KEY,JSON.stringify(prefs));}catch(_){}}
 let plynSummaryBatchUnavailable=false;
@@ -9070,7 +9072,7 @@ const PLYN_SUPPORT_EMAIL="supportVaulta@proton.me";
 const PLYN_SUPPORT_WHATSAPP_DISPLAY="+27 84 752 8303";
 const PLYN_SUPPORT_WHATSAPP_NUMBER="27847528303";
 
-const VAULTAX_APP_VERSION=(()=>{try{const b=window.AndroidBridge;if(b&&b.getAppVersionCode){const v=Number(b.getAppVersionCode());if(v>0)return v;}}catch(_){}return 36;})();
+const VAULTAX_APP_VERSION=(()=>{try{const b=window.AndroidBridge;if(b&&b.getAppVersionCode){const v=Number(b.getAppVersionCode());if(v>0)return v;}}catch(_){}return 37;})();
 function vaultaxIsIOS(){return /iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);}
 function vaultaxRefCode(){try{return new URLSearchParams(location.search).get("ref")||localStorage.getItem("plynRef")||"";}catch(_){return "";}}
 function vaultaxDownloadApp(){
