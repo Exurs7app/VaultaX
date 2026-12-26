@@ -3057,6 +3057,9 @@ html[data-appearance="dark"] #plynNet.ok{background:#12291c;color:#6ee7a8;border
   .wallet-history-sheet .tx .s .st-completed{color:#0b8a4b;font-weight:750}
   .wallet-history-sheet .tx .s .st-pending{color:#e07b00;font-weight:750}
   .wallet-history-sheet .tx .s .st-rejected{color:#d92d20;font-weight:750}
+  .wd-cancel{color:#d92d20;font-weight:800;cursor:pointer;padding:2px 3px}
+  .wd-cancel.faded{color:#b9b9b9;cursor:default;pointer-events:none}
+  .fund-forgot{display:block;margin:6px 2px 0;background:none;border:0;color:#b8860b;font-size:12.5px;font-weight:700;cursor:pointer;padding:2px;text-align:start}
   html[data-appearance="dark"] .deposit-detail-amount .amt-asset,
   html[data-appearance="dark"] .deposit-detail-row>b .amt-asset,
   html[data-appearance="dark"] .wallet-history-sheet .tx .amt .amt-asset{color:#f5f5f5}
@@ -5995,7 +5998,7 @@ function plynTxRows(deposits,withdrawals,transfers,swaps,codes){
     txid:x.txid||"",reference:x.reference||"",clientReference:x.clientReference||"",transactionNumber:x.transactionNumber||""}));
   (withdrawals||[]).forEach(x=>rows.push({id:x.clientReference||x.reference||"",type:"withdrawal",description:"سحب",
     amount:-Math.abs(Number(x.amount)||0),asset:x.asset||"USDT",status:x.statusCode||x.status||"",
-    createdAt:x.timestamp||x.createdAt||x.date||"",processedAt:x.processedAt||"",
+    createdAt:x.timestamp||x.createdAt||x.date||"",createdAtMs:Number(x.sortKey)||0,processedAt:x.processedAt||"",
     network:x.network||"",networkLabel:x.networkLabel||"",
     walletAddress:x.walletAddress||x.wallet||x.address||"",
     txid:x.txid||"",reference:x.reference||"",clientReference:x.clientReference||"",transactionNumber:x.transactionNumber||""}));
@@ -6431,6 +6434,16 @@ window.PLYN_BACKEND={
     {username:id.username||"",fundPassword,currentFundPassword:currentFundPassword||""});},
   changePassword:(oldPassword,newPassword)=>{const id=plynIdentity()||{};return plynRawPost("changePassword",
     {username:id.username||"",oldPassword,newPassword});},
+  cancelWithdrawal:(clientReference,transactionNumber)=>{const id=plynIdentity()||{};return plynRawPost("cancelWithdrawal",
+    {username:id.username||"",clientReference:clientReference||"",transactionNumber:transactionNumber||""});},
+  requestFundPasswordReset:()=>{const id=plynIdentity()||{};return plynRawPost("requestFundPasswordReset",
+    {username:id.username||""});},
+  resetFundPassword:(code,newFundPassword)=>{const id=plynIdentity()||{};return plynRawPost("resetFundPassword",
+    {username:id.username||"",code,newFundPassword});},
+  requestEmailChange:(newEmail)=>{const id=plynIdentity()||{};return plynRawPost("requestEmailChange",
+    {username:id.username||"",newEmail});},
+  confirmEmailChange:(code)=>{const id=plynIdentity()||{};return plynRawPost("confirmEmailChange",
+    {username:id.username||"",code});},
   resolveReferral:(ref)=>plynRawGet("resolveRef",{ref}),
   userByUid:(uid)=>plynRawGet("getUserByUID",{uid})
 };
@@ -7479,7 +7492,7 @@ function openSend(){
     <div class="fp-label">${esc(t("chooseAsset"))}</div>${assetChips(sendAsset,"send-asset")}
     <div class="big-amount"><input id="fpAmt" type="number" inputmode="decimal" placeholder="0.00" min="0"><span class="sym" id="fpAmtSym">${esc(sendAsset)}</span></div>
     <div class="fp-error" id="fpAmtErr"></div><div class="fp-label">${esc(t("note"))}</div><input class="fp-input" id="fpNote" placeholder="${esc(t("notePh"))}">
-    <div class="fp-label">${esc(t("fundPassword"))}</div><input class="fp-input" id="fpFundPassword" type="password" autocomplete="current-password" maxlength="128" placeholder="${esc(t("fundPassword"))}">${plynFundBiometricButtonHTML("fpFundBiometric")}
+    <div class="fp-label">${esc(t("fundPassword"))}</div><input class="fp-input" id="fpFundPassword" type="password" autocomplete="current-password" maxlength="128" placeholder="${esc(t("fundPassword"))}">${plynFundBiometricButtonHTML("fpFundBiometric")}${`<button type="button" class="fund-forgot" data-fund-forgot>${esc(plynL("نسيت كلمة سر الأموال؟","Forgot funds password?","Fon şifrenizi mi unuttunuz?","Mot de passe des fonds oublié ?","¿Olvidaste la clave de fondos?","Забыли пароль средств?","Guthaben-Passwort vergessen?"))}</button>`}
     <div class="plyn-limits" id="sendLimits"></div><div style="margin-top:20px" id="fpSummary"></div><div class="fp-spacer"></div>
     <div class="slide-track" id="slideTrack"><div class="slide-fill" id="slideFill"></div><div class="slide-label" id="slideLabel">${esc(t("slideToSend"))}</div><button class="slide-thumb" id="slideThumb" aria-label="${esc(t("slideToSend"))}"><svg viewBox="0 0 24 24"><path d="M7 5l7 7-7 7M13 5l7 7-7 7"/></svg></button></div></div>`);
   const amtEl=$("fpAmt"),toEl=$("fpTo");
@@ -7562,7 +7575,7 @@ function openSwap(preset){
     field(t("from"),`<select id="fFrom">${opts(presetFrom)}</select>`)+
     field(t("toAsset"),`<select id="fToA">${opts(presetTo)}</select>`)+
     field(t("amount"),`<input id="fAmt" type="number" inputmode="decimal" placeholder="0.00">`)+
-    field(t("fundPassword"),`<input id="fSwapFundPassword" type="password" autocomplete="current-password" class="sheet-input" maxlength="128">`)+plynFundBiometricButtonHTML("swapFundBiometric")+
+    field(t("fundPassword"),`<input id="fSwapFundPassword" type="password" autocomplete="current-password" class="sheet-input" maxlength="128">`)+`<button type="button" class="fund-forgot" data-fund-forgot>${esc(plynL("نسيت كلمة سر الأموال؟","Forgot funds password?","Fon şifrenizi mi unuttunuz?","Mot de passe des fonds oublié ?","¿Olvidaste la clave de fondos?","Забыли пароль средств?","Guthaben-Passwort vergessen?"))}</button>`+plynFundBiometricButtonHTML("swapFundBiometric")+
     `<div class="plyn-limits">${plynLimitsHTML("swap")}</div><div id="swapSummary"></div>`,t("confirm"),()=>attemptSwap(false));
   const swapBioBtn=$("swapFundBiometric");if(swapBioBtn)swapBioBtn.addEventListener("click",async()=>{if(await plynFundBiometricAuthorize())attemptSwap(true);});
   async function attemptSwap(biometricVerified){
@@ -8011,7 +8024,7 @@ function openWithdraw(restore={}){
     if(!fundSet)return openFundPasswordForWithdraw(asset,network,amount,destination);
     openSheet(t("withdrawConfirm"),t("withdrawPasswordPrompt"),
       summary([[t("withdrawAmount"),fmtAsset(amount,asset)],[t("withdrawNetwork"),network.replaceAll("_"," ")],[t("withdrawDestination"),destination.length>20?destination.slice(0,9)+"…"+destination.slice(-7):destination]])+
-      field(t("fundPassword"),`<input id="withdrawFundPassword" type="password" autocomplete="current-password" class="sheet-input" maxlength="128">`)+plynFundBiometricButtonHTML("withdrawFundBiometric"),
+      field(t("fundPassword"),`<input id="withdrawFundPassword" type="password" autocomplete="current-password" class="sheet-input" maxlength="128">`)+`<button type="button" class="fund-forgot" data-fund-forgot>${esc(plynL("نسيت كلمة سر الأموال؟","Forgot funds password?","Fon şifrenizi mi unuttunuz?","Mot de passe des fonds oublié ?","¿Olvidaste la clave de fondos?","Забыли пароль средств?","Guthaben-Passwort vergessen?"))}</button>`+plynFundBiometricButtonHTML("withdrawFundBiometric"),
       t("confirm"),async()=>{
         if($("sheetConfirm").disabled)return;
         const passwordInput=$("withdrawFundPassword");let fundPassword=passwordInput.value;
@@ -8783,12 +8796,96 @@ function openProfileDetails(){
   renderProfileAvatar();
   refreshProfileExtras();
 }
+
+function openFundPasswordReset(step){
+  const L=plynL;
+  if(!hasAuthenticatedSession())return toast(t("loginRequired"));
+  if(step!==2){
+    openSheet(L("استعادة كلمة سر الأموال","Reset funds password","Fon şifresini sıfırla","Réinitialiser le mot de passe des fonds","Restablecer clave de fondos","Сброс пароля средств","Guthaben-Passwort zurücksetzen"),
+      L("سنرسل رمز تحقق إلى بريد حسابك، ثم تعيّن كلمة سر أموال جديدة.","We will send a verification code to your account email, then you set a new funds password.","Hesap e-postanıza bir doğrulama kodu göndereceğiz, sonra yeni bir fon şifresi belirlersiniz.","Nous enverrons un code à l'e-mail de votre compte, puis vous définirez un nouveau mot de passe des fonds.","Enviaremos un código al correo de tu cuenta y luego definirás una nueva clave de fondos.","Мы отправим код на почту аккаунта, затем вы зададите новый пароль средств.","Wir senden einen Code an Ihre Konto-E-Mail, dann legen Sie ein neues Guthaben-Passwort fest."),
+      "",L("إرسال الرمز","Send code","Kodu gönder","Envoyer le code","Enviar código","Отправить код","Code senden"),async()=>{
+        if($("sheetConfirm").disabled)return;setSheetConfirmBusy(true);
+        try{await window.PLYN_BACKEND.requestFundPasswordReset();openFundPasswordReset(2);}
+        catch(error){toast(error&&error.message&&/[؀-ۿ]/.test(error.message)?error.message:t("requestFailed"));}
+        finally{setSheetConfirmBusy(false);}
+      });
+    return;
+  }
+  openSheet(L("استعادة كلمة سر الأموال","Reset funds password","Fon şifresini sıfırla","Réinitialiser le mot de passe des fonds","Restablecer clave de fondos","Сброс пароля средств","Guthaben-Passwort zurücksetzen"),
+    L("أدخل الرمز المرسل إلى بريدك وكلمة سر الأموال الجديدة.","Enter the code sent to your email and your new funds password.","E-postanıza gönderilen kodu ve yeni fon şifrenizi girin.","Entrez le code envoyé à votre e-mail et votre nouveau mot de passe des fonds.","Ingresa el código enviado a tu correo y tu nueva clave de fondos.","Введите код из письма и новый пароль средств.","Geben Sie den Code aus Ihrer E-Mail und Ihr neues Guthaben-Passwort ein."),
+    field(t("enterCode"),`<input id="fundResetCode" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" class="sheet-input" dir="ltr" placeholder="------">`)+
+    field(t("newFundPassword"),`<input id="fundResetNew" type="password" autocomplete="new-password" class="sheet-input" maxlength="128">`)+
+    field(t("confirmFundPassword"),`<input id="fundResetConfirm" type="password" autocomplete="new-password" class="sheet-input" maxlength="128">`),
+    t("save"),async()=>{
+      const code=($("fundResetCode").value||"").trim();
+      let first=$("fundResetNew").value,second=$("fundResetConfirm").value;
+      if(!/^[0-9]{6}$/.test(code))return toast(t("enterCode"));
+      if(!first||!second)return toast(t("fundPasswordRequired"));
+      if(first.length<6)return toast(t("fundPasswordTooShort"));
+      if(first!==second)return toast(t("fundPasswordMismatch"));
+      if($("sheetConfirm").disabled)return;setSheetConfirmBusy(true);
+      try{
+        await window.PLYN_BACKEND.resetFundPassword(code,first);
+        if(S.profile)S.profile.fundPasswordEnabled=true;
+        if(S.settings)S.settings.fundPasswordEnabled=true;
+        closeSheet();toast(t("fundPasswordSaved"));refreshProfileExtras(true);
+      }catch(error){toast(error&&error.message&&/[؀-ۿ]/.test(error.message)?error.message:t("requestFailed"));}
+      finally{setSheetConfirmBusy(false);first="";second="";}
+    });
+  const ci=$("fundResetCode");if(ci)ci.focus();
+}
+function openEmailChange(step,newEmail){
+  const L=plynL;
+  if(!hasAuthenticatedSession())return toast(t("loginRequired"));
+  const id=plynIdentity()||{};
+  const current=(S.profile&&S.profile.email)||id.email||"";
+  if(step!==2){
+    openSheet(L("تغيير بريد الحساب","Change account email","Hesap e-postasını değiştir","Changer l'e-mail du compte","Cambiar correo de la cuenta","Смена почты аккаунта","Konto-E-Mail ändern"),"",
+      field(L("البريد الحالي","Current email","Mevcut e-posta","E-mail actuel","Correo actual","Текущая почта","Aktuelle E-Mail"),
+        `<input type="email" class="sheet-input" dir="ltr" value="${esc(current)}" disabled>`)+
+      field(L("البريد الجديد","New email","Yeni e-posta","Nouvel e-mail","Nuevo correo","Новая почта","Neue E-Mail"),
+        `<input id="emailChangeNew" type="email" autocomplete="email" class="sheet-input" dir="ltr" placeholder="name@example.com">`),
+      L("إرسال الرمز","Send code","Kodu gönder","Envoyer le code","Enviar código","Отправить код","Code senden"),async()=>{
+        const next=($("emailChangeNew").value||"").trim().toLowerCase();
+        if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(next))return toast(L("أدخل بريداً إلكترونياً صالحاً","Enter a valid email","Geçerli bir e-posta girin","Entrez un e-mail valide","Ingresa un correo válido","Введите действительную почту","Geben Sie eine gültige E-Mail ein"));
+        if($("sheetConfirm").disabled)return;setSheetConfirmBusy(true);
+        try{await window.PLYN_BACKEND.requestEmailChange(next);openEmailChange(2,next);}
+        catch(error){toast(error&&error.message&&/[؀-ۿ]/.test(error.message)?error.message:t("requestFailed"));}
+        finally{setSheetConfirmBusy(false);}
+      });
+    const ni=$("emailChangeNew");if(ni)ni.focus();
+    return;
+  }
+  openSheet(L("تغيير بريد الحساب","Change account email","Hesap e-postasını değiştir","Changer l'e-mail du compte","Cambiar correo de la cuenta","Смена почты аккаунта","Konto-E-Mail ändern"),
+    L("أدخل الرمز المرسل إلى البريد الجديد.","Enter the code sent to the new email.","Yeni e-postaya gönderilen kodu girin.","Entrez le code envoyé au nouvel e-mail.","Ingresa el código enviado al nuevo correo.","Введите код, отправленный на новую почту.","Geben Sie den Code ein, der an die neue E-Mail gesendet wurde."),
+    field(t("enterCode"),`<input id="emailChangeCode" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" class="sheet-input" dir="ltr" placeholder="------">`),
+    t("confirmCode"),async()=>{
+      const code=($("emailChangeCode").value||"").trim();
+      if(!/^[0-9]{6}$/.test(code))return toast(t("enterCode"));
+      if($("sheetConfirm").disabled)return;setSheetConfirmBusy(true);
+      try{
+        const r=await window.PLYN_BACKEND.confirmEmailChange(code);
+        const saved=(r&&r.email)||newEmail||"";
+        if(saved){plynSaveIdentity({username:id.username||"",email:saved,uid:id.uid||""});
+          if(S.profile)S.profile.email=saved;}
+        closeSheet();
+        toast(L("تم تغيير بريد حسابك","Your account email was changed","Hesap e-postanız değiştirildi","L'e-mail de votre compte a été changé","Se cambió el correo de tu cuenta","Почта аккаунта изменена","Ihre Konto-E-Mail wurde geändert"));
+        refreshAccountSnapshot({force:true}).then(()=>{renderProfileDetailsValues();}).catch(()=>{});
+      }catch(error){toast(error&&error.message&&/[؀-ۿ]/.test(error.message)?error.message:t("requestFailed"));}
+      finally{setSheetConfirmBusy(false);}
+    });
+  const ci=$("emailChangeCode");if(ci)ci.focus();
+}
+document.addEventListener("click",e=>{
+  const link=e.target.closest&&e.target.closest("[data-fund-forgot]");
+  if(link){e.preventDefault();openFundPasswordReset();}
+});
 function openFundPasswordSetup(){
   const alreadySet=!!((S.profile&&S.profile.fundPasswordEnabled)||
     (profileSecurityData&&profileSecurityData.fundPasswordEnabled)||
     (S.settings&&S.settings.fundPasswordEnabled));
   openSheet(t("fundPasswordSetup"),t("fundPasswordSub"),
-    (alreadySet?field(t("fundPassword"),`<input id="currentFundsPassword" type="password" autocomplete="current-password" class="sheet-input" maxlength="128">`):"")+
+    (alreadySet?field(t("fundPassword"),`<input id="currentFundsPassword" type="password" autocomplete="current-password" class="sheet-input" maxlength="128">`)+`<button type="button" class="fund-forgot" data-fund-forgot>${esc(plynL("نسيت كلمة سر الأموال؟","Forgot funds password?","Fon şifrenizi mi unuttunuz?","Mot de passe des fonds oublié ?","¿Olvidaste la clave de fondos?","Забыли пароль средств?","Guthaben-Passwort vergessen?"))}</button>`:"")+
     field(t("newFundPassword"),`<input id="newFundsPassword" type="password" autocomplete="new-password" class="sheet-input" maxlength="128">`)+
     field(t("confirmFundPassword"),`<input id="confirmFundsPassword" type="password" autocomplete="new-password" class="sheet-input" maxlength="128">`),
     t("save"),async()=>{
@@ -9073,6 +9170,7 @@ async function openSecurity(){
     `<div class="row"><span class="ic">${uiIcon("lock")}</span><span>${esc(t("biometric"))}<div class="sub" style="color:#888;font-size:12px">${esc(t("appLockSub"))}</div></span><button class="switch${lock.biometric?" on":""}" id="secBiometric" aria-label="${esc(t("biometric"))}"></button></div>`+
     `<button class="row" id="secFundPassword"><span class="ic">${uiIcon("lock")}</span>${esc(t("fundPasswordRow"))}<span style="margin-inline-start:auto;color:#888;font-size:12px">${esc(fundSet?t("enabled"):t("notSet"))}</span><span class="chev">›</span></button>`+
     `<button class="row" id="secChangePassword"><span class="ic">${uiIcon("shield")}</span>${esc(t("changePassword"))}<span class="chev">›</span></button>`+
+    `<button class="row" id="secChangeEmail"><span class="ic">${uiIcon("shield")}</span>${esc(plynL("تغيير بريد الحساب","Change account email","Hesap e-postasını değiştir","Changer l'e-mail du compte","Cambiar correo de la cuenta","Смена почты аккаунта","Konto-E-Mail ändern"))}<span style="margin-inline-start:auto;color:#888;font-size:12px" dir="ltr">${esc((S.profile&&S.profile.email)||(plynIdentity()||{}).email||"")}</span><span class="chev">›</span></button>`+
     `<button class="row" id="secSessions"><span class="ic">${uiIcon("phone")}</span>${esc(t("sessions"))}<span class="chev">›</span></button>`+
     (lock.biometric?`<button class="row" id="secLockNow"><span class="ic">${uiIcon("lock")}</span>${esc(t("lockNow"))}<span class="chev">›</span></button>`:"")+
     `<button class="row delete-row" id="secDeleteAccount"><span class="ic">${uiIcon("shield")}</span>${esc(plynL("حذف الحساب","Delete account","Hesabı sil","Supprimer le compte","Eliminar cuenta","Удалить аккаунт","Konto löschen"))}<span class="chev">›</span></button>`,
@@ -9100,6 +9198,7 @@ async function openSecurity(){
   });
   $("secFundPassword").addEventListener("click",openFundPasswordSetup);
   $("secChangePassword").addEventListener("click",openChangePassword);
+  $("secChangeEmail").addEventListener("click",()=>openEmailChange());
   $("secSessions").addEventListener("click",openSecuritySessions);
   $("secDeleteAccount").addEventListener("click",openDeleteAccount);
   const lockNow=$("secLockNow");
@@ -9166,7 +9265,7 @@ async function openStatements(){
   const visible=()=>rows.filter(x=>(filter==="all"||kindOf(x)===filter)&&
     (!query||plynNormText([x.description||x.title||x.type||"",x.asset||"",x.status||"",x.amount??""].join(" ")).includes(plynNormText(query))));
   const listHTML=()=>{const v=visible();
-    return v.length?v.map(x=>`<div class="tx"><span class="ic">${storedIcon(x.type||x.icon||"receipt")}</span><span><span class="t">${esc(x.description||x.title||x.type||"—")}</span><div class="s">${x.createdAt?new Date(x.createdAt).toLocaleString():""}${x.status?" · "+esc(walletTransactionStatusLabel(x)||x.status):""}</div></span><span class="amt ${Number(x.amount)>0?"pos":""} num-ltr">${x.amount==null?"—":(Number(x.amount)>0?"+":"")+fmt(Number(x.amount))+" "+esc(x.asset||"")}</span></div>`).join("")
+    return v.length?v.map(x=>`<div class="tx"><span class="ic">${storedIcon(x.type||x.icon||"receipt")}</span><span><span class="t">${esc(x.description||x.title||x.type||"—")}</span><div class="s">${x.createdAt?new Date(x.createdAt).toLocaleString():""}${x.status?" · "+esc(walletTransactionStatusLabel(x)||x.status):""}${kindOf(x)==="withdrawal"?wdCancelHTML(x):""}</div></span><span class="amt ${Number(x.amount)>0?"pos":""} num-ltr">${x.amount==null?"—":(Number(x.amount)>0?"+":"")+fmt(Number(x.amount))+" "+esc(x.asset||"")}</span></div>`).join("")
       :`<div class="empty-note">${esc(d?plynL("لا توجد عمليات مطابقة","No matching transactions","Eşleşen işlem yok","Aucune transaction","Sin operaciones","Нет операций","Keine Treffer"):t("serviceUnavailable"))}</div>`;};
   openSheet(t("statements"),t("statementsSub"),
     `<div class="hist-tools"><input class="hist-search" id="histSearch" type="search" placeholder="${esc(plynL("ابحث في السجل…","Search history…","Geçmişte ara…","Rechercher…","Buscar…","Поиск…","Suchen…"))}"><div class="hist-chips" id="histChips">${chips.map(c=>`<button type="button" class="hist-chip${c[0]==="all"?" on":""}" data-hist-filter="${c[0]}">${esc(c[1])}</button>`).join("")}</div></div><div id="histList">${listHTML()}</div>`,
@@ -11328,13 +11427,14 @@ function walletTransactionStatusLabel(item){
   const normalized=raw.toLowerCase().replace(/[ -]/g,"_");
   if(["pending","processing","requested","submitted","held","confirming"].includes(normalized))return t("walletTxPending");
   if(["completed","complete","confirmed","settled","success","succeeded","approved"].includes(normalized))return t("walletTxCompleted");
-  if(["failed","rejected","cancelled","canceled","reversed"].includes(normalized))return t("walletTxFailed");
+  if(["cancelled","canceled"].includes(normalized)||raw==="ملغي"||raw==="ملغى")return plynL("ملغي","Cancelled","İptal edildi","Annulé","Cancelado","Отменено","Storniert");
+  if(["failed","rejected","reversed"].includes(normalized))return t("walletTxFailed");
   return raw;
 }
 let walletDepositHistoryRows=[],walletWithdrawHistoryRows=[];
 function walletTxStatusKind(item){
   const raw=String(item&&(item.status||item.state)||"").trim().toLowerCase().replace(/[ -]/g,"_");
-  if(["rejected","failed","cancelled","canceled","reversed","مرفوض","مرفوضة"].includes(raw))return "rejected";
+  if(["rejected","failed","cancelled","canceled","reversed","مرفوض","مرفوضة","ملغي","ملغى"].includes(raw))return "rejected";
   if(["pending","processing","requested","submitted","held","confirming","قيد_المعالجة","قيد_المراجعة"].includes(raw))return "pending";
   return "completed";
 }
@@ -11343,6 +11443,51 @@ function walletAmountHTML(sign,amount,asset,cls){
   const num=sign+Math.abs(amount).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:8});
   return `<span class="amt-num ${cls}">${esc(num)}</span>${asset?` <span class="amt-asset">${esc(asset)}</span>`:""}`;
 }
+
+function wdCancelHTML(item){
+  if(!item)return "";
+  const raw=String(item.status||"").trim().toLowerCase();
+  if(!["pending","processing","قيد المعالجة","قيد المراجعة"].includes(raw))return "";
+  let createdMs=Number(item.createdAtMs)||0;
+  if(!createdMs){const v=item.createdAt||item.timestamp||item.date;const parsed=v?new Date(String(v).replace(" ","T")).getTime():0;createdMs=Number.isFinite(parsed)?parsed:0;}
+  const until=createdMs?createdMs+60000:0;
+  const faded=!until||Date.now()>until;
+  const ref=String(item.clientReference||item.reference||item.id||"");
+  const tx=String(item.transactionNumber||"");
+  return ` · <span class="wd-cancel${faded?" faded":""}" data-wd-cancel="${esc(ref)}" data-wd-tx="${esc(tx)}" data-wd-until="${until}" role="button" aria-disabled="${faded}">${esc(plynL("إلغاء","Cancel","İptal","Annuler","Cancelar","Отмена","Stornieren"))}</span>`;
+}
+setInterval(()=>{document.querySelectorAll(".wd-cancel:not(.faded)").forEach(el=>{
+  if(Date.now()>Number(el.dataset.wdUntil||0)){el.classList.add("faded");el.setAttribute("aria-disabled","true");}
+});},1000);
+document.addEventListener("click",e=>{
+  const el=e.target.closest&&e.target.closest("[data-wd-cancel]");
+  if(!el||el.classList.contains("faded"))return;
+  e.preventDefault();e.stopImmediatePropagation();
+  const ref=el.dataset.wdCancel||"",tx=el.dataset.wdTx||"";
+  const fromStatements=!!el.closest("#histList");
+  const item=(S.transactions||[]).find(x=>String(x.clientReference||x.reference||x.id||"")===ref)||
+    walletWithdrawHistoryRows.find(x=>String(x.clientReference||x.reference||x.id||"")===ref)||{};
+  const L=plynL;
+  openSheet(L("إلغاء طلب السحب","Cancel withdrawal request","Para çekme talebini iptal et","Annuler la demande de retrait","Cancelar solicitud de retiro","Отмена заявки на вывод","Auszahlungsanfrage stornieren"),
+    L("سيُلغى الطلب ويعود المبلغ المحجوز إلى رصيدك فوراً.","The request will be cancelled and the held amount returned to your balance immediately.","Talep iptal edilecek ve tutulan tutar hemen bakiyenize iade edilecektir.","La demande sera annulée et le montant retenu retournera immédiatement sur votre solde.","La solicitud se cancelará y el monto retenido volverá a tu saldo de inmediato.","Заявка будет отменена, а удержанная сумма сразу вернётся на баланс.","Die Anfrage wird storniert und der einbehaltene Betrag sofort auf Ihr Guthaben zurückgebucht."),
+    summary([[t("withdrawAmount"),fmtAsset(Math.abs(Number(item.amount)||0),item.asset||"USDT")]]),
+    L("إلغاء الطلب","Cancel request","Talebi iptal et","Annuler la demande","Cancelar solicitud","Отменить заявку","Anfrage stornieren"),async()=>{
+      if($("sheetConfirm").disabled)return;setSheetConfirmBusy(true);
+      try{
+        await window.PLYN_BACKEND.cancelWithdrawal(ref,tx);
+        (S.transactions||[]).forEach(x=>{if(String(x.clientReference||x.reference||x.id||"")===ref)x.status="cancelled";});
+        closeSheet();
+        toast(L("تم إلغاء طلب السحب وعاد المبلغ إلى رصيدك","Withdrawal cancelled and the amount is back in your balance","Para çekme iptal edildi ve tutar bakiyenize iade edildi","Retrait annulé et montant retourné sur votre solde","Retiro cancelado y monto devuelto a tu saldo","Вывод отменён, сумма возвращена на баланс","Auszahlung storniert, Betrag ist zurück auf Ihrem Guthaben"));
+        await refreshAccountSnapshot({force:true}).catch(()=>{});
+        const body=$("walletHistoryBody");
+        if(body&&currentPage==="wallet-history")body.innerHTML=walletHistoryRowsHTML(S.transactions,"withdraw")||body.innerHTML;
+        else if(fromStatements)openStatements();
+      }catch(error){
+        toast(error&&error.message&&/[؀-ۿ]/.test(error.message)?error.message:t("requestFailed"));
+        refreshAccountSnapshot({force:true}).catch(()=>{});
+      }finally{setSheetConfirmBusy(false);}
+    });
+});
 function walletHistoryRowsHTML(rows,kind){
   const relevant=(Array.isArray(rows)?rows:[]).map(item=>({item,kind:walletTransactionKind(item)})).filter(entry=>entry.kind===kind).sort((a,b)=>{
     const dateOf=x=>{const v=x.item&&(x.item.createdAt||x.item.created_at||x.item.timestamp||x.item.date);if(v==null)return 0;const n=typeof v==="number"?v:Number(v);return Number.isFinite(n)&&n>0?(n<100000000000?n*1000:n):new Date(v).getTime()||0;};
@@ -11355,7 +11500,7 @@ function walletHistoryRowsHTML(rows,kind){
     const amount=Number(item.amount),asset=String(item.asset||item.currency||"").trim(),sign=kind==="deposit"?"+":"−";
     const amountHTML=walletAmountHTML(sign,amount,asset,kind==="deposit"?"pos":"neg");
     const status=walletTransactionStatusLabel(item),statusKind=walletTxStatusKind(item),icon=kind==="deposit"?"↑":"↓";
-    const inner=`<span class="ic" aria-hidden="true">${icon}</span><span class="tx-main"><span class="t">${esc(kind==="deposit"?t("walletTxDeposit"):t("walletTxWithdraw"))}</span><div class="s">${esc(walletTransactionDate(item))}${status?` · <span class="st-${statusKind}">${esc(status)}</span>`:""}</div></span><span class="amt num-ltr">${amountHTML}</span>`;
+    const inner=`<span class="ic" aria-hidden="true">${icon}</span><span class="tx-main"><span class="t">${esc(kind==="deposit"?t("walletTxDeposit"):t("walletTxWithdraw"))}</span><div class="s">${esc(walletTransactionDate(item))}${status?` · <span class="st-${statusKind}">${esc(status)}</span>`:""}${kind==="withdraw"?wdCancelHTML(item):""}</div></span><span class="amt num-ltr">${amountHTML}</span>`;
     if(kind==="deposit")return `<button type="button" class="tx wallet-history-row" data-deposit-history="${index}" aria-label="${esc(plynL("تفاصيل الإيداع","Deposit details","Para yatırma ayrıntıları","Détails du dépôt","Detalles del depósito","Детали депозита","Einzahlungsdetails"))}">${inner}</button>`;
     return `<button type="button" class="tx wallet-history-row" data-withdraw-history="${index}" aria-label="${esc(plynL("تفاصيل السحب","Withdrawal details","Para çekme ayrıntıları","Détails du retrait","Detalles del retiro","Детали вывода","Auszahlungsdetails"))}">${inner}</button>`;
   }).join("")}</div>`;
@@ -11378,7 +11523,7 @@ function openWalletHistoryDetail(item,kind){
   const markIcon=coinIconHTML(asset,asset);
   const L=plynL;
   const copyRow=(label,value,display,copyLabel,extraClass)=>value?`<div class="deposit-detail-copy-row"><div class="deposit-detail-copy-top"><span>${esc(label)}</span><button type="button" class="deposit-detail-copy" data-deposit-detail-copy="${esc(copyLabel)}" aria-label="${esc(copyLabel)}">${DEPOSIT_COPY_ICON}<span>${esc(t("copy"))}</span></button></div><div class="deposit-detail-value ${extraClass||""}" dir="ltr">${esc(display||value)}</div></div>`:"";
-  const body=`<div class="deposit-detail"><div class="deposit-detail-hero"><div class="deposit-detail-mark asset">${markIcon}</div><div class="deposit-detail-amount">${amountHTML}</div>${status?`<div class="deposit-detail-status"><span class="st-${statusKind}">${esc(status)}</span>${network?` · <span dir="ltr">${esc(network)}</span>`:""}</div>`:""}</div><div class="deposit-detail-list">`
+  const body=`<div class="deposit-detail"><div class="deposit-detail-hero"><div class="deposit-detail-mark asset">${markIcon}</div><div class="deposit-detail-amount">${amountHTML}</div>${status?`<div class="deposit-detail-status"><span class="st-${statusKind}">${esc(status)}</span>${isDeposit?"":wdCancelHTML(item)}${network?` · <span dir="ltr">${esc(network)}</span>`:""}</div>`:""}</div><div class="deposit-detail-list">`
     +(network?`<div class="deposit-detail-row"><span>${esc(L("الشبكة","Network","Ağ","Réseau","Red","Сеть","Netzwerk"))}</span><b dir="ltr">${esc(network)}</b></div>`:"")
     +`<div class="deposit-detail-row"><span>${esc(L("المبلغ","Amount","Tutar","Montant","Importe","Сумма","Betrag"))}</span><b dir="ltr">${amountHTML}</b></div>`
     +`<div class="deposit-detail-row"><span>${esc(L("الوقت","Time","Zaman","Heure","Hora","Время","Zeit"))}</span><b>${esc(walletTransactionDate(item))}</b></div>`
