@@ -8106,7 +8106,7 @@ if($("newCardBtn"))$("newCardBtn").addEventListener("click",async()=>{const resu
 const AI2_COINS=["XAUUSD","BTC","ETH","SOL","BNB","XRP","ADA","DOGE","TRX","LINK","LTC","TON","AVAX","DOT","NEAR","SUI","APT"];
 const AI2_COIN_NAMES={XAUUSD:"Gold XAUUSD",BTC:"Bitcoin",ETH:"Ethereum",SOL:"Solana",BNB:"BNB",XRP:"XRP",ADA:"Cardano",DOGE:"Dogecoin",TRX:"TRON",LINK:"Chainlink",LTC:"Litecoin",TON:"Toncoin",AVAX:"Avalanche",DOT:"Polkadot",NEAR:"NEAR",SUI:"Sui",APT:"Aptos"};
 const AI2_PLANS={d15:{code:"d15",days:15,min:65,rate:0.15},d30:{code:"d30",days:30,min:100,rate:0.15},m3:{code:"m3",days:90,min:200,rate:0.15}};
-const ai2State={mode:"manual",coin:"XAUUSD",pct:100,plan:"d15",amount:"",slider:0,earn:true,name:"",serverPlans:null,serverPayouts:[],plansLoading:false,creating:false,tradeCode:"",tradeSubmitting:false,tradeError:"",planError:""};
+const ai2State={mode:"manual",coin:"XAUUSD",pct:100,plan:"d15",amount:"",slider:0,earn:true,name:"",serverPlans:null,serverPayouts:[],plansLoading:false,creating:false,tradeCode:"",tradeSubmitting:false,tradeError:"",planError:"",lockNoteUntil:0};
 function ai2Plan(){return AI2_PLANS[ai2State.plan]||AI2_PLANS.d15;}
 function ai2Balance(){
   const a=(S.accounts||[]).find(x=>x.asset==="USDT");
@@ -8450,9 +8450,8 @@ function renderAI(){
   </div>
   <button type="button" class="ai2-create" id="ai2Create" ${locked?"disabled":""}>${esc(locked?L("🔒 الخطة مفعّلة","🔒 Plan active","🔒 Plan aktif","🔒 Plan actif","🔒 Plan activo","🔒 План активен","🔒 Plan aktiv"):L("تفعيل الخطة","Activate plan","Otomatik yatırım planı oluştur","Créer un plan d'investissement auto","Crear plan de inversión automática","Создать план автоинвестиций","Auto-Invest-Plan erstellen"))}</button>
   </div>
-  ${locked?`<div class="ai2-lock-note">✓ ${esc(L("خطتك مفعّلة — لا يمكن تفعيل خطة أخرى حتى تنتهي خطتك الحالية","Your plan is active — you cannot activate another plan until your current plan ends","Planınız aktif — mevcut planınız bitene kadar başka plan aktifleştiremezsiniz","Votre plan est actif — impossible d'en activer un autre avant la fin du plan actuel","Tu plan está activo — no puedes activar otro hasta que termine el actual","Ваш план активен — нельзя активировать другой, пока текущий не завершится","Ihr Plan ist aktiv — ein weiterer Plan ist erst nach Ende des aktuellen möglich"))}</div>`:""}
+  ${locked&&Date.now()<(ai2State.lockNoteUntil||0)?`<div class="ai2-lock-note">✓ ${esc(L("خطتك مفعّلة — لا يمكن تفعيل خطة أخرى حتى تنتهي خطتك الحالية","Your plan is active — you cannot activate another plan until your current plan ends","Planınız aktif — mevcut planınız bitene kadar başka plan aktifleştiremezsiniz","Votre plan est actif — impossible d'en activer un autre avant la fin du plan actuel","Tu plan está activo — no puedes activar otro hasta que termine el actual","Ваш план активен — нельзя активировать другой, пока текущий не завершится","Ihr Plan ist aktiv — ein weiterer Plan ist erst nach Ende des aktuellen möglich"))}</div>`:""}
   `}
-  ${ai2State.mode!=="recommended"?`<button type="button" class="ai2-create" id="ai2PlanHistory" style="margin-top:14px;background:#fff;color:#8a6d1f;border:1.5px solid #e3c878;box-shadow:none">🕘 ${esc(L("سجل أرباح الخطة","Plan profit history","Plan kâr geçmişi","Historique des profits du plan","Historial de beneficios del plan","История прибыли плана","Plan-Gewinnverlauf"))}</button>`:""}
   ${ai2State.mode!=="recommended"&&plans.length?`<div class="ai2-plans" id="ai2Plans">${plans.map(pl=>{
       const st=String(pl.statusCode||"").toLowerCase();
       const live=ai2PlanIsLive(pl);
@@ -8474,8 +8473,8 @@ function renderAI(){
     renderAI();
   }));
   $("ai2Back").addEventListener("click",()=>switchScreen("home"));
-  $("ai2CodeHistory").addEventListener("click",()=>ai2OpenCodeHistory());
-  const planHistBtn=$("ai2PlanHistory");if(planHistBtn)planHistBtn.addEventListener("click",()=>ai2OpenPlanHistory());
+  (()=>{const hb=$("ai2CodeHistory");const hl=ai2State.mode==="manual"?L("سجل أرباح الخطة","Plan profit history","Plan kâr geçmişi","Historique des profits du plan","Historial de beneficios del plan","История прибыли плана","Plan-Gewinnverlauf"):L("سجل أكواد الصفقات","Trade code history","İşlem kodu geçmişi","Historique des codes de trade","Historial de códigos de operación","История торговых кодов","Trade-Code-Verlauf");hb.setAttribute("aria-label",hl);hb.title=hl;})();
+  $("ai2CodeHistory").addEventListener("click",()=>{if(ai2State.mode==="manual")ai2OpenPlanHistory();else ai2OpenCodeHistory();});
   const pickCoin=()=>{if(ai2Locked())return;
     openSheet(L("اختر العملة","Choose coin","Coin seç","Choisir un coin","Elige moneda","Выберите монету","Coin wählen"),"",
       AI2_COINS.map(c=>`<button type="button" class="row" data-ai2-coin="${c}"><span class="ic">${coinIconHTML(c,c)}</span><span dir="ltr"><b>${esc(AI2_COIN_NAMES[c]||c)}</b></span>${c===ai2State.coin?'<span class="chev">✓</span>':""}</button>`).join(""),
@@ -8577,6 +8576,8 @@ function renderAI(){
       const d=apiData(r)||{};
       toast(L("تم تفعيل الخطة وخصم المبلغ ✓ الربح 15% كل 24 ساعة","Plan activated and amount deducted ✓ 15% profit every 24 hours","Plan aktifleşti ve tutar düşüldü ✓ Her 24 saatte %15 kâr","Plan activé et montant déduit ✓ 15 % de profit toutes les 24 heures","Plan activado e importe descontado ✓ 15 % de beneficio cada 24 horas","План активирован, сумма списана ✓ Прибыль 15% каждые 24 часа","Plan aktiviert und Betrag abgezogen ✓ 15 % Gewinn alle 24 Stunden"));
       ai2State.amount="";ai2State.slider=0;
+      ai2State.lockNoteUntil=Date.now()+28000;
+      setTimeout(()=>{if(Date.now()>=(ai2State.lockNoteUntil||0))renderAI();},28500);
       await ai2LoadPlans(true);
       if(typeof refreshAccountSnapshot==="function")await refreshAccountSnapshot();
       renderAI();
