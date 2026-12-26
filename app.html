@@ -1238,7 +1238,7 @@
   .app > header.header-home::before{
     content:"";
     position:absolute;
-    top:0;
+    top:calc(-1 * (var(--inset-top) + 10px));
     bottom:0;
     left:50%;
     width:100vw;
@@ -2769,6 +2769,12 @@ body{position:fixed;inset:0;width:100%}
 .app{position:fixed;top:0;bottom:0;left:0;right:0;height:100dvh;
   overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;
   overscroll-behavior:contain;touch-action:auto;scrollbar-width:none}
+html::before{content:"";position:fixed;top:0;left:0;right:0;
+  height:var(--inset-top);background:#fff;z-index:60;pointer-events:none}
+html[data-appearance="dark"]::before{background:#0e0e10}
+@media (prefers-color-scheme:dark){
+  html:not([data-appearance])::before{background:#0e0e10}
+}
 .app::-webkit-scrollbar{display:none}
 /* Hidden layers must never intercept touches meant for scrolling. */
 .overlay:not(.open),.fullpage:not(.open),.toast{pointer-events:none!important}
@@ -2864,6 +2870,17 @@ html[data-appearance="dark"] #plynNet.ok{background:#12291c;color:#6ee7a8;border
   .ai2-plan b{font-size:14px;color:#222}
   .ai2-plan small{display:block;color:#8a8a8a;font-size:12.5px;margin-top:2px}
   .ai2-plan-del{margin-inline-start:auto;border:0;background:#fdecec;color:#d93a3e;font:inherit;font-size:12.5px;font-weight:750;border-radius:999px;padding:7px 12px;cursor:pointer}
+  .ai2-locked{opacity:.55;pointer-events:none;filter:saturate(.6)}
+  .ai2-lock-note{margin-top:10px;background:#e9f8f0;border:1px solid #bfe8d2;color:#0b6b43;border-radius:12px;padding:10px 12px;font-size:13px;font-weight:750;line-height:1.6;text-align:center}
+  .ai2-plan-main{flex:1;min-width:0}
+  .ai2-plan-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .ai2-plan-badge{font-size:11px;font-weight:850;border-radius:999px;padding:2px 9px;background:#e3f6ec;color:#0b8a52;white-space:nowrap}
+  .ai2-plan-badge.paused{background:#fff3cf;color:#8a6d00}
+  .ai2-plan-badge.completed,.ai2-plan-badge.cancelled{background:#efefef;color:#777}
+  .ai2-plan-progress{height:6px;border-radius:99px;background:#ececec;margin-top:7px;overflow:hidden}
+  .ai2-plan-progress i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#e3bc00,#ffdc00)}
+  html[data-appearance="dark"] .ai2-lock-note{background:#12291c;border-color:#1f4d33;color:#6ee7a8}
+  html[data-appearance="dark"] .ai2-plan-progress{background:#33333a}
   .ai2-freq-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
   .ai2-freq-opt{position:relative;border:1px solid #e7e7e7;background:#fff;border-radius:12px;padding:8px 4px 7px;font:inherit;cursor:pointer;color:#555;text-align:center;box-shadow:0 4px 12px rgba(0,0,0,.03)}
   .ai2-freq-opt b{display:block;font-size:12.5px;font-weight:800;color:#333;line-height:1.25}
@@ -2879,13 +2896,9 @@ html[data-appearance="dark"] #plynNet.ok{background:#12291c;color:#6ee7a8;border
   .ai2-trade-row span{color:#8a8a8a;font-weight:650}
   .ai2-trade-row b{color:#262626;font-weight:800;text-align:end}
   .ai2-trade-code input{letter-spacing:.04em}
-  .ai2-trade-result{margin-top:10px;background:#e9f8f0;border:1px solid #bfe8d2;color:#0b6b43;border-radius:12px;padding:10px 12px;font-size:12.5px;font-weight:700;line-height:1.6}
-  .ai2-trade-result small{display:block;color:#3d7a5c;font-weight:650}
   html[data-appearance="dark"] .ai2-trade-card{background:#1c1c1e;border-color:#2e2e33;box-shadow:none}
   html[data-appearance="dark"] .ai2-trade-row{border-color:#2a2a2e}
   html[data-appearance="dark"] .ai2-trade-row b{color:#f2f2f2}
-  html[data-appearance="dark"] .ai2-trade-result{background:#12291c;border-color:#1f4d33;color:#6ee7a8}
-  html[data-appearance="dark"] .ai2-trade-result small{color:#8fd3ae}
   html[data-appearance="dark"] .ai2-freq-opt{background:#1c1c1e;border-color:#2e2e33;color:#aaa;box-shadow:none}
   html[data-appearance="dark"] .ai2-freq-opt b{color:#e8e8e8}
   html[data-appearance="dark"] .ai2-freq-opt.on{background:#2e2b18;border-color:#e3bc00}
@@ -2916,7 +2929,14 @@ html[data-appearance="dark"] #plynNet.ok{background:#12291c;color:#6ee7a8;border
   .ai2-code-top b{font-size:13.5px;color:#222;letter-spacing:.03em;word-break:break-all}
   .ai2-code-amt{margin-inline-start:auto;font-size:13.5px;font-weight:850;color:#0b8a4b;white-space:nowrap}
   .ai2-code-amt.rejected{color:#c0392b}
+  .ai2-code-amt.pending{color:#8a8a8a}
   .ai2-code-meta{margin-top:5px;font-size:11.5px;line-height:1.65;color:#8a8a8a;font-weight:650}
+  button.ai2-code-row{display:block;width:100%;text-align:start;font:inherit;cursor:pointer}
+  .ai2-code-detail{display:grid;gap:8px}
+  .ai2-code-detail .ai2-trade-card{padding:6px 14px}
+  .ai2-dir-buy{color:#0b8a4b!important}
+  .ai2-dir-sell{color:#c0392b!important}
+  .ai2-code-back{justify-self:start;background:none;border:0;color:#8a6d00;font:inherit;font-size:13px;font-weight:800;cursor:pointer;padding:4px 0}
   .ai2-code-badge{display:inline-block;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:800;white-space:nowrap}
   .ai2-code-badge.pending{background:#fff4cc;color:#8a6d00}
   .ai2-code-badge.approved{background:#e9f8f0;color:#0b6b43}
@@ -3394,7 +3414,7 @@ html[data-appearance="dark"] #plynNet.ok{background:#12291c;color:#6ee7a8;border
     <div class="market-picker-wrap">
       <button class="market-picker" id="marketPicker" type="button" aria-expanded="false" aria-controls="marketAssetMenu">
         <span class="market-asset-icon" id="marketAssetIcon">Au</span>
-        <span class="market-picker-copy"><b id="marketAssetName">Gold XAUUSD</b><small id="marketAssetPair">XAU/USD</small></span>
+        <span class="market-picker-copy"><b id="marketAssetName">XAUUSD</b><small id="marketAssetPair">XAU/USD</small></span>
         <span class="market-picker-price"><b id="marketPickerPrice">—</b><small id="marketPickerChange"></small></span>
         <span class="market-picker-chevron" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></svg></span>
       </button>
@@ -5993,7 +6013,7 @@ function plynTxRows(deposits,withdrawals,transfers,swaps,codes){
       +(rate>0?" · "+Math.round(rate*100)+"%":"")+(x.code?" · "+x.code:""),
     amount:Math.abs(Number(x.rewardAmount)||0),asset:"USDT",
     status:x.statusCode||x.status||"pending",createdAt:x.timestamp||x.createdAt||"",
-    pair:x.pair||"",tier:x.tier||"",code:x.code||"",profitRuleRate:rate,
+    pair:x.pair||"",tier:x.tier||"",code:x.code||"",profitRuleRate:rate,coin:x.coin||"",coinName:x.coinName||"",direction:x.direction||"",entryPrice:Number(x.entryPrice)||0,closePrice:Number(x.closePrice)||0,appliedAt:x.appliedAt||"",
     balanceSnapshot:Number(x.balanceSnapshot)||0});});
   return rows.sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
 }
@@ -6613,7 +6633,7 @@ async function publicMarketJSON(url){
     return await response.json();
   }finally{if(timer)clearTimeout(timer);}
 }
-let marketRefreshInFlight=false,marketFetchedAt=0;
+let marketRefreshInFlight=false,marketFetchedAt=0,marketLoadAttempted=false;
 async function refreshMarketQuotes(){
   if(marketRefreshInFlight)return null;
   if(marketFetchedAt&&Date.now()-marketFetchedAt<25000&&markets.some(m=>m.price!=null))return null;
@@ -6622,14 +6642,17 @@ async function refreshMarketQuotes(){
   tracked.forEach(m=>{if(m.price!=null)m.stale=true;});
   try{
     const results=await Promise.allSettled([
-      publicMarketJSON("https://data-api.binance.vision/api/v3/ticker/24hr?symbols="+encodeURIComponent(JSON.stringify(["BTCUSDT","ETHUSDT","SOLUSDT","BNBUSDT","XRPUSDT"]))),
+      publicMarketJSON("https://data-api.binance.vision/api/v3/ticker/24hr?symbols="+encodeURIComponent(JSON.stringify(["BTCUSDT","ETHUSDT","SOLUSDT","BNBUSDT","XRPUSDT","USDCUSDT"]))),
       fetchGoldLive(),
       publicMarketJSON("https://xaus.com/api/v1/history"),
       publicMarketJSON("https://api.exchange.coinbase.com/products/USDT-USD/ticker"),
       publicMarketJSON("https://api.exchange.coinbase.com/products/USDT-USD/stats")
     ]);
+    let usdtBinanceFallback=null;
     if(results[0].status==="fulfilled"&&Array.isArray(results[0].value)){
-      results[0].value.forEach(q=>{const m=markets.find(x=>x.sym===q.symbol.replace(/USDT$/,""));if(!m)return;
+      results[0].value.forEach(q=>{
+        if(q.symbol==="USDCUSDT"){const lp=Number(q.lastPrice);if(Number.isFinite(lp)&&lp>0){const hp=Number(q.highPrice),lop=Number(q.lowPrice),pc=Number(q.priceChangePercent);usdtBinanceFallback={price:1/lp,pct:Number.isFinite(pc)?-pc:null,high:Number.isFinite(lop)&&lop>0?1/lop:null,low:Number.isFinite(hp)&&hp>0?1/hp:null};}return;}
+        const m=markets.find(x=>x.sym===q.symbol.replace(/USDT$/,""));if(!m)return;
         const price=Number(q.lastPrice);if(!Number.isFinite(price)||price<=0)return;
         m.price=price;m.stale=false;m.pct=Number.isFinite(Number(q.priceChangePercent))?Number(q.priceChangePercent):null;
         m.high=Number.isFinite(Number(q.highPrice))?Number(q.highPrice):null;
@@ -6649,16 +6672,21 @@ async function refreshMarketQuotes(){
         }}
     }
     const usdt=markets.find(x=>x.sym==="USDT");
+    let usdtCoinbaseOk=false;
     if(usdt&&results[3].status==="fulfilled"){
-      const price=Number(results[3].value.price);if(Number.isFinite(price)&&price>0){usdt.price=price;usdt.stale=false;}
+      const price=Number(results[3].value.price);if(Number.isFinite(price)&&price>0){usdt.price=price;usdt.stale=false;usdtCoinbaseOk=true;}
     }
-    if(usdt&&results[4].status==="fulfilled"){
+    if(usdt&&!usdtCoinbaseOk&&usdtBinanceFallback){
+      usdt.price=usdtBinanceFallback.price;usdt.pct=usdtBinanceFallback.pct;
+      usdt.high=usdtBinanceFallback.high;usdt.low=usdtBinanceFallback.low;usdt.stale=false;
+    }
+    if(usdt&&usdtCoinbaseOk&&results[4].status==="fulfilled"){
       const stats=results[4].value,open=Number(stats.open);
       usdt.high=Number.isFinite(Number(stats.high))?Number(stats.high):null;
       usdt.low=Number.isFinite(Number(stats.low))?Number(stats.low):null;
       if(usdt.price!=null&&Number.isFinite(open)&&open>0)usdt.pct=((usdt.price-open)/open)*100;
     }
-    marketFetchedAt=Date.now();try{localStorage.setItem('plyn_market_cache_v1',JSON.stringify({at:marketFetchedAt,rows:markets.map(m=>({sym:m.sym,price:m.price,pct:m.pct,high:m.high,low:m.low}))}));}catch(_){}renderMarkets();renderWallet();if(currentMkt)fillMarketSheet(currentMkt);return results;
+    marketLoadAttempted=true;marketFetchedAt=Date.now();try{localStorage.setItem('plyn_market_cache_v1',JSON.stringify({at:marketFetchedAt,rows:markets.map(m=>({sym:m.sym,price:m.price,pct:m.pct,high:m.high,low:m.low}))}));}catch(_){}renderMarkets();renderWallet();if(currentMkt)fillMarketSheet(currentMkt);return results;
   }finally{marketRefreshInFlight=false;}
 }
 async function refreshServerData(){if(!apiReady()){
@@ -7219,7 +7247,7 @@ function t(key,vars){let s=(I18N[S.lang]&&I18N[S.lang][key])||I18N.en[key]||key;
 const CUR={USD:{sym:"$"},EUR:{sym:"€"},GBP:{sym:"£"},USDT:{sym:"₮"}};
 function money(value){const c=CUR[S.currency]||CUR.USD;return value==null?"—":c.sym+fmt(value);}
 const markets=[
- {sym:"XAUUSD",name:"Gold XAUUSD",pair:"XAU/USD",icon:"xau",dec:2},
+ {sym:"XAUUSD",name:"XAUUSD",pair:"XAU/USD",icon:"xau",dec:2},
  {sym:"BTC",name:"Bitcoin",pair:"BTC/USDT",icon:"btc",dec:0},
  {sym:"ETH",name:"Ethereum",pair:"ETH/USDT",icon:"eth",dec:2},
  {sym:"USDT",name:"Tether",pair:"USDT/USD",icon:"usdt",dec:4},
@@ -7261,7 +7289,7 @@ function renderMarkets(flashSym,dir){
     <span class="ic">${ICONS[m.icon]}</span>
     <span><span class="t">${esc(mktName(m))}</span><div class="s num-ltr">${m.pair}${m.stale?" · "+esc(t("lastAvailablePrice")):""}</div></span>
     <span class="spark">${sparkSVG(m,54,24)}</span>
-    <span class="pr"><span class="price${m.sym===flashSym?(dir>0?" up":" down"):""}">${m.price==null?loadSpin(true):mktPrice(m)}</span>
+    <span class="pr"><span class="price${m.sym===flashSym?(dir>0?" up":" down"):""}">${m.price==null?(marketLoadAttempted?"—":loadSpin(true)):mktPrice(m)}</span>
     <div class="pct ${m.sym==="XAUUSD"&&!isGoldMarketOpen()?"":m.pct==null?"":(pos?"pos":"neg")} num-ltr">${m.sym==="XAUUSD"&&!isGoldMarketOpen()?'<span class="mkt-closed">Closed</span>':m.pct==null?"—":(pos?"▲ +":"▼ ")+Number(m.pct).toFixed(2)+"%"}</div></span>
    </button>`;}).join("");
   $("detailsBtn").innerHTML=esc(marketsExpanded?t("showLess"):t("seeAll"))+' <span class="chev">›</span>';
@@ -7438,6 +7466,7 @@ function shareText(txt){
 }
 /* ---------- Send / Swap / Get / Currency ---------- */
 function openSend(){
+  if(window.__vaultaxFlagOn&&!window.__vaultaxFlagOn("transfer")){window.__vaultaxFlagToast("transfer");return;}
   if(sendQuoteCleanup){sendQuoteCleanup();sendQuoteCleanup=null;}
   sendingNow=false;let quote=null,quoteTimer=null,quoteGeneration=0;
   sendQuoteCleanup=()=>{quoteGeneration++;quote=null;clearTimeout(quoteTimer);quoteTimer=null;};
@@ -7513,6 +7542,7 @@ function openSendSuccess(){
   $("successDone").addEventListener("click",()=>{closeFullPage();screenHistory.length=0;switchScreen("home",false);});$("successAgain").addEventListener("click",openSend);
 }
 function openSwap(preset){
+  if(window.__vaultaxFlagOn&&!window.__vaultaxFlagOn("swap")){window.__vaultaxFlagToast("swap");return;}
   const assets=["USDT","BTC","ETH","SOL","BNB","XRP"];
   const balanceOf=a=>{const acct=(S.accounts||[]).find(x=>x.asset===a);
     if(acct&&acct.available!=null)return Number(acct.available);
@@ -7689,6 +7719,7 @@ function walletAssetPickerMarkup(assets,selected,attribute){
 const DEPOSIT_COPY_ICON='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
 const DEPOSIT_CHECK_ICON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
 async function openGet(restore={}){
+  if(window.__vaultaxFlagOn&&!window.__vaultaxFlagOn("deposit")){window.__vaultaxFlagToast("deposit");return;}
   const assets=walletActionAssets();let selected=assets.includes(restore.asset)?restore.asset:(assets.includes(recvAsset)?recvAsset:assets[0]);recvAsset=selected;
   let instructions=null,isLiveAddress=false,loadGeneration=0;
   const networks=()=>walletNetworksFor(selected);let selectedNetwork=networks().includes(restore.network)?restore.network:networks()[0];
@@ -7773,6 +7804,7 @@ function savedWithdrawalAddresses(){
   return {...(fromSettings||{}),...(fromProfile||{})};
 }
 function openWithdraw(restore={}){
+  if(window.__vaultaxFlagOn&&!window.__vaultaxFlagOn("withdraw")){window.__vaultaxFlagToast("withdraw");return;}
   const assets=walletActionAssets();let selected=assets.includes(restore.asset)?restore.asset:assets[0];
   let selectedNetwork=walletNetworksFor(selected).includes(restore.network)?restore.network:walletNetworksFor(selected)[0];
   const options=values=>values.map(value=>`<option value="${esc(value)}">${esc(value.replaceAll("_"," "))}</option>`).join("");
@@ -8070,7 +8102,7 @@ if($("newCardBtn"))$("newCardBtn").addEventListener("click",async()=>{const resu
 const AI2_COINS=["XAUUSD","BTC","ETH","SOL","BNB","XRP","ADA","DOGE","TRX","LINK","LTC","TON","AVAX","DOT","NEAR","SUI","APT"];
 const AI2_COIN_NAMES={XAUUSD:"Gold XAUUSD",BTC:"Bitcoin",ETH:"Ethereum",SOL:"Solana",BNB:"BNB",XRP:"XRP",ADA:"Cardano",DOGE:"Dogecoin",TRX:"TRON",LINK:"Chainlink",LTC:"Litecoin",TON:"Toncoin",AVAX:"Avalanche",DOT:"Polkadot",NEAR:"NEAR",SUI:"Sui",APT:"Aptos"};
 const AI2_PLANS={d15:{code:"d15",days:15,min:65,rate:0.15},d30:{code:"d30",days:30,min:100,rate:0.15},m3:{code:"m3",days:90,min:200,rate:0.15}};
-const ai2State={mode:"manual",coin:"XAUUSD",pct:100,plan:"d15",amount:"",slider:100,earn:true,name:"",serverPlans:null,serverPayouts:[],plansLoading:false,creating:false,tradeCode:"",tradeSubmitting:false,tradeError:"",tradeResult:null};
+const ai2State={mode:"manual",coin:"XAUUSD",pct:100,plan:"d15",amount:"",slider:0,earn:true,name:"",serverPlans:null,serverPayouts:[],plansLoading:false,creating:false,tradeCode:"",tradeSubmitting:false,tradeError:"",planError:""};
 function ai2Plan(){return AI2_PLANS[ai2State.plan]||AI2_PLANS.d15;}
 function ai2Balance(){
   const a=(S.accounts||[]).find(x=>x.asset==="USDT");
@@ -8079,6 +8111,18 @@ function ai2Balance(){
   return h!=null?Number(h)||0:0;
 }
 function ai2Plans(){return Array.isArray(ai2State.serverPlans)?ai2State.serverPlans:[];}
+function ai2PlanIsLive(pl){
+  if(!pl)return false;
+  const st=String(pl.statusCode||"").toLowerCase();
+  if(st!=="active"&&st!=="paused")return false;
+  const dur=Number(pl.durationDays)||0,paid=Number(pl.paidDays)||0;
+  if(dur>0&&paid>=dur)return false;
+  const end=pl.endAt?new Date(pl.endAt).getTime():NaN;
+  if(isFinite(end)&&Date.now()>=end)return false;
+  return true;
+}
+function ai2ActivePlan(){return ai2Plans().find(ai2PlanIsLive)||null;}
+function ai2Locked(){return !!ai2ActivePlan();}
 async function ai2LoadPlans(force){
   if(ai2State.plansLoading||(ai2State.serverPlans&&!force))return;
   if(!(typeof plynIdentity==="function"&&plynIdentity()&&plynIdentity().username))return;
@@ -8116,7 +8160,7 @@ function ai2TradeValid(){
 }
 function ai2Valid(){
   const amt=Number(ai2State.amount),bal=ai2Balance(),c=ai2Plan();
-  return amt>=c.min&&amt<=bal&&ai2State.pct>=1&&ai2State.pct<=100&&!ai2State.creating;
+  return !ai2Locked()&&amt>=c.min&&amt<=bal&&ai2State.pct>=1&&ai2State.pct<=100&&!ai2State.creating;
 }
 function ai2Paint(){
   const bal=ai2Balance(),amt=Number(ai2State.amount);
@@ -8133,13 +8177,16 @@ function ai2Paint(){
   }
   const err=$("ai2Err"),box=$("ai2AmountBox"),btn=$("ai2Create"),avail=$("ai2AvailVal"),slider=$("ai2Slider");
   if(avail)avail.textContent=fmt(bal)+" USDT";
-  let msg="";
-  if(amt>bal&&amt>0)msg=plynL("رصيد غير كافٍ","Insufficient balance","Yetersiz bakiye","Solde insuffisant","Saldo insuficiente","Недостаточно средств","Unzureichendes Guthaben");
+  let msg=ai2State.planError||"";
+  if(msg){}
+  else if(amt>bal&&amt>0)msg=plynL("رصيد غير كافٍ","Insufficient balance","Yetersiz bakiye","Solde insuffisant","Saldo insuficiente","Недостаточно средств","Unzureichendes Guthaben");
   else if(amt>0&&amt<ai2Plan().min)msg=plynL("الحد الأدنى لهذه الخطة "+ai2Plan().min+" USDT — بأقل منه لا تُفعَّل الأرباح","Minimum for this plan is "+ai2Plan().min+" USDT — below it profits are not activated","Bu plan için minimum "+ai2Plan().min+" USDT — altında kâr aktifleşmez","Minimum pour ce plan : "+ai2Plan().min+" USDT — en dessous, les profits ne sont pas activés","Mínimo para este plan: "+ai2Plan().min+" USDT — por debajo no se activan los beneficios","Минимум для этого плана — "+ai2Plan().min+" USDT, ниже прибыль не активируется","Minimum für diesen Plan: "+ai2Plan().min+" USDT — darunter werden keine Gewinne aktiviert");
   else if(!ai2State.amount&&bal<ai2Plan().min)msg=plynL("رصيد غير كافٍ — هذه الخطة تحتاج "+ai2Plan().min+" USDT على الأقل","Insufficient balance — this plan needs at least "+ai2Plan().min+" USDT","Yetersiz bakiye — bu plan en az "+ai2Plan().min+" USDT gerektirir","Solde insuffisant — ce plan exige au moins "+ai2Plan().min+" USDT","Saldo insuficiente — este plan necesita al menos "+ai2Plan().min+" USDT","Недостаточно средств — для этого плана нужно минимум "+ai2Plan().min+" USDT","Unzureichendes Guthaben — dieser Plan braucht mindestens "+ai2Plan().min+" USDT");
   if(err){err.textContent=msg;err.classList.toggle("show",!!msg);}
   if(box)box.classList.toggle("err",!!msg);
   if(btn){btn.disabled=!ai2Valid();btn.classList.toggle("ready",ai2Valid());}
+  if(!ai2State.amount||!(amt>0))ai2State.slider=0;
+  else if(bal>0)ai2State.slider=Math.max(0,Math.min(100,Math.round(amt/bal*100)));
   if(slider&&document.activeElement!==slider)slider.value=ai2State.slider;
   const dailyEl=$("ai2DailyVal");
   if(dailyEl){const base=amt>0?amt:ai2Plan().min;dailyEl.textContent="+"+fmt(Math.round(base*ai2Plan().rate*100)/100)+" USDT / 24h";}
@@ -8159,20 +8206,66 @@ async function ai2OpenCodeHistory(){
   const chips=[["all",L("الكل","All","Tümü","Tout","Todo","Все","Alle")],
     ["pending",statusLabel("pending")],["approved",statusLabel("approved")],["rejected",statusLabel("rejected")]];
   let filter="all",rows=null;
+  const ai2DateTime=v=>{const d=new Date(v);if(isNaN(d))return null;const p=n=>String(n).padStart(2,"0");
+    return {date:d.getFullYear()+"/"+p(d.getMonth()+1)+"/"+p(d.getDate()),
+      time:p(d.getHours())+":"+p(d.getMinutes())+":"+p(d.getSeconds())};};
   const listHTML=()=>{
     if(rows===null)return `<div class="empty-note">${esc(L("جارٍ تحميل السجل…","Loading history…","Geçmiş yükleniyor…","Chargement de l'historique…","Cargando historial…","Загрузка истории…","Verlauf wird geladen…"))}</div>`;
     const v=rows.filter(x=>filter==="all"||statusOf(x)===filter);
     if(!v.length)return `<div class="empty-note">${esc(L("لا توجد أكواد صفقات مسجلة بعد","No trade codes recorded yet","Henüz kayıtlı işlem kodu yok","Aucun code de trade enregistré","Aún no hay códigos de operación","Торговых кодов пока нет","Noch keine Trade-Codes"))}<br><small>${esc(L("عند إرسال كود صفقة سيظهر هنا مع حالته.","When you send a trade code it will appear here with its status.","Bir işlem kodu gönderdiğinizde durumu burada görünür.","Quand vous envoyez un code, il apparaîtra ici avec son statut.","Cuando envíes un código, aparecerá aquí con su estado.","Когда вы отправите код, он появится здесь со статусом.","Wenn Sie einen Code senden, erscheint er hier mit seinem Status."))}</small></div>`;
     return `<div class="ai2-code-hist">${v.map(x=>{
-      const st=statusOf(x),rate=Number(x.profitRuleRate)||0;
+      const st=statusOf(x);
       const coin=x.pair||x.description||"";
-      const meta=[x.createdAt?new Date(x.createdAt).toLocaleString():"",
-        String(x.tier||"").toLowerCase()==="vip"?"VIP":L("عادي","Regular","Normal","Normal","Normal","Обычный","Normal"),
-        rate>0?Math.round(rate*100)+"%":"",
-        Number(x.balanceSnapshot)>0?L("الرصيد وقت الإرسال ","Balance when sent ","Gönderimdeki bakiye ","Solde à l'envoi ","Saldo al enviar ","Баланс при отправке ","Guthaben beim Senden ")+fmt(Number(x.balanceSnapshot))+" USDT":""]
+      const pair=String(coin||"").replace(/\s*\/\s*/g,"/");
+      const metaParts=[`<bdi>${esc(L("تفعيل صفقة ","Trade activation ","İşlem aktivasyonu ","Activation de trade ","Activación de operación ","Активация сделки ","Trade-Aktivierung "))}<span dir="ltr">${esc(pair||"—")}</span></bdi>`,
+        String(x.tier||"").toLowerCase()==="vip"?`<bdi>${esc(L("صفقة VIP","VIP trade","VIP işlem","Trade VIP","Operación VIP","VIP-сделка","VIP-Trade"))}</bdi>`:"",
+        ...(()=>{const dt=x.createdAt?ai2DateTime(x.createdAt):null;
+          return dt?[`<bdi dir="ltr">${dt.date}</bdi>`,`<bdi dir="ltr">${dt.time}</bdi>`]:[];})()]
         .filter(Boolean).join(" · ");
-      return `<div class="ai2-code-row"><div class="ai2-code-top"><b dir="ltr">${esc(x.code||"—")}</b><span class="ai2-code-badge ${st}">${esc(statusLabel(st))}</span><span class="ai2-code-amt ${st==="rejected"?"rejected":""} num-ltr">${st==="rejected"?"":"+"}${fmt(Math.abs(Number(x.amount)||0))} USDT</span></div><div class="ai2-code-meta">${coin?`<span dir="ltr">${esc(coin)}</span> · `:""}${esc(meta)}</div></div>`;
+      return `<button type="button" class="ai2-code-row" data-ai2-code-detail="${rows.indexOf(x)}" aria-label="${esc(L("تفاصيل الصفقة","Trade details","İşlem ayrıntıları","Détails du trade","Detalles de la operación","Детали сделки","Trade-Details"))}"><div class="ai2-code-top"><b dir="ltr">${esc(x.code||"—")}</b><span class="ai2-code-badge ${st}">${esc(statusLabel(st))}</span><span class="ai2-code-amt ${st} num-ltr">${st==="approved"?"+"+fmt(Math.abs(Number(x.amount)||0))+" USDT":"---"}</span></div><div class="ai2-code-meta">${metaParts}</div></button>`;
     }).join("")}</div>`;
+  };
+
+  const priceText=n=>{const v=Number(n)||0;return v>0?v.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:v>=100?2:(v>=1?4:6)}):"---";};
+  const detailHTML=x=>{
+    const st=statusOf(x);
+    const pair=String(x.pair||x.description||"").replace(/\s*\/\s*/g,"/")||"—";
+    const coin=x.coinName||x.coin||pair.split("/")[0]||"—";
+    const dir=String(x.direction||"").toLowerCase();
+    const dirLabel=dir==="buy"?L("شراء","Buy","Alış","Achat","Compra","Покупка","Kauf")
+      :dir==="sell"?L("بيع","Sell","Satış","Vente","Venta","Продажа","Verkauf"):"---";
+    const statusText=st==="rejected"
+      ?L("مرفوضة / مغلقة","Rejected / closed","Reddedildi / kapalı","Rejetée / fermée","Rechazada / cerrada","Отклонена / закрыта","Abgelehnt / geschlossen")
+      :statusLabel(st);
+    const row=(label,value,cls)=>`<div class="ai2-trade-row"><span>${esc(label)}</span><b class="${cls||""}">${esc(value)}</b></div>`;
+    return `<div class="ai2-code-detail">
+      <button type="button" class="ai2-code-back" id="ai2CodeBack">‹ ${esc(L("رجوع إلى السجل","Back to history","Geçmişe dön","Retour à l'historique","Volver al historial","Назад к истории","Zurück zum Verlauf"))}</button>
+      <div class="ai2-code-row"><div class="ai2-code-top"><b dir="ltr">${esc(x.code||"—")}</b><span class="ai2-code-badge ${st}">${esc(statusText)}</span><span class="ai2-code-amt ${st} num-ltr">${st==="approved"?"+"+fmt(Math.abs(Number(x.amount)||0))+" USDT":"---"}</span></div></div>
+      <div class="ai2-trade-card">
+        ${row(L("الزوج","Pair","Parite","Paire","Par","Пара","Paar"),pair)}
+        ${row(L("العملة","Asset","Varlık","Actif","Activo","Актив","Asset"),coin)}
+        ${row(L("الاتجاه","Direction","Yön","Direction","Dirección","Направление","Richtung"),dirLabel,dir==="buy"?"ai2-dir-buy":(dir==="sell"?"ai2-dir-sell":""))}
+        ${row(L("وقت التفعيل","Activation time","Aktivasyon zamanı","Heure d'activation","Hora de activación","Время активации","Aktivierungszeit"),(()=>{const dt=x.createdAt?ai2DateTime(x.createdAt):null;return dt?dt.date+" · "+dt.time:"—";})(),"num-ltr")}
+        ${row(L("سعر الدخول","Entry price","Giriş fiyatı","Prix d'entrée","Precio de entrada","Цена входа","Einstiegspreis"),priceText(x.entryPrice))}
+        ${row(L("سعر الإغلاق","Close price","Kapanış fiyatı","Prix de clôture","Precio de cierre","Цена закрытия","Schlusskurs"),st==="approved"?priceText(x.closePrice):"---")}
+        ${row(L("الحالة","Status","Durum","Statut","Estado","Статус","Status"),statusText)}
+        ${row(L("الربح","Profit","Kâr","Profit","Beneficio","Прибыль","Gewinn"),st==="approved"?"+"+fmt(Math.abs(Number(x.amount)||0))+" USDT":"---")}
+      </div>
+    </div>`;
+  };
+  const bindList=()=>{
+    document.querySelectorAll("[data-ai2-code-detail]").forEach(b=>b.addEventListener("click",()=>{
+      const x=rows&&rows[Number(b.dataset.ai2CodeDetail)];if(!x)return;
+      const el=$("ai2CodeHistList");if(!el)return;
+      el.innerHTML=detailHTML(x);
+      window.__ai2CodeDetailBack=()=>{
+        const el2=$("ai2CodeHistList");
+        if(!el2||!el2.querySelector(".ai2-code-detail"))return false;
+        el2.innerHTML=listHTML();bindList();return true;
+      };
+      const back=$("ai2CodeBack");
+      if(back)back.addEventListener("click",()=>{window.__ai2CodeDetailBack();});
+    }));
   };
   openSheet(title,sub,
     `<div class="hist-tools"><div class="hist-chips" id="ai2CodeHistChips">${chips.map(c=>`<button type="button" class="hist-chip${c[0]==="all"?" on":""}" data-ai2-code-filter="${c[0]}">${esc(c[1])}</button>`).join("")}</div></div><div id="ai2CodeHistList">${listHTML()}</div>`,
@@ -8181,7 +8274,7 @@ async function ai2OpenCodeHistory(){
   document.querySelectorAll("[data-ai2-code-filter]").forEach(b=>b.addEventListener("click",()=>{
     filter=b.dataset.ai2CodeFilter;
     document.querySelectorAll("[data-ai2-code-filter]").forEach(x=>x.classList.toggle("on",x===b));
-    const el=$("ai2CodeHistList");if(el)el.innerHTML=listHTML();
+    const el=$("ai2CodeHistList");if(el){el.innerHTML=listHTML();bindList();}
   }));
   const cached=(Array.isArray(S.transactions)?S.transactions:[]).filter(x=>x.type==="trade_code");
   const result=await apiRead("/v1/transactions?limit=100");
@@ -8191,13 +8284,16 @@ async function ai2OpenCodeHistory(){
     rows=d.transactions.filter(x=>x.type==="trade_code");
   }else rows=cached;
   rows=[...rows].sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
-  const el=$("ai2CodeHistList");if(el)el.innerHTML=listHTML();
+  const el=$("ai2CodeHistList");if(el){el.innerHTML=listHTML();bindList();}
 }
 function renderAI(){
   const root=$("autoInvestRoot");if(!root)return;
+  if(window.__vaultaxFlagOn){if(ai2State.mode==="recommended"&&!window.__vaultaxFlagOn("tradeCodes")&&window.__vaultaxFlagOn("plans"))ai2State.mode="manual";else if(ai2State.mode!=="recommended"&&!window.__vaultaxFlagOn("plans")&&window.__vaultaxFlagOn("tradeCodes"))ai2State.mode="recommended";}
   if(!ai2State.serverPlans&&!ai2State.plansLoading)ai2LoadPlans(false);
   const L=plynL;
   const plans=ai2Plans();
+  const activePlan=ai2ActivePlan();
+  const locked=!!activePlan;
   root.innerHTML=`
   <div class="ai2-head">
     <button type="button" class="ai2-iconbtn" id="ai2Back" aria-label="${esc(L("رجوع","Back","Geri","Retour","Atrás","Назад","Zurück"))}"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
@@ -8207,18 +8303,18 @@ function renderAI(){
     </div>
   </div>
   <div class="ai2-tabs" role="tablist">
-    <button type="button" data-ai2-mode="recommended" class="${ai2State.mode==="recommended"?"on":""}">${esc(L("موصى به","Recommended","Önerilen","Recommandé","Recomendado","Рекомендуется","Empfohlen"))}</button>
-    <button type="button" data-ai2-mode="manual" class="${ai2State.mode==="manual"?"on":""}">${esc(L("يدوي","Manual","Manuel","Manuel","Manual","Вручную","Manuell"))}</button>
+    <button type="button" data-ai2-mode="recommended" class="${ai2State.mode==="recommended"?"on":""}" ${window.__vaultaxFlagOn&&!window.__vaultaxFlagOn("tradeCodes")?'style="opacity:.45"':""}>${esc(L("موصى به","Recommended","Önerilen","Recommandé","Recomendado","Рекомендуется","Empfohlen"))}</button>
+    <button type="button" data-ai2-mode="manual" class="${ai2State.mode==="manual"?"on":""}" ${window.__vaultaxFlagOn&&!window.__vaultaxFlagOn("plans")?'style="opacity:.45"':""}>${esc(L("يدوي","Manual","Manuel","Manuel","Manual","Вручную","Manuell"))}</button>
   </div>
   <div class="ai2-label-row">
     <span class="ai2-label">${esc(L("إعدادات العملات","Coin settings","Coin ayarları","Paramètres des coins","Ajustes de monedas","Настройки монет","Coin-Einstellungen"))}</span>
-    <button type="button" class="ai2-add" id="ai2AddCoin"><svg viewBox="0 0 24 24"><path d="M14 5l5 5L8 21H3v-5z"/><path d="m12 7 5 5"/></svg>${esc(L("إضافة عملة","Add coin","Coin ekle","Ajouter un coin","Añadir moneda","Добавить монету","Coin hinzufügen"))}</button>
+    <button type="button" class="ai2-add" id="ai2AddCoin" ${locked?'disabled style="opacity:.5;pointer-events:none"':""}><svg viewBox="0 0 24 24"><path d="M14 5l5 5L8 21H3v-5z"/><path d="m12 7 5 5"/></svg>${esc(L("إضافة عملة","Add coin","Coin ekle","Ajouter un coin","Añadir moneda","Добавить монету","Coin hinzufügen"))}</button>
   </div>
-  <div class="ai2-field">
+  <div class="ai2-field${locked?" ai2-locked":""}">
     <span class="ai2-coin-ic">${coinIconHTML(ai2State.coin,ai2State.coin)}</span>
     <span class="ai2-coin-sym" dir="ltr">${esc(AI2_COIN_NAMES[ai2State.coin]||ai2State.coin)}</span>
     <span class="ai2-pct-sign">%</span>
-    <input class="ai2-pct" id="ai2Pct" type="number" inputmode="numeric" min="1" max="100" dir="ltr" value="${esc(String(ai2State.pct))}" aria-label="%">
+    <input class="ai2-pct" id="ai2Pct" type="number" inputmode="numeric" min="1" max="100" dir="ltr" value="${esc(String(ai2State.pct))}" aria-label="%" ${locked?"disabled":""}>
     <span class="ai2-chev">▾</span>
   </div>
   ${ai2State.mode==="recommended"?`
@@ -8234,21 +8330,21 @@ function renderAI(){
     <input id="ai2TradeCode" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="200" dir="ltr" placeholder="${esc(L("أدخل كود الصفقة","Enter trade code","İşlem kodunu girin","Saisir le code de trade","Introduce el código de operación","Введите торговый код","Trade-Code eingeben"))}" value="${esc(ai2State.tradeCode)}">
   </div>
   <div class="ai2-err" id="ai2TradeErr"></div>
-  ${ai2State.tradeResult?`<div class="ai2-trade-result">${esc(ai2State.tradeResult.message||L("تم استلام الكود، بانتظار المراجعة","Code received, pending review","Kod alındı, incelemede","Code reçu, en révision","Código recibido, en revisión","Код получен, на проверке","Code erhalten, in Prüfung"))}<small dir="ltr">${esc(ai2State.tradeResult.pair||ai2TradePair()||"")}${ai2State.tradeResult.rewardAmount!=null?" · +"+esc(fmt(Number(ai2State.tradeResult.rewardAmount)||0))+" USDT":""}</small></div>`:""}
   <button type="button" class="ai2-create" id="ai2TradeConfirm" ${ai2TradeValid()?"":"disabled"}>${esc(ai2State.tradeSubmitting?L("جارٍ التأكيد…","Confirming…","Onaylanıyor…","Confirmation…","Confirmando…","Подтверждение…","Bestätigen…"):L("تأكيد","Confirm","Onayla","Confirmer","Confirmar","Подтвердить","Bestätigen"))}</button>
   `:`
+  <div class="${locked?"ai2-locked":""}" ${locked?'aria-disabled="true"':""}>
   <div class="ai2-label-row"><span class="ai2-label">${esc(L("خطط الاستثمار التلقائي","Auto-invest plans","Otomatik yatırım sıklığı","Fréquence d'investissement auto","Frecuencia de inversión automática","Частота автоинвестиций","Auto-Invest-Häufigkeit"))}</span></div>
   <div class="ai2-freq-grid" role="radiogroup" aria-label="${esc(L("خطط الاستثمار التلقائي","Auto-invest plans","Otomatik yatırım sıklığı","Fréquence d'investissement auto","Frecuencia de inversión automática","Частота автоинвестиций","Auto-Invest-Häufigkeit"))}">
-    ${["d15","d30","m3"].map(f=>{const pl=ai2FreqPlan(f);return `<button type="button" role="radio" aria-checked="${f===ai2State.plan}" class="ai2-freq-opt${f===ai2State.plan?" on":""}" data-ai2-freq-opt="${f}">${f==="d30"?`<span class="ai2-rec">${esc(L("موصى به","Recommended","Önerilen","Recommandé","Recomendado","Рекомендуется","Empfohlen"))}</span>`:""}<b>${esc(pl[0])}</b><small dir="ltr">${esc(pl[1])}</small><small>15% / 24h</small></button>`;}).join("")}
+    ${["d15","d30","m3"].map(f=>{const pl=ai2FreqPlan(f);return `<button type="button" role="radio" aria-checked="${f===ai2State.plan}" class="ai2-freq-opt${f===ai2State.plan?" on":""}" data-ai2-freq-opt="${f}" ${locked?"disabled":""}>${f==="d30"?`<span class="ai2-rec">${esc(L("موصى به","Recommended","Önerilen","Recommandé","Recomendado","Рекомендуется","Empfohlen"))}</span>`:""}<b>${esc(pl[0])}</b><small dir="ltr">${esc(pl[1])}</small><small>15% / 24h</small></button>`;}).join("")}
   </div>
   <div class="ai2-label-row"><span class="ai2-label">${esc(L("مبلغ الخطة","Plan amount","Sipariş başına yatırım tutarı","Montant par ordre","Importe por orden","Сумма на ордер","Betrag pro Auftrag"))}</span></div>
   <div class="ai2-field ai2-amount" id="ai2AmountBox">
-    <input id="ai2Amount" type="number" inputmode="decimal" min="0" step="any" dir="ltr" placeholder="≥ ${ai2Plan().min} USDT" value="${esc(ai2State.amount)}">
+    <input id="ai2Amount" type="number" inputmode="decimal" min="0" step="any" dir="ltr" placeholder="≥ ${ai2Plan().min} USDT" value="${esc(ai2State.amount)}" ${locked?"disabled":""}>
   </div>
   <div class="ai2-err" id="ai2Err"></div>
   <div class="ai2-slider-wrap" dir="ltr">
     <div class="ai2-marks"><i style="left:0%"></i><i style="left:25%"></i><i style="left:50%"></i><i style="left:75%"></i><i style="left:100%"></i></div>
-    <input class="ai2-slider" id="ai2Slider" type="range" min="0" max="100" step="1" value="${esc(String(ai2State.slider))}" aria-label="%">
+    <input class="ai2-slider" id="ai2Slider" type="range" min="0" max="100" step="1" value="${esc(String(ai2State.slider))}" aria-label="%" ${locked?"disabled":""}>
   </div>
   <div class="ai2-avail-row">
     <span class="ai2-avail-label">${esc(L("متاح","Available","Kullanılabilir","Disponible","Disponible","Доступно","Verfügbar"))}</span>
@@ -8262,25 +8358,37 @@ function renderAI(){
   <div class="ai2-name-row">
     <span class="ai2-name-label">${esc(L("اسم خطة الاستثمار التلقائي","Auto-invest plan name","Otomatik yatırım planı adı","Nom du plan","Nombre del plan","Название плана","Planname"))}</span>
     <span class="ai2-name-edit">
-      <input id="ai2Name" type="text" value="${esc(ai2State.name||ai2DefaultName())}">
+      <input id="ai2Name" type="text" value="${esc(ai2State.name||ai2DefaultName())}" ${locked?"disabled":""}>
       <svg viewBox="0 0 24 24"><path d="M14 5l5 5L8 21H3v-5z"/><path d="m12 7 5 5"/></svg>
     </span>
   </div>
-  <button type="button" class="ai2-create" id="ai2Create">${esc(L("تفعيل الخطة","Activate plan","Otomatik yatırım planı oluştur","Créer un plan d'investissement auto","Crear plan de inversión automática","Создать план автоинвестиций","Auto-Invest-Plan erstellen"))}</button>
+  <button type="button" class="ai2-create" id="ai2Create" ${locked?"disabled":""}>${esc(locked?L("🔒 الخطة مفعّلة","🔒 Plan active","🔒 Plan aktif","🔒 Plan actif","🔒 Plan activo","🔒 План активен","🔒 Plan aktiv"):L("تفعيل الخطة","Activate plan","Otomatik yatırım planı oluştur","Créer un plan d'investissement auto","Crear plan de inversión automática","Создать план автоинвестиций","Auto-Invest-Plan erstellen"))}</button>
+  </div>
+  ${locked?`<div class="ai2-lock-note">✓ ${esc(L("خطتك مفعّلة — لا يمكن تفعيل خطة أخرى حتى تنتهي خطتك الحالية","Your plan is active — you cannot activate another plan until your current plan ends","Planınız aktif — mevcut planınız bitene kadar başka plan aktifleştiremezsiniz","Votre plan est actif — impossible d'en activer un autre avant la fin du plan actuel","Tu plan está activo — no puedes activar otro hasta que termine el actual","Ваш план активен — нельзя активировать другой, пока текущий не завершится","Ihr Plan ist aktiv — ein weiterer Plan ist erst nach Ende des aktuellen möglich"))}</div>`:""}
   `}
-  ${ai2State.mode!=="recommended"&&plans.length?`<div class="ai2-plans" id="ai2Plans">${plans.map(pl=>`
+  ${ai2State.mode!=="recommended"&&plans.length?`<div class="ai2-plans" id="ai2Plans">${plans.map(pl=>{
+      const st=String(pl.statusCode||"").toLowerCase();
+      const live=ai2PlanIsLive(pl);
+      const dur=Number(pl.durationDays)||0,paid=Math.min(dur||0,Number(pl.paidDays)||0);
+      const pctDone=dur>0?Math.max(0,Math.min(100,Math.round(paid/dur*100))):0;
+      const badge=live?(st==="paused"?`<span class="ai2-plan-badge paused">⏸ ${esc(L("موقوفة مؤقتاً","Paused","Duraklatıldı","En pause","Pausado","На паузе","Pausiert"))}</span>`:`<span class="ai2-plan-badge">✓ ${esc(L("مفعّلة","Active","Aktif","Actif","Activo","Активен","Aktiv"))}</span>`)
+        :st==="completed"?`<span class="ai2-plan-badge completed">${esc(L("مكتملة","Completed","Tamamlandı","Terminé","Completado","Завершён","Abgeschlossen"))}</span>`
+        :st==="cancelled"?`<span class="ai2-plan-badge cancelled">${esc(L("ملغاة","Cancelled","İptal edildi","Annulé","Cancelado","Отменён","Abgebrochen"))}</span>`
+        :`<span class="ai2-plan-badge completed">${esc(L("منتهية","Ended","Bitti","Terminé","Finalizado","Завершён","Beendet"))}</span>`;
+      return `
     <div class="ai2-plan">
       <span class="ai2-coin-ic">${coinIconHTML(pl.coin,pl.coin)}</span>
-      <span><b>${esc(pl.name||ai2FreqLabel(pl.planCode))}</b><small dir="ltr">${esc(fmt(Number(pl.amount)||0))} USDT · ${esc(ai2FreqLabel(pl.planCode))} · ${esc(String(pl.paidDays||0))}/${esc(String(pl.durationDays||0))} · +${esc(fmt(Number(pl.dailyProfit)||0))} USDT/24h · ${esc(fmt(Number(pl.paidProfit)||0))} USDT</small><small>${esc(pl.statusCode==="completed"?L("مكتملة","Completed","Tamamlandı","Terminé","Completado","Завершён","Abgeschlossen"):L("نشطة — الربح القادم كل 24 ساعة","Active — next profit every 24 hours","Aktif — sonraki kâr her 24 saatte","Actif — prochain profit toutes les 24 heures","Activo — próximo beneficio cada 24 horas","Активен — следующая прибыль каждые 24 часа","Aktiv — nächster Gewinn alle 24 Stunden"))}</small></span>
-    </div>`).join("")}</div>`:""}`;
+      <span class="ai2-plan-main"><span class="ai2-plan-top"><b>${esc(pl.name||ai2FreqLabel(pl.planCode))}</b>${badge}</span><small dir="ltr">${esc(fmt(Number(pl.amount)||0))} USDT · ${esc(ai2FreqLabel(pl.planCode))} · ${esc(String(paid))}/${esc(String(dur))} · +${esc(fmt(Number(pl.dailyProfit)||0))} USDT/24h · ${esc(fmt(Number(pl.paidProfit)||0))} USDT</small>${live?`<span class="ai2-plan-progress"><i style="width:${pctDone}%"></i></span><small>${esc(L("الربح القادم كل 24 ساعة","Next profit every 24 hours","Sonraki kâr her 24 saatte","Prochain profit toutes les 24 heures","Próximo beneficio cada 24 horas","Следующая прибыль каждые 24 часа","Nächster Gewinn alle 24 Stunden"))}</small>`:""}</span>
+    </div>`;}).join("")}</div>`:""}`;
   root.querySelectorAll("[data-ai2-mode]").forEach(b=>b.addEventListener("click",()=>{
+    if(window.__vaultaxFlagOn){const fk=b.dataset.ai2Mode==="recommended"?"tradeCodes":"plans";if(!window.__vaultaxFlagOn(fk)){window.__vaultaxFlagToast(fk);return;}}
     ai2State.mode=b.dataset.ai2Mode;
     if(ai2State.mode==="recommended"){ai2State.coin="XAUUSD";ai2State.pct=100;ai2State.tradeError="";}
     renderAI();
   }));
   $("ai2Back").addEventListener("click",()=>switchScreen("home"));
   $("ai2CodeHistory").addEventListener("click",()=>ai2OpenCodeHistory());
-  const pickCoin=()=>{
+  const pickCoin=()=>{if(ai2Locked())return;
     openSheet(L("اختر العملة","Choose coin","Coin seç","Choisir un coin","Elige moneda","Выберите монету","Coin wählen"),"",
       AI2_COINS.map(c=>`<button type="button" class="row" data-ai2-coin="${c}"><span class="ic">${coinIconHTML(c,c)}</span><span dir="ltr"><b>${esc(AI2_COIN_NAMES[c]||c)}</b></span>${c===ai2State.coin?'<span class="chev">✓</span>':""}</button>`).join(""),
       null,null);
@@ -8295,21 +8403,21 @@ function renderAI(){
     ai2State.pct=Math.max(0,Math.min(100,v));ai2Paint();
   });
   root.querySelectorAll("[data-ai2-freq-opt]").forEach(b=>b.addEventListener("click",()=>{
-    ai2State.plan=b.dataset.ai2FreqOpt;renderAI();
+    if(ai2Locked())return;ai2State.plan=b.dataset.ai2FreqOpt;ai2State.planError="";renderAI();
   }));
   if($("ai2Amount"))$("ai2Amount").addEventListener("input",e=>{
-    ai2State.amount=e.target.value;
+    ai2State.amount=e.target.value;ai2State.planError="";
     const bal=ai2Balance(),amt=Number(ai2State.amount);
-    if(bal>0&&isFinite(amt))ai2State.slider=Math.max(0,Math.min(100,Math.round(amt/bal*100)));
+    ai2State.slider=(bal>0&&isFinite(amt)&&amt>0)?Math.max(0,Math.min(100,Math.round(amt/bal*100))):0;
     ai2Paint();
   });
   if($("ai2Slider"))$("ai2Slider").addEventListener("input",e=>{
     ai2State.slider=Number(e.target.value);
     const bal=ai2Balance();
     if(bal>0){
-      ai2State.amount=String(Math.round(bal*ai2State.slider)/100);
+      ai2State.amount=ai2State.slider>0?String(Math.round(bal*ai2State.slider)/100):"";
       const inp=$("ai2Amount");if(inp)inp.value=ai2State.amount;
-    }
+    }else{ai2State.slider=0;e.target.value=0;}
     ai2Paint();
   });
   if($("ai2Deposit"))$("ai2Deposit").addEventListener("click",()=>handleWalletAction("deposit"));
@@ -8322,15 +8430,13 @@ function renderAI(){
   });
   if($("ai2TradeConfirm"))$("ai2TradeConfirm").addEventListener("click",async()=>{
     if(!ai2TradeValid())return;
-    ai2State.tradeSubmitting=true;ai2State.tradeError="";ai2State.tradeResult=null;renderAI();
+    ai2State.tradeSubmitting=true;ai2State.tradeError="";renderAI();
     try{
       const r=await API.request("/v1/trade-codes",{method:"POST",body:{
         code:String(ai2State.tradeCode||"").trim(),pair:ai2TradePair(),
         coin:ai2State.coin||"",coinName:AI2_COIN_NAMES[ai2State.coin]||ai2State.coin||"",
         clientReference:"PLYN-TRD-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,8)}});
-      const d=apiData(r)||{};
-      ai2State.tradeResult=d;ai2State.tradeCode="";
-      toast(L("تم استلام كود الصفقة — قيد المراجعة ✓","Trade code received — pending review ✓","İşlem kodu alındı — incelemede ✓","Code de trade reçu — en révision ✓","Código recibido — en revisión ✓","Торговый код получен — на проверке ✓","Trade-Code erhalten — in Prüfung ✓"));
+      ai2State.tradeCode="";
       if(typeof refreshAccountSnapshot==="function")await refreshAccountSnapshot();
     }catch(error){
       const data=(error&&error.data)||{};
@@ -8347,6 +8453,33 @@ function renderAI(){
   });
   if($("ai2Create"))$("ai2Create").addEventListener("click",async()=>{
     if(!ai2Valid())return;
+    /* Confirmation gate: show exactly what will be deducted before
+       any request is sent (the amount field may hold the full
+       balance). Cancel returns with no deduction; only the sheet
+       confirm re-clicks through with __planConfirmed set. */
+    if(!ai2State.__planConfirmed){
+      const amt=Number(ai2State.amount),bal=ai2Balance(),plan=ai2Plan();
+      const remaining=Math.max(0,Math.round((bal-amt)*100)/100);
+      const daily=Math.round(amt*plan.rate*100)/100;
+      const row=(label,value,cls)=>`<div class="ai2-trade-row"><span>${esc(label)}</span><b class="${cls||""}" dir="ltr">${esc(value)}</b></div>`;
+      const warn=remaining<=0?`<div class="ai2-lock-note" style="color:#d93a3e">⚠️ ${esc(L("انتبه: سيُخصم كامل رصيدك ولن يتبقى شيء في المحفظة","Attention: your full balance will be deducted and nothing will remain in the wallet","Dikkat: bakiyenizin tamamı düşülecek","Attention : tout votre solde sera déduit","Atención: se deducirá todo tu saldo","Внимание: будет списан весь баланс","Achtung: Ihr gesamtes Guthaben wird abgezogen"))}</div>`:"";
+      openSheet(L("تأكيد تفعيل الخطة","Confirm plan activation","Plan aktivasyonunu onayla","Confirmer l'activation du plan","Confirmar activación del plan","Подтверждение активации плана","Planaktivierung bestätigen"),
+        L("راجع التفاصيل قبل الخصم من رصيدك","Review the details before the amount is deducted from your balance","Tutar bakiyenizden düşülmeden önce ayrıntıları inceleyin","Vérifiez les détails avant la déduction","Revisa los detalles antes de la deducción","Проверьте детали перед списанием","Prüfen Sie die Details vor der Abbuchung"),
+        `<div class="ai2-trade-card">
+          ${row(L("الخطة","Plan","Plan","Plan","Plan","План","Plan"),ai2FreqLabel(ai2State.plan)+" · "+plan.days+" "+L("يوم","days","gün","jours","días","дней","Tage"))}
+          ${row(L("المبلغ الذي سيُخصم","Amount to be deducted","Düşülecek tutar","Montant déduit","Importe a deducir","Сумма списания","Abzubuchender Betrag"),fmt(amt)+" USDT")}
+          ${row(L("الرصيد الحالي","Current balance","Mevcut bakiye","Solde actuel","Saldo actual","Текущий баланс","Aktuelles Guthaben"),fmt(bal)+" USDT")}
+          ${row(L("الرصيد المتبقي بعد الخصم","Remaining balance after deduction","Kesinti sonrası kalan bakiye","Solde restant après déduction","Saldo restante tras la deducción","Остаток после списания","Verbleibendes Guthaben"),fmt(remaining)+" USDT",remaining<=0?"ai2-dir-sell":"")}
+          ${row(L("الربح اليومي المتوقع","Expected daily profit","Beklenen günlük kâr","Profit quotidien attendu","Beneficio diario esperado","Ожидаемая дневная прибыль","Erwarteter Tagesgewinn"),"+"+fmt(daily)+" USDT / 24h","ai2-dir-buy")}
+        </div>${warn}
+        <button type="button" class="ai2-create" id="ai2PlanCancel" style="background:#f2f2f2;color:#333;box-shadow:none;margin-top:12px">${esc(L("إلغاء","Cancel","İptal","Annuler","Cancelar","Отмена","Abbrechen"))}</button>`,
+        L("تأكيد التفعيل","Confirm activation","Aktivasyonu onayla","Confirmer l'activation","Confirmar activación","Подтвердить активацию","Aktivierung bestätigen"),
+        ()=>{closeSheet();ai2State.__planConfirmed=true;const b=$("ai2Create");if(b)b.click();});
+      const cancelBtn=$("ai2PlanCancel");
+      if(cancelBtn)cancelBtn.addEventListener("click",()=>closeSheet());
+      return;
+    }
+    ai2State.__planConfirmed=false;
     ai2State.creating=true;ai2Paint();
     try{
       const r=await API.request("/v1/auto-invest/plans",{method:"POST",body:{
@@ -8360,7 +8493,10 @@ function renderAI(){
       if(typeof refreshAccountSnapshot==="function")await refreshAccountSnapshot();
       renderAI();
     }catch(error){
-      toast((error&&error.message)||L("تعذّر تفعيل الخطة","Could not activate the plan","Plan aktifleştirilemedi","Impossible d'activer le plan","No se pudo activar el plan","Не удалось активировать план","Plan konnte nicht aktiviert werden"));
+      if(error&&error.code==="plan_already_active")await ai2LoadPlans(true);
+      if(error&&(error.code==="code_plan_conflict"||error.code==="plan_already_active")){
+        ai2State.planError=error.message||L("تعذّر تفعيل الخطة","Could not activate the plan","Plan aktifleştirilemedi","Impossible d'activer le plan","No se pudo activar el plan","Не удалось активировать план","Plan konnte nicht aktiviert werden");
+      }else toast((error&&error.message)||L("تعذّر تفعيل الخطة","Could not activate the plan","Plan aktifleştirilemedi","Impossible d'activer le plan","No se pudo activar el plan","Не удалось активировать план","Plan konnte nicht aktiviert werden"));
     }finally{ai2State.creating=false;ai2Paint();}
   });
   ai2Paint();
@@ -8461,7 +8597,7 @@ function openMenu(key){
   if(key==="about"){
     var _ic=document.querySelector(".logo-app-icon");
     var _src=_ic?_ic.src:"";
-    var _html='<div class="about-hero"><div class="about-icon">'+(_src?'<img src="'+_src+'" alt="VaultaX">':'')+'</div><div class="about-name">VaultaX</div><div class="about-ver">'+esc(t("version"))+' '+VAULTAX_APP_VERSION+'.0</div></div><div class="about-rows"><div class="about-row"><span>'+esc(t("version"))+'</span><b dir="ltr">'+VAULTAX_APP_VERSION+'.0</b></div><div class="about-row"><span>VaultaX</span><b>'+esc(t("tagline"))+'</b></div><button type="button" class="about-row" id="aboutTerms" style="width:100%;background:none;border:0;border-top:1px solid rgba(127,127,160,.14);color:inherit;font:inherit;cursor:pointer;text-align:start"><span>'+esc(plynL("شروط الخدمة","Terms of Service"))+'</span><b>›</b></button><button type="button" class="about-row" id="aboutPrivacy" style="width:100%;background:none;border:0;border-top:1px solid rgba(127,127,160,.14);color:inherit;font:inherit;cursor:pointer;text-align:start"><span>'+esc(plynL("سياسة الخصوصية","Privacy Policy"))+'</span><b>›</b></button></div>';
+    var _html='<div class="about-hero"><div class="about-icon">'+(_src?'<img src="'+_src+'" alt="VaultaX">':'')+'</div><div class="about-name">VaultaX</div><div class="about-ver">'+esc(t("version"))+' '+vaultaxVersionLabel(VAULTAX_APP_VERSION)+'</div></div><div class="about-rows"><div class="about-row"><span>'+esc(t("version"))+'</span><b dir="ltr">'+vaultaxVersionLabel(VAULTAX_APP_VERSION)+'</b></div><div class="about-row"><span>VaultaX</span><b>'+esc(t("tagline"))+'</b></div><button type="button" class="about-row" id="aboutTerms" style="width:100%;background:none;border:0;border-top:1px solid rgba(127,127,160,.14);color:inherit;font:inherit;cursor:pointer;text-align:start"><span>'+esc(plynL("شروط الخدمة","Terms of Service"))+'</span><b>›</b></button><button type="button" class="about-row" id="aboutPrivacy" style="width:100%;background:none;border:0;border-top:1px solid rgba(127,127,160,.14);color:inherit;font:inherit;cursor:pointer;text-align:start"><span>'+esc(plynL("سياسة الخصوصية","Privacy Policy"))+'</span><b>›</b></button></div>';
     openSheet(t("about"),"",_html,t("close"),closeSheet);$("aboutTerms").addEventListener("click",()=>openLegal("terms"));$("aboutPrivacy").addEventListener("click",()=>openLegal("privacy"));return;
   }
 }
@@ -9072,7 +9208,12 @@ const PLYN_SUPPORT_EMAIL="supportVaulta@proton.me";
 const PLYN_SUPPORT_WHATSAPP_DISPLAY="+27 84 752 8303";
 const PLYN_SUPPORT_WHATSAPP_NUMBER="27847528303";
 
-const VAULTAX_APP_VERSION=(()=>{try{const b=window.AndroidBridge;if(b&&b.getAppVersionCode){const v=Number(b.getAppVersionCode());if(v>0)return v;}}catch(_){}return 38;})();
+/* Version display format: v1.0.<versionCode> everywhere the user
+   sees a version. Bump versionCode (and versionName 1.0.<code> in
+   AndroidManifest.xml) each build; the label follows automatically.
+   Update comparison stays on the numeric versionCode. */
+const VAULTAX_APP_VERSION=(()=>{try{const b=window.AndroidBridge;if(b&&b.getAppVersionCode){const v=Number(b.getAppVersionCode());if(v>0)return v;}}catch(_){}return 52;})();
+function vaultaxVersionLabel(code){return "v1.0."+(Number(code)||0);}
 function vaultaxIsIOS(){return /iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);}
 function vaultaxRefCode(){try{return new URLSearchParams(location.search).get("ref")||localStorage.getItem("plynRef")||"";}catch(_){return "";}}
 function vaultaxDownloadApp(){
@@ -9243,18 +9384,18 @@ function vaultaxOpenApk(url){
 let vaultaxUpdateState={phase:"idle",latest:0,min:0,force:false,
   downloaded:0,total:0,startedAt:0,autoStartedFor:0,displayPct:0};
 let vaultaxUpdateProgressTimer=0;
-/* احمد-approved capped progress: rise quickly 1 -> 80 in about a
-   second, then map the real downloaded fraction onto 80 -> 99.
+/* احمد-approved capped progress: rise 1 -> 80 over four seconds,
+   then map the real downloaded fraction onto 80 -> 99.
    100 appears only when the APK is fully downloaded + verified.
    Size and ETA below always use the real byte counts. */
 function vaultaxUpdateDisplayPct(st){
   if(st.phase==="downloaded"||st.phase==="permission")return 100;
   if(st.phase!=="downloading")return Math.max(0,Math.min(99,st.displayPct||0));
   const elapsed=st.startedAt?Math.max(0,Date.now()-st.startedAt):0;
-  const t=Math.min(1,elapsed/1000);
+  const t=Math.min(1,elapsed/4000);
   const fast=1+79*(1-Math.pow(1-t,3));
   let mapped=fast;
-  if(elapsed>=1000){
+  if(elapsed>=4000){
     mapped=80;
     if(st.total>0&&st.downloaded>0)
       mapped=80+19*Math.min(1,st.downloaded/st.total);
@@ -9352,7 +9493,7 @@ function vaultaxUpdateCardHTML(){
     +'<h3 style="margin:16px 0 10px;font-size:21px;font-weight:800">'+title+'</h3>'
     +'<div style="display:inline-block;background:'+badgeBg+';border:1px solid '+badgeBd
     +';color:#c9930a;border-radius:999px;padding:4px 16px;font-size:13.5px;font-weight:700" dir="ltr">VaultaX '
-    +st.latest+'.0</div>'
+    +vaultaxVersionLabel(st.latest)+'</div>'
     +((st.phase==="downloading"||st.phase==="downloaded"||st.phase==="permission")
       ?'<div id="vaultaxUpdatePct" style="margin:20px 0 6px;font-size:44px;font-weight:900;line-height:1" dir="ltr">'
         +(st.phase==="downloading"?pct:100)
@@ -9490,11 +9631,72 @@ function vaultaxShowUpdatePrompt(latest,min,force){
     vaultaxStartUpdateDownload();
   }
 }
+
+/* ---- Feature flags: admin section switches (default all ON) ---- */
+window.__vaultaxFlags={tradeCodes:true,plans:true,transfer:true,
+  withdraw:true,deposit:true,swap:true,markets:true};
+function vaultaxFlagOn(key){return window.__vaultaxFlags[key]!==false;}
+window.__vaultaxFlagOn=vaultaxFlagOn;
+function vaultaxFlagLabel(key){
+  const labels={
+    tradeCodes:["أكواد التداول","Trade codes"],
+    plans:["خطط الاستثمار","Investment plans"],
+    transfer:["التحويل","Transfer"],
+    withdraw:["السحب","Withdrawals"],
+    deposit:["الإيداع","Deposits"],
+    swap:["المبادلة","Swap"],
+    markets:["الأسواق","Markets"]};
+  const pair=labels[key]||[key,key];
+  return plynL(pair[0],pair[1]);
+}
+function vaultaxFlagToast(key){
+  toast(plynL("قسم "+vaultaxFlagLabel(key)+" متوقف مؤقتاً من الإدارة، حاول لاحقاً",
+    vaultaxFlagLabel(key)+" is temporarily paused by the administration. Please try again later."));
+}
+window.__vaultaxFlagToast=vaultaxFlagToast;
+function vaultaxApplyFeatureFlags(r){
+  if(!r||(!r.featureFlagsResolved&&!r.featureFlags))return;
+  const keys=Object.keys(window.__vaultaxFlags);
+  const verified=String((typeof S!=="undefined"&&S.profile&&
+    S.profile.verificationStatus)||"").toLowerCase()==="verified";
+  keys.forEach(k=>{
+    if(r.featureFlagsResolved&&typeof r.featureFlagsResolved[k]==="boolean")
+      window.__vaultaxFlags[k]=r.featureFlagsResolved[k];
+    else if(r.featureFlags&&r.featureFlags[k]){
+      const f=r.featureFlags[k];
+      const applies=f.enabled===false&&(f.audience==="all"||
+        (f.audience==="verified"&&verified)||
+        (f.audience==="unverified"&&!verified));
+      window.__vaultaxFlags[k]=!applies;
+    }
+  });
+  try{
+    const actMap={send:"swap",swap:"transfer",get:"deposit"};
+    document.querySelectorAll(".act[data-action]").forEach(b=>{
+      const k=actMap[b.dataset.action];
+      if(k)b.style.opacity=vaultaxFlagOn(k)?"":".45";
+    });
+    document.querySelectorAll("#bottomNav button").forEach(b=>{
+      if(b.dataset.screen==="markets")
+        b.style.opacity=vaultaxFlagOn("markets")?"":".45";
+      if(b.dataset.screen==="ai")
+        b.style.opacity=(vaultaxFlagOn("plans")||vaultaxFlagOn("tradeCodes"))?"":".45";
+    });
+    if(typeof currentScreen!=="undefined"&&currentScreen==="markets"&&
+       !vaultaxFlagOn("markets")&&typeof switchScreen==="function")
+      switchScreen("home",false);
+    if(typeof currentScreen!=="undefined"&&currentScreen==="ai"&&
+       typeof renderAI==="function")renderAI();
+  }catch(_){}
+}
+window.__vaultaxApplyFeatureFlags=vaultaxApplyFeatureFlags;
+
 function vaultaxApplyUpdateConfig(r){
   if(!r)return;
   const latest=Number(r.latestVersion)||0;
   const min=Number(r.minVersion)||0;
   if(r.apkUrl)vaultaxUpdateApkUrl=String(r.apkUrl);
+  vaultaxApplyFeatureFlags(r);
   window.vaultaxLatestVersion=latest;window.vaultaxMinVersion=min;
   try{localStorage.setItem("vaultax_update_cfg",JSON.stringify({latestVersion:latest,minVersion:min,apkUrl:vaultaxUpdateApkUrl,at:Date.now()}));}catch(_){}
   const wasAvailable=window.vaultaxUpdateAvailable;
@@ -9938,6 +10140,8 @@ $("peekCard").addEventListener("click",()=>setAccount(S.accIdx+1,true));
 let currentScreen="home";
 const screenHistory=[];
 function switchScreen(name,pushHistory){
+  if(name==="markets"&&window.__vaultaxFlagOn&&!window.__vaultaxFlagOn("markets")){window.__vaultaxFlagToast("markets");return;}
+  if(name==="ai"&&window.__vaultaxFlagOn&&!window.__vaultaxFlagOn("plans")&&!window.__vaultaxFlagOn("tradeCodes")){window.__vaultaxFlagToast("plans");return;}
   if(pushHistory===undefined)pushHistory=true;
   if(name===currentScreen){document.querySelector(".app")?.scrollTo({top:0,behavior:"smooth"});return;}
   if(pushHistory){screenHistory.push(currentScreen);
@@ -9993,6 +10197,11 @@ window.__plynOpenScreen=function(screen){
     case "history":case "statements":case "transactions":case "activity":
       openStatements();break;
     case "markets":case "market":switchScreen("markets");break;
+    case "deposit":case "receive":case "get":openGet();break;
+    case "support":openSupportContact();break;
+    case "withdraw":openWithdraw();break;
+    case "transfer":case "send":openSend();break;
+    case "swap":openSwap();break;
     case "assets":case "wallet":switchScreen("assets");break;
     case "ai":case "sync":case "trade":switchScreen("ai");break;
     case "notifications":case "inbox":openNotifications();break;
@@ -10031,6 +10240,7 @@ window.handleAndroidBack=function(){
   }
   const openNetworkPicker=document.querySelector(".wallet-network-picker.is-open");
   if(openNetworkPicker){openNetworkPicker.classList.remove("is-open");openNetworkPicker.querySelector(".wallet-network-trigger")?.setAttribute("aria-expanded","false");openNetworkPicker.querySelector(".wallet-network-menu").hidden=true;return true;}
+  if($("sheet").classList.contains("open")&&typeof window.__ai2CodeDetailBack==="function"&&window.__ai2CodeDetailBack())return true;
   if($("sheet").classList.contains("open")){closeSheet();return true;}
   if($("marketSheet").classList.contains("open")){closeMarket();return true;}
   if(currentPage==="referral"){window.closeReferralCenter();return true;}
@@ -10047,7 +10257,7 @@ window.__plynBack=window.handleAndroidBack;
 
 /* ---------- market chart page: verified public market feeds, no order actions ---------- */
 const chartAssets=[
- {id:"XAUUSD",name:"Gold XAUUSD",nameAr:"الذهب",pair:"XAU/USD",icon:"Au",kind:"gold",source:"XAUS"},
+ {id:"XAUUSD",name:"XAUUSD",nameAr:"الذهب",pair:"XAU/USD",icon:"Au",kind:"gold",source:"XAUS"},
  {id:"USDT",name:"Tether",nameAr:"تيثر",pair:"USDT/USD",icon:"₮",kind:"crypto",symbol:"USDCUSDT",invert:true},
  {id:"BTC",name:"Bitcoin",nameAr:"بيتكوين",pair:"BTC/USDT",icon:"₿",kind:"crypto",symbol:"BTCUSDT"},
  {id:"ETH",name:"Ethereum",nameAr:"إيثيريوم",pair:"ETH/USDT",icon:"Ξ",kind:"crypto",symbol:"ETHUSDT"},
@@ -10082,14 +10292,15 @@ const chartAssets=[
  {id:"TAO",name:"Bittensor",nameAr:"بيتنسور",pair:"TAO/USDT",icon:"τ",kind:"crypto",symbol:"TAOUSDT"}
 ];
 const MARKET_COPY={
- ar:{eyebrow:"أسعار الأسواق",title:"الأسواق",sub:"تابع الأسعار والرسوم البيانية من مصادر السوق",live:"محدّث الآن",stale:"آخر سعر متاح",offline:"غير متصل",search:"ابحث عن أصل أو رمز",noResults:"لم يُعثر على نتائج",chart:"الرسم البياني",loading:"جارٍ تحميل بيانات السوق…",empty:"لا تتوفر بيانات تاريخية لهذه الفترة",error:"تعذّر تحميل بيانات السوق",high24:"أعلى 24 ساعة",low24:"أدنى 24 ساعة",goldHigh:"أعلى يوم متاح",goldLow:"أدنى يوم متاح",change24:"تغيير 24 ساعة",changeClose:"مقابل آخر إغلاق يومي",noChange:"التغيير غير متاح",goldMeta:"سعر فوري · نطاقات وإغلاقات يومية",cryptoMeta:"شموع وحجم تداول من Binance",sourceGold:"ذهب XAU/USD مباشر",sourceCrypto:"بيانات Binance · Spot",sourceLink:"المصدر",readonly:"عرض فقط — لا يوجد شراء أو بيع أو تنفيذ صفقات في تبويب الأسواق.",updated:"تحديث",assetUnavailable:"السعر الحالي غير متاح",chartUnavailable:"سجل الأسعار غير متاح لهذا الأصل",daily:"يومي",noQuotes:"بيانات الأسعار غير متاحة الآن",timeframe:"الفترة",range:"النطاق"},
- en:{eyebrow:"LIVE MARKET DATA",title:"Markets",sub:"Prices and charts from public market sources",live:"Updated",stale:"Last available price",offline:"Offline",search:"Search asset or symbol",noResults:"No matches found",chart:"Price chart",loading:"Loading market data…",empty:"No real historical data is available for this period",error:"Market data could not be loaded",high24:"24h high",low24:"24h low",goldHigh:"Latest daily high",goldLow:"Latest daily low",change24:"24h change",changeClose:"vs. latest daily close",noChange:"Change unavailable",goldMeta:"Spot price · daily ranges and closes",cryptoMeta:"Candles and volume from Binance",sourceGold:"XAU/USD live",sourceCrypto:"Binance Spot data",sourceLink:"Source",readonly:"View only — no buying, selling, or order execution in Markets.",updated:"Updated",assetUnavailable:"Current price unavailable",chartUnavailable:"Price history unavailable for this asset",daily:"Daily",noQuotes:"Price data is currently unavailable",timeframe:"Interval",range:"Range"}
+ ar:{eyebrow:"أسعار الأسواق",title:"الأسواق",sub:"تابع الأسعار والرسوم البيانية من مصادر السوق",live:"محدّث الآن",stale:"آخر سعر متاح",offline:"غير متصل",search:"ابحث عن أصل أو رمز",noResults:"لم يُعثر على نتائج",chart:"الرسم البياني",loading:"جارٍ تحميل بيانات السوق…",empty:"لا تتوفر بيانات تاريخية لهذه الفترة",error:"تعذّر تحميل بيانات السوق",high24:"أعلى 24 ساعة",low24:"أدنى 24 ساعة",goldHigh:"أعلى يوم متاح",goldLow:"أدنى يوم متاح",goldBarHigh:"أعلى الشمعة",goldBarLow:"أدنى الشمعة",change24:"تغيير 24 ساعة",changeClose:"مقابل آخر إغلاق يومي",noChange:"التغيير غير متاح",goldMeta:"سعر فوري · نطاقات وإغلاقات يومية",cryptoMeta:"شموع وحجم تداول من Binance",sourceGold:"ذهب XAU/USD مباشر",sourceCrypto:"بيانات Binance · Spot",sourceLink:"المصدر",readonly:"عرض فقط — لا يوجد شراء أو بيع أو تنفيذ صفقات في تبويب الأسواق.",updated:"تحديث",assetUnavailable:"السعر الحالي غير متاح",chartUnavailable:"سجل الأسعار غير متاح لهذا الأصل",daily:"يومي",noQuotes:"بيانات الأسعار غير متاحة الآن",timeframe:"الفترة",range:"النطاق"},
+ en:{eyebrow:"LIVE MARKET DATA",title:"Markets",sub:"Prices and charts from public market sources",live:"Updated",stale:"Last available price",offline:"Offline",search:"Search asset or symbol",noResults:"No matches found",chart:"Price chart",loading:"Loading market data…",empty:"No real historical data is available for this period",error:"Market data could not be loaded",high24:"24h high",low24:"24h low",goldHigh:"Latest daily high",goldLow:"Latest daily low",goldBarHigh:"Candle high",goldBarLow:"Candle low",change24:"24h change",changeClose:"vs. latest daily close",noChange:"Change unavailable",goldMeta:"Spot price · daily ranges and closes",cryptoMeta:"Candles and volume from Binance",sourceGold:"XAU/USD live",sourceCrypto:"Binance Spot data",sourceLink:"Source",readonly:"View only — no buying, selling, or order execution in Markets.",updated:"Updated",assetUnavailable:"Current price unavailable",chartUnavailable:"Price history unavailable for this asset",daily:"Daily",noQuotes:"Price data is currently unavailable",timeframe:"Interval",range:"Range"}
 };
-const chartState={assetId:"XAUUSD",timeframe:"1M",quotes:{},bars:[],quote:null,status:"loading",updatedAt:null,historyCache:null,historyAt:0,quotePromise:null,loadId:0,chartPromise:null,view:null,cross:null,ma:true,yScale:1,liveWs:null,liveKey:"",liveTimer:null,lastLiveAt:0,priceDir:0,liveRenderAt:0,type:(()=>{try{return localStorage.getItem("plyn_chart_type")==="line"?"line":"candles";}catch(_){return "candles";}})()};
+const chartState={assetId:"XAUUSD",timeframe:"1h",goldFallback:false,goldPrevClose:null,goldChartCache:{},quotes:{},bars:[],quote:null,status:"loading",updatedAt:null,historyCache:null,historyAt:0,quotePromise:null,loadId:0,chartPromise:null,view:null,cross:null,ma:true,yScale:1,liveWs:null,liveKey:"",liveTimer:null,lastLiveAt:0,priceDir:0,liveRenderAt:0,type:(()=>{try{return localStorage.getItem("plyn_chart_type")==="line"?"line":"candles";}catch(_){return "candles";}})()};
 const MARKET_CRYPTO_IDS=chartAssets.filter(a=>a.kind==="crypto").map(a=>a.symbol);
 const marketWords=key=>((S.lang==="ar"?MARKET_COPY.ar:MARKET_COPY.en)[key]||key);
+const GOLD_TF_LABEL={"1m":"M1","5m":"M5","15m":"M15","1h":"H1","4h":"H4","1d":"D1","1w":"W1"};
 const marketChartMeta=a=>a.kind==="gold"
- ?(chartState.type==="line"?marketWords("goldMeta"):(S.lang==="ar"?"شموع يومية · أعلى وأدنى وإغلاق":"Daily candles · high, low, close"))
+ ?(chartState.goldFallback?(S.lang==="ar"?"شموع يومية · أعلى وأدنى وإغلاق":"Daily candles · high, low, close"):(S.lang==="ar"?"شموع XAU/USD · فريم ":"XAU/USD candles · ")+(GOLD_TF_LABEL[chartState.timeframe]||chartState.timeframe))
  :(chartState.type==="line"?(S.lang==="ar"?"خط السعر وحجم التداول من Binance":"Price line and volume from Binance"):marketWords("cryptoMeta"));
 const selectedChartAsset=()=>chartAssets.find(a=>a.id===chartState.assetId)||chartAssets[0];
 const chartAssetName=a=>a.name; /* Coin names always stay in English, in every language. */
@@ -10123,7 +10334,7 @@ function renderMarketQuote(){
  const priceEl=$("marketCurrentPrice");
  if(q&&Number.isFinite(Number(q.price))){const np=Number(q.price),op=Number(priceEl.dataset.price);priceEl.textContent=marketNumber(np,a);if(Number.isFinite(op)&&op>0&&np!==op){priceEl.classList.remove("tick-up","tick-down");void priceEl.offsetWidth;priceEl.classList.add(np>op?"tick-up":"tick-down");clearTimeout(priceEl._tickT);priceEl._tickT=setTimeout(()=>priceEl.classList.remove("tick-up","tick-down"),900);}priceEl.dataset.price=np;}else if(chartState.status==="loading")priceEl.innerHTML=loadSpin();else priceEl.textContent="—";
  const badge=$("marketChangeBadge"),caption=$("marketChangeCaption");let change=q&&q.change!=null&&Number.isFinite(Number(q.change))?Number(q.change):null;
- if(a.kind==="gold"&&q&&Number.isFinite(Number(q.price))){caption.textContent=marketWords("changeClose");if(change==null&&chartState.bars.length>0){const bars=chartState.bars,last=bars[bars.length-1],today=new Date().toISOString().slice(0,10),lastDay=new Date(last.time).toISOString().slice(0,10),prev=(lastDay>=today&&bars.length>1)?bars[bars.length-2].close:last.close;change=prev?((Number(q.price)-prev)/prev)*100:null;}}
+ if(a.kind==="gold"&&q&&Number.isFinite(Number(q.price))){caption.textContent=marketWords("changeClose");if(change==null){const prev=chartState.goldPrevClose;change=prev?((Number(q.price)-prev)/prev)*100:null;}}
  else caption.textContent=a.kind==="gold"?marketWords("noChange"):marketWords("change24");
  if(a.kind==="gold"&&!isGoldMarketOpen()){badge.textContent="Closed";badge.className="market-change-badge neutral";caption.textContent="";}
  else if(change==null){badge.textContent="—";badge.className="market-change-badge neutral";}else{badge.textContent=(change>=0?"+":"")+change.toFixed(2)+"%";badge.className="market-change-badge"+(change<0?" neg":"");}
@@ -10135,13 +10346,14 @@ function renderMarketQuote(){
  const stats=$("marketStatGrid");
  if(a.kind==="gold"){
   const latest=chartState.bars.length?chartState.bars[chartState.bars.length-1]:null;
-  stats.innerHTML='<div class="market-stat"><span>'+marketWords("goldHigh")+(latest?" · "+marketDate(latest.time):"")+'</span><b>'+marketNumber(latest&&latest.high,a)+'</b></div><div class="market-stat"><span>'+marketWords("goldLow")+(latest?" · "+marketDate(latest.time):"")+'</span><b>'+marketNumber(latest&&latest.low,a)+'</b></div>';
+  const intra=!chartState.goldFallback&&["1m","5m","15m","1h","4h"].includes(chartState.timeframe);
+  stats.innerHTML='<div class="market-stat"><span>'+marketWords(intra?"goldBarHigh":"goldHigh")+(latest?" · "+marketDate(latest.time,intra):"")+'</span><b>'+marketNumber(latest&&latest.high,a)+'</b></div><div class="market-stat"><span>'+marketWords(intra?"goldBarLow":"goldLow")+(latest?" · "+marketDate(latest.time,intra):"")+'</span><b>'+marketNumber(latest&&latest.low,a)+'</b></div>';
  }else{
   stats.innerHTML='<div class="market-stat"><span>'+marketWords("high24")+'</span><b>'+marketNumber(q&&q.high,a)+'</b></div><div class="market-stat"><span>'+marketWords("low24")+'</span><b>'+marketNumber(q&&q.low,a)+'</b></div>';
  }
 }
 function renderMarketTimeframes(){
- const a=selectedChartAsset(),spec=a.kind==="gold"?[["1D","1D"],["1W","1W"],["1M","1M"],["3M","3M"],["1Y","1Y"],["MAX","MAX"]]:[["1m","M1"],["5m","M5"],["15m","M15"],["1h","H1"],["4h","H4"],["1d","D1"],["1w","W1"]];
+ const spec=[["1m","M1"],["5m","M5"],["15m","M15"],["1h","H1"],["4h","H4"],["1d","D1"],["1w","W1"]];
  $("marketTimeframes").innerHTML=spec.map(([id,label])=>'<button type="button" data-market-tf="'+id+'" class="'+(chartState.timeframe===id?"on":"")+'">'+label+'</button>').join("");
 }
 function renderMarketAssetList(){
@@ -10196,6 +10408,39 @@ async function refreshMarketAssetQuotes(){
  }).finally(()=>{chartState.quotePromise=null;});
  return chartState.quotePromise;
 }
+const GOLD_TF_MS={"1m":60000,"5m":300000,"15m":900000,"1h":3600000,"4h":14400000,"1d":86400000,"1w":604800000};
+const GOLD_CHART_SPEC={"1m":["1d","1m"],"5m":["5d","5m"],"15m":["5d","15m"],"1h":["3mo","1h"],"4h":["3mo","1h"],"1d":["2y","1d"],"1w":["max","1wk"]};
+function normalizeGoldChartPoints(points,bucketMs){
+ const byTime=new Map();
+ (Array.isArray(points)?points:[]).forEach(p=>{
+  const time=Number(p&&p.t)*1000,open=marketSafeNum(p&&p.o),high=marketSafeNum(p&&p.h),low=marketSafeNum(p&&p.l),close=marketSafeNum(p&&p.c);
+  if(!Number.isFinite(time)||open==null||high==null||low==null||close==null||high<low||close<=0)return;
+  byTime.set(time,{time,closeTime:time+bucketMs-1,open,high,low,close,volume:marketSafeNum(p.v)});
+ });
+ return[...byTime.values()].sort((x,y)=>x.time-y.time);
+}
+function aggregateGoldBars(bars,bucketMs){
+ const out=[];
+ (Array.isArray(bars)?bars:[]).forEach(b=>{
+  const start=Math.floor(b.time/bucketMs)*bucketMs,last=out[out.length-1];
+  if(last&&last.time===start){last.high=Math.max(last.high,b.high);last.low=Math.min(last.low,b.low);last.close=b.close;
+   last.volume=(last.volume==null&&b.volume==null)?null:(last.volume||0)+(b.volume||0);}
+  else out.push({time:start,closeTime:start+bucketMs-1,open:b.open,high:b.high,low:b.low,close:b.close,volume:b.volume});
+ });
+ return out;
+}
+async function loadGoldChartBars(tf){
+ const spec=GOLD_CHART_SPEC[tf];if(!spec)throw new Error("gold timeframe unavailable");
+ const ttl=["1m","5m","15m"].includes(tf)?60000:["1h","4h"].includes(tf)?300000:21600000;
+ const cached=chartState.goldChartCache[tf];
+ if(cached&&Date.now()-cached.at<ttl)return cached.bars;
+ const data=await marketFetchJSON("https://xaus.com/api/v1/chart?symbol=xau&range="+spec[0]+"&interval="+spec[1]);
+ let bars=normalizeGoldChartPoints(data&&data.points,GOLD_TF_MS[tf==="4h"?"1h":tf]);
+ if(tf==="4h")bars=aggregateGoldBars(bars,GOLD_TF_MS["4h"]);
+ if(bars.length<2)throw new Error("gold chart empty");
+ chartState.goldChartCache[tf]={at:Date.now(),bars};
+ return bars;
+}
 async function loadGoldMarketBars(){
  if(chartState.historyCache&&Date.now()-chartState.historyAt<6*60*60*1000)return chartState.historyCache;
  const data=await marketFetchJSON("https://xaus.com/api/v1/history");
@@ -10204,19 +10449,24 @@ async function loadGoldMarketBars(){
  chartState.historyCache=bars;chartState.historyAt=Date.now();chartState.historySourceState=(data.data_state&&data.data_state.status)||"fresh";return bars;
 }
 function getVisibleGoldBars(bars){return bars.slice(-1000);} /* deep history stays loaded; timeframe only sets the default visible window, so pan/zoom/MA20 always have data behind */
-function marketDefaultVisible(asset,total){if(asset&&asset.kind==="gold"){const n=({"1D":10,"1W":14,"1M":30,"3M":60,"1Y":120,"MAX":180})[chartState.timeframe]||30;return Math.min(total,n);}return Math.min(total,60);}
+function marketDefaultVisible(asset,total){return Math.min(total,60);}
 async function loadSelectedMarketChart(silent){
  const a=selectedChartAsset(),token=++chartState.loadId;
  if(!silent)marketSetLoading();
  $("marketRefresh").classList.add("loading");
  try{
   if(a.kind==="gold"){
-   const results=await Promise.allSettled([refreshMarketAssetQuotes(),loadGoldMarketBars()]);if(token!==chartState.loadId)return;
-   const q=chartState.quotes.XAUUSD||null;chartState.quote=q;chartState.bars=results[1].status==="fulfilled"?getVisibleGoldBars(results[1].value):[];
+   const results=await Promise.allSettled([refreshMarketAssetQuotes(),loadGoldChartBars(chartState.timeframe),loadGoldMarketBars()]);if(token!==chartState.loadId)return;
+   const q=chartState.quotes.XAUUSD||null;chartState.quote=q;
+   const daily=results[2].status==="fulfilled"?results[2].value:[];
+   if(daily.length){const today=new Date().toISOString().slice(0,10),lastDaily=daily[daily.length-1];
+    chartState.goldPrevClose=(String(lastDaily.date||"")>=today&&daily.length>1)?daily[daily.length-2].close:lastDaily.close;}
+   if(results[1].status==="fulfilled"&&results[1].value.length>=2){chartState.goldFallback=false;chartState.bars=results[1].value.slice(-1000);}
+   else{chartState.goldFallback=true;chartState.bars=getVisibleGoldBars(daily);}
    chartState.status=q?(q.state==="fresh"&&Date.now()-q.receivedAt<90000?"fresh":"stale"):"offline";
    if(!chartState.bars.length){marketSetEmpty(marketWords("chartUnavailable"),"https://xaus.com/api/");}
    else renderMarketSVG(chartState.bars,a);
-   if(results[1].status==="rejected"&&!chartState.bars.length&&!q)chartState.status="offline";
+   if(!chartState.bars.length&&!q)chartState.status="offline";
   }else{
    const qPromise=refreshMarketAssetQuotes();
    const interval=chartState.timeframe,limits={"1m":500,"5m":500,"15m":500,"1h":500,"4h":500,"1d":500,"1w":500};
@@ -10242,7 +10492,7 @@ function marketCandleCountdown(){
  const a=selectedChartAsset(),last=chartState.bars[chartState.bars.length-1];
  if(!last)return "";
  let end=null;
- if(a.kind!=="gold"&&last.closeTime)end=last.closeTime;
+ if(last.closeTime)end=last.closeTime;
  else{const d=new Date(last.time);d.setUTCDate(d.getUTCDate()+1);end=d.getTime();}
  let ms=end-Date.now();if(!Number.isFinite(ms)||ms<0)ms=0;
  const sec=Math.floor(ms/1000),h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),ss=sec%60;
@@ -10303,13 +10553,23 @@ async function pollLiveGold(key){
   if(key!==chartState.liveKey)return;
   if(price==null||price<=0)return;
   const bars=chartState.bars,last=bars[bars.length-1];
-  const today=new Date();today.setUTCHours(12,0,0,0);
-  if(last&&last.time>=today.getTime()){
-    applyLiveBar({time:last.time,open:last.open!=null?last.open:(bars[bars.length-2]?bars[bars.length-2].close:last.close),high:Math.max(last.high,price),low:Math.min(last.low,price),close:price,volume:null});
+  if(chartState.goldFallback){
+   const today=new Date();today.setUTCHours(12,0,0,0);
+   if(last&&last.time>=today.getTime()){
+     applyLiveBar({time:last.time,open:last.open!=null?last.open:(bars[bars.length-2]?bars[bars.length-2].close:last.close),high:Math.max(last.high,price),low:Math.min(last.low,price),close:price,volume:null});
+   }else if(last){
+     applyLiveBar({time:today.getTime(),date:today.toISOString().slice(0,10),open:last.close,high:Math.max(last.close,price),low:Math.min(last.close,price),close:price,volume:null});
+   }
   }else if(last){
-    applyLiveBar({time:today.getTime(),date:today.toISOString().slice(0,10),open:last.close,high:Math.max(last.close,price),low:Math.min(last.close,price),close:price,volume:null});
+   const bucket=GOLD_TF_MS[chartState.timeframe]||3600000;
+   const start=Math.floor(Date.now()/bucket)*bucket;
+   if(last.time===start){
+     applyLiveBar({time:start,closeTime:start+bucket-1,open:last.open,high:Math.max(last.high,price),low:Math.min(last.low,price),close:price,volume:last.volume});
+   }else if(start>last.time){
+     applyLiveBar({time:start,closeTime:start+bucket-1,open:last.close,high:Math.max(last.close,price),low:Math.min(last.close,price),close:price,volume:null});
+   }
   }
-  const prevClose=bars.length>1?bars[bars.length-2].close:(last?last.close:null);
+  const prevClose=chartState.goldPrevClose||(bars.length>1?bars[bars.length-2].close:(last?last.close:null));
   chartState.quotes.XAUUSD={price,change:prevClose?((price-prevClose)/prevClose)*100:null,high:null,low:null,updatedAt:live.updatedAt||Date.now(),receivedAt:Date.now(),state:"fresh"};
   chartState.quote=chartState.quotes.XAUUSD;chartState.status="fresh";
   const homeGold=(typeof markets!=="undefined")?markets.find(m=>m.sym==="XAUUSD"):null;
@@ -10363,7 +10623,7 @@ function renderMarketChromeStatus(){
  $("marketChartMeta").textContent=marketChartMeta(a);
  if(q&&q.updatedAt){const stamp=typeof q.updatedAt==="number"?new Date(q.updatedAt):new Date(q.updatedAt);if(Number.isFinite(stamp.getTime()))$("marketSourceLabel").textContent+=" · "+marketWords("updated")+" "+marketDate(stamp,true);}
 }
-function chartTimeLabel(bar,asset,tf){const d=new Date(bar.time);if(asset.kind==="gold")return new Intl.DateTimeFormat(S.lang==="ar"?"ar":"en-US",{month:"short",day:"numeric"}).format(d);if(tf==="15m"||tf==="1h")return new Intl.DateTimeFormat(S.lang==="ar"?"ar":"en-US",{hour:"2-digit",minute:"2-digit",hour12:false}).format(d);if(tf==="1w")return new Intl.DateTimeFormat(S.lang==="ar"?"ar":"en-US",{month:"short",year:"2-digit"}).format(d);return new Intl.DateTimeFormat(S.lang==="ar"?"ar":"en-US",{month:"short",day:"numeric"}).format(d);}
+function chartTimeLabel(bar,asset,tf){const d=new Date(bar.time);if(tf==="1m"||tf==="5m"||tf==="15m"||tf==="1h"||tf==="4h")return new Intl.DateTimeFormat(S.lang==="ar"?"ar":"en-US",{hour:"2-digit",minute:"2-digit",hour12:false}).format(d);if(tf==="1w")return new Intl.DateTimeFormat(S.lang==="ar"?"ar":"en-US",{month:"short",year:"2-digit"}).format(d);return new Intl.DateTimeFormat(S.lang==="ar"?"ar":"en-US",{month:"short",day:"numeric"}).format(d);}
 /* Interactive chart view: visible window over the loaded bars.
    view.count = candles shown (zoom), view.end = index after last shown (pan). */
 /* MT5-style future margin: view.end may run past the last bar (and before
@@ -10669,7 +10929,7 @@ function openMarketChart(assetId){
  if(!chartAssets.some(a=>a.id===assetId))return false;
  if(chartState.assetId!==assetId){
   chartState.assetId=assetId;
-  chartState.timeframe=assetId==="XAUUSD"?"1M":"1h";
+  chartState.timeframe="1h";
   chartState.quote=chartState.quotes[assetId]||null;
   chartState.bars=[];chartState.view=null;chartState.yScale=1;chartState.cross=null;chartState.status="loading";
  }
@@ -10687,9 +10947,9 @@ async function refreshMarketPage(silent){
 }
 $("marketPicker").addEventListener("click",()=>{const menu=$("marketAssetMenu"),open=menu.hidden;menu.hidden=!open;$("marketPicker").setAttribute("aria-expanded",String(open));if(open){$("marketAssetSearch").value="";renderMarketAssetList();setTimeout(()=>$("marketAssetSearch").focus(),20);}});
 $("marketAssetSearch").addEventListener("input",renderMarketAssetList);
-$("marketAssetList").addEventListener("click",e=>{const b=e.target.closest("[data-market-asset]");if(!b)return;const id=b.dataset.marketAsset;if(!chartAssets.some(a=>a.id===id))return;chartState.assetId=id;chartState.timeframe=id==="XAUUSD"?"1M":"1h";chartState.quote=chartState.quotes[id]||null;chartState.bars=[];chartState.view=null;chartState.yScale=1;chartState.cross=null;chartState.status="loading";$("marketAssetMenu").hidden=true;$("marketPicker").setAttribute("aria-expanded","false");renderMarketPage();marketSetLoading();loadSelectedMarketChart(false);});
+$("marketAssetList").addEventListener("click",e=>{const b=e.target.closest("[data-market-asset]");if(!b)return;const id=b.dataset.marketAsset;if(!chartAssets.some(a=>a.id===id))return;chartState.assetId=id;chartState.timeframe="1h";chartState.quote=chartState.quotes[id]||null;chartState.bars=[];chartState.view=null;chartState.yScale=1;chartState.cross=null;chartState.status="loading";$("marketAssetMenu").hidden=true;$("marketPicker").setAttribute("aria-expanded","false");renderMarketPage();marketSetLoading();loadSelectedMarketChart(false);});
 $("marketTimeframes").addEventListener("click",e=>{const b=e.target.closest("[data-market-tf]");if(!b||b.dataset.marketTf===chartState.timeframe)return;stopMarketLive();chartState.timeframe=b.dataset.marketTf;chartState.view=null;chartState.yScale=1;chartState.cross=null;renderMarketTimeframes();marketSetLoading();loadSelectedMarketChart(false);});
-$("marketRefresh").addEventListener("click",()=>{chartState.quotePromise=null;refreshMarketPage(false);});
+$("marketRefresh").addEventListener("click",()=>{chartState.quotePromise=null;chartState.goldChartCache={};refreshMarketPage(false);});
 $("marketZoomIn").addEventListener("click",()=>marketZoom(0.72,0.85));
 $("marketZoomOut").addEventListener("click",()=>marketZoom(1.4,0.85));
 $("marketChartReset").addEventListener("click",()=>{chartState.view=null;chartState.yScale=1;chartState.cross=null;if(chartState.bars.length)renderMarketSVG(chartState.bars,selectedChartAsset());});
@@ -11304,7 +11564,7 @@ async function kycCompressImage(file){
 const backendStartVerification=startVerification;
 startVerification=function(){openIdentityFlow();};
 const originalBackHandler=window.handleAndroidBack;
-window.handleAndroidBack=function(){if(document.getElementById("sheet")?.classList.contains("open"))return originalBackHandler();if(currentPage==="identity"&&kycStage>1){kycStage--;renderKycStage();return true;}return originalBackHandler();};
+window.handleAndroidBack=function(){if(document.getElementById("sheet")?.classList.contains("open"))return originalBackHandler();if(currentPage==="identity"){if(!kycShowingStatus&&kycStage>1){kycStage--;renderKycStage();}else openProfile();return true;}return originalBackHandler();};
 
 try{applyLanguage();}catch(e){
   /* Last-resort recovery: clear saved state and render defaults
