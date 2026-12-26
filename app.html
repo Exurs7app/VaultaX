@@ -4862,7 +4862,7 @@ function openSwap(preset){
 let walletTransactionsStatus="idle",walletTransactionsFromSnapshot=false;
 let walletHistoryReturnKind=null,walletHistoryFormState=null,walletHistoryRequest=0;
 const WALLET_SUPPORTED_ASSETS=["USDT","BTC","ETH","SOL","BNB","XRP"];
-const WALLET_NETWORKS={USDT:["TRC20","ERC20","BEP20"],BTC:["BITCOIN"],ETH:["ERC20"],SOL:["SOLANA"],BNB:["BEP20"],XRP:["XRP_LEDGER"]};
+const WALLET_NETWORKS={USDT:["TRC20","ERC20","BEP20","POLYGON"],USDC:["TRC20","ERC20","BEP20","POLYGON"],BTC:["BITCOIN"],ETH:["ERC20","BEP20","POLYGON"],SOL:["SOLANA"],BNB:["BEP20","ERC20"],MATIC:["POLYGON"],XRP:["XRP_LEDGER"]};
 /* Deposit addresses provided by Ahmad (USDT). Shown with a real QR code
    generated from the exact address; copy copies it in full. */
 const PLYN_DEPOSIT_ADDRESSES={USDT:{
@@ -4905,6 +4905,34 @@ function vaultaxApplyDepositAddresses(raw,username){
   try{localStorage.setItem("vaultax_deposit_cfg",
     JSON.stringify({user:String(username),addresses:raw,at:Date.now()}));}catch(_){}
 }
+let vaultaxDepositCatalog=null; /* {user, entries:[{asset,network,address,memo}]} */
+function vaultaxApplyDepositCatalog(raw,username){
+  if(!Array.isArray(raw)||!username)return;
+  const entries=raw.filter(e=>e&&e.asset&&e.network&&e.address&&
+    walletDepositAddressLooksValid(String(e.asset),String(e.network),String(e.address).trim()))
+    .map(e=>({asset:String(e.asset),network:String(e.network),
+      address:String(e.address).trim(),memo:String(e.memo||"")}));
+  vaultaxDepositCatalog={user:String(username),entries};
+  try{localStorage.setItem("vaultax_deposit_catalog",
+    JSON.stringify({user:String(username),entries,at:Date.now()}));}catch(_){}
+}
+function vaultaxCatalogEntries(){
+  const id=(typeof plynIdentity==="function")?plynIdentity():null;
+  const user=id&&id.username?String(id.username):"";
+  let data=vaultaxDepositCatalog;
+  if(!data||data.user!==user){
+    try{const c=JSON.parse(localStorage.getItem("vaultax_deposit_catalog")||"null");
+      if(c&&c.user===user&&Array.isArray(c.entries))data=c;}catch(_){}
+  }
+  if(data&&data.user===user&&Array.isArray(data.entries)&&data.entries.length)
+    return data.entries.filter(e=>e&&walletDepositAddressLooksValid(e.asset,e.network,e.address));
+  return null; /* no catalog yet: caller uses built-in USDT defaults */
+}
+function vaultaxCatalogEntry(asset,network){
+  const entries=vaultaxCatalogEntries();
+  if(!entries)return null;
+  return entries.find(e=>e.asset===asset&&e.network===network)||null;
+}
 /* Returns the server-resolved address for this user ("" = none set),
    or null when we have no server data for this user (caller then
    falls back to the built-in address). */
@@ -4925,7 +4953,7 @@ function vaultaxResolvedDepositAddress(asset,network){
 }
 try{const _opsCache=JSON.parse(localStorage.getItem("vaultax_ops_cfg")||"null");
   if(_opsCache)vaultaxApplyOpsConfig(_opsCache);}catch(_){}
-const WALLET_ASSET_NAMES={USDT:"Tether",USDC:"USD Coin",BTC:"Bitcoin",ETH:"Ethereum",SOL:"Solana",BNB:"BNB",XRP:"XRP",XAUUSD:"Gold XAUUSD"};
+const WALLET_ASSET_NAMES={USDT:"Tether",USDC:"USD Coin",BTC:"Bitcoin",ETH:"Ethereum",SOL:"Solana",BNB:"BNB",MATIC:"Polygon",XRP:"XRP",XAUUSD:"Gold XAUUSD"};
 function walletActionAssets(){
   const accountAssets=walletAssetRows().map(a=>a.symbol).filter(a=>WALLET_SUPPORTED_ASSETS.includes(a));
   const available=accountAssets.length?accountAssets:WALLET_SUPPORTED_ASSETS.slice(0,4);
@@ -4939,10 +4967,9 @@ function walletNetworksFor(asset){return WALLET_NETWORKS[asset]||["NETWORK"]}
 function walletDepositAddressLooksValid(asset,network,address){
   const value=String(address||"").trim();
   if(!value||value.length>160||/\s/.test(value)||!walletNetworksFor(asset).includes(network))return false;
-  if(network==="TRC20")return asset==="USDT"&&/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(value);
-  if(network==="ERC20"||network==="BEP20"){
-    const supported=network==="ERC20"?(asset==="USDT"||asset==="ETH"):(asset==="USDT"||asset==="BNB");
-    return supported&&/^0x[0-9a-f]{40}$/i.test(value)&&!/^0x0{40}$/i.test(value);
+  if(network==="TRC20")return /^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(value);
+  if(network==="ERC20"||network==="BEP20"||network==="POLYGON"){
+    return /^0x[0-9a-f]{40}$/i.test(value)&&!/^0x0{40}$/i.test(value);
   }
   if(network==="BITCOIN")return asset==="BTC"&&(/^[13][1-9A-HJ-NP-Za-km-z]{25,34}$/.test(value)||(/^bc1[023456789ac-hj-np-z]{11,71}$/i.test(value)&&!(/[a-z]/.test(value)&&/[A-Z]/.test(value))));
   if(network==="SOLANA")return asset==="SOL"&&/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(value);
@@ -4956,7 +4983,8 @@ function walletNetworkInfo(network){
     BITCOIN:{symbol:"₿",name:"Bitcoin",detail:"Bitcoin network"},
     SOLANA:{symbol:"S",name:"Solana",detail:"Solana network"},
     BEP20:{symbol:"B",name:"BNB Smart Chain",detail:"BEP20"},
-    XRP_LEDGER:{symbol:"X",name:"XRP Ledger",detail:"XRP Ledger"}
+    XRP_LEDGER:{symbol:"X",name:"XRP Ledger",detail:"XRP Ledger"},
+    POLYGON:{symbol:"⬡",name:"Polygon",detail:"Polygon"}
   };
   return info[network]||{symbol:"•",name:network.replaceAll("_"," "),detail:network.replaceAll("_"," ")};
 }
@@ -5027,9 +5055,14 @@ const DEPOSIT_COPY_ICON='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9"
 const DEPOSIT_CHECK_ICON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
 async function openGet(restore={}){
   if(window.__vaultaxFlagOn&&!window.__vaultaxFlagOn("deposit")){window.__vaultaxFlagToast("deposit");return;}
-  const assets=walletActionAssets();let selected=assets.includes(restore.asset)?restore.asset:(assets.includes(recvAsset)?recvAsset:assets[0]);recvAsset=selected;
+  const catalogEntries=vaultaxCatalogEntries();
+  const assets=catalogEntries?[...new Set(catalogEntries.map(e=>e.asset))]:["USDT"];
+  let selected=assets.includes(restore.asset)?restore.asset:(assets.includes(recvAsset)?recvAsset:assets[0]);recvAsset=selected;
   let instructions=null,isLiveAddress=false,loadGeneration=0;
-  const networks=()=>walletNetworksFor(selected);let selectedNetwork=networks().includes(restore.network)?restore.network:networks()[0];
+  const networks=()=>{const cat=vaultaxCatalogEntries();
+    return cat?cat.filter(e=>e.asset===selected).map(e=>e.network)
+      :["TRC20","ERC20","BEP20"];};
+  let selectedNetwork=networks().includes(restore.network)?restore.network:networks()[0];
   openFullPage("receive",`<div class="fp-inner wallet-deposit-page">${fpHead(t("walletDeposit"),"deposit")}<p class="fp-sub">${esc(t("getSub"))}</p>
     <div class="fp-label">${esc(t("chooseAsset"))}</div>${walletAssetPickerMarkup(assets,selected,"deposit-asset")}
     <div class="fp-label wallet-section-label">${esc(t("withdrawNetwork"))}</div><p class="wallet-form-hint">${esc(t("depositNetworkHint"))}</p>${walletNetworkPickerMarkup(networks(),selectedNetwork,"depositNetwork")}
@@ -5069,16 +5102,26 @@ async function openGet(restore={}){
        copy included), then refresh in the background and swap in place
        only if the server value changed. The unavailable state is only
        for a first visit / a failure with no usable cached address. */
-    const cachedAddress=vaultaxResolvedDepositAddress(asset,network);
+    const catalogEntry=vaultaxCatalogEntry(asset,network);
+    const cachedAddress=catalogEntry?catalogEntry.address
+      :vaultaxResolvedDepositAddress(asset,network);
     const hasCachedAddress=typeof cachedAddress==="string"&&cachedAddress!==""&&
       walletDepositAddressLooksValid(asset,network,cachedAddress);
-    if(hasCachedAddress)renderAddress(cachedAddress,network);
+    if(hasCachedAddress)renderAddress(cachedAddress,network,catalogEntry?catalogEntry.memo:"");
     else{
       copyBtn.disabled=true;clearQr();
       $("depositAddress").textContent="…";$("depositAddressBadge").textContent=t("notAvailable");$("depositAddressNote").textContent=t("depositAddressLoading");
     }
     const applyFresh=async()=>{
       if(!stillCurrent())return;
+      const cat=vaultaxCatalogEntries();
+      if(cat){
+        const entry=cat.find(e=>e.asset===asset&&e.network===network);
+        if(!entry){openGet({asset:cat[0].asset,network:cat[0].network});return;}
+        if(!hasCachedAddress||entry.address!==cachedAddress)
+          renderAddress(entry.address,network,entry.memo);
+        return;
+      }
       const resolvedAddress=vaultaxResolvedDepositAddress(asset,network);
       if(resolvedAddress===""){setUnavailable(t("depositAddressUnavailable"));return;}
       const fixedAddress=resolvedAddress!==null?resolvedAddress:
@@ -7257,6 +7300,7 @@ function vaultaxApplyUpdateConfig(r){
   if(r.opsConfig)vaultaxApplyOpsConfig(r.opsConfig);
   if(r.supportChannels)vaultaxApplySupportChannels(r.supportChannels);
   if(r.depositAddresses)vaultaxApplyDepositAddresses(r.depositAddresses,r.username);
+  if(r.depositCatalog)vaultaxApplyDepositCatalog(r.depositCatalog,r.username);
   window.vaultaxLatestVersion=latest;window.vaultaxMinVersion=min;
   try{localStorage.setItem("vaultax_update_cfg",JSON.stringify({latestVersion:latest,minVersion:min,apkUrl:vaultaxUpdateApkUrl,at:Date.now()}));}catch(_){}
   const wasAvailable=window.vaultaxUpdateAvailable;
