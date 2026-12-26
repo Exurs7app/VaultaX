@@ -7635,6 +7635,61 @@ const PLYN_DEPOSIT_ADDRESSES={USDT:{
   BEP20:"0x769945B3f81dEb05074D495c82995028DC1542FF",
   TRC20:"TEa9MG4fdd3nDGCTH5D8VLKwf2J97mwPFd"
 }};
+
+/* Admin-managed deposit addresses + operating settings (3+4).
+   The server resolves the rollout per user in sessionCheck and sends
+   only that user's address per asset/network; appConfig/sessionCheck
+   carry the operating numbers. Everything is re-validated here and
+   falls back to the previous hard-coded values when absent/invalid,
+   so a bad payload can never show a wrong address or number. */
+const VAULTAX_OPS_DEFAULTS={minWithdrawal:10,
+  plans:{d15:{minAmount:65,dailyRate:0.15},d30:{minAmount:100,dailyRate:0.15},m3:{minAmount:200,dailyRate:0.15}},
+  codes:{recommended:{minimumBalance:100,profitRuleRate:0.04},vip:{minimumBalance:200,profitRuleRate:0.06}}};
+let vaultaxOpsConfig=JSON.parse(JSON.stringify(VAULTAX_OPS_DEFAULTS));
+let vaultaxDepositResolved=null; /* {user, addresses} for signed-in user */
+function vaultaxOpsNum(v,lo,hi,fallback){const n=Number(v);return isFinite(n)&&n>=lo&&n<=hi?n:fallback;}
+function vaultaxApplyOpsConfig(raw){
+  if(!raw||typeof raw!=="object")return;
+  const d=VAULTAX_OPS_DEFAULTS,out=JSON.parse(JSON.stringify(d));
+  out.minWithdrawal=vaultaxOpsNum(raw.minWithdrawal,1,1000,d.minWithdrawal);
+  ["d15","d30","m3"].forEach(k=>{const p=(raw.plans||{})[k]||{};
+    out.plans[k]={minAmount:vaultaxOpsNum(p.minAmount,10,100000,d.plans[k].minAmount),
+      dailyRate:vaultaxOpsNum(Number(p.dailyRate)*100,0.1,50,d.plans[k].dailyRate*100)/100};});
+  ["recommended","vip"].forEach(k=>{const c=(raw.codes||{})[k]||{};
+    out.codes[k]={minimumBalance:vaultaxOpsNum(c.minimumBalance,10,100000,d.codes[k].minimumBalance),
+      profitRuleRate:vaultaxOpsNum(Number(c.profitRuleRate)*100,0.1,50,d.codes[k].profitRuleRate*100)/100};});
+  vaultaxOpsConfig=out;
+  try{if(typeof AI2_PLANS!=="undefined")["d15","d30","m3"].forEach(k=>{
+    AI2_PLANS[k].min=out.plans[k].minAmount;AI2_PLANS[k].rate=out.plans[k].dailyRate;});}catch(_){}
+  try{localStorage.setItem("vaultax_ops_cfg",JSON.stringify(out));}catch(_){}
+}
+function vaultaxOps(){return vaultaxOpsConfig;}
+function vaultaxApplyDepositAddresses(raw,username){
+  if(!raw||typeof raw!=="object"||!username)return;
+  vaultaxDepositResolved={user:String(username),addresses:raw};
+  try{localStorage.setItem("vaultax_deposit_cfg",
+    JSON.stringify({user:String(username),addresses:raw,at:Date.now()}));}catch(_){}
+}
+/* Returns the server-resolved address for this user ("" = none set),
+   or null when we have no server data for this user (caller then
+   falls back to the built-in address). */
+function vaultaxResolvedDepositAddress(asset,network){
+  const id=(typeof plynIdentity==="function")?plynIdentity():null;
+  const user=id&&id.username?String(id.username):"";
+  let data=vaultaxDepositResolved;
+  if(!data||data.user!==user){
+    try{const c=JSON.parse(localStorage.getItem("vaultax_deposit_cfg")||"null");
+      if(c&&c.user===user&&c.addresses)data=c;}catch(_){}
+  }
+  if(!data||data.user!==user||!data.addresses)return null;
+  const byAsset=data.addresses[asset];
+  if(!byAsset||!(network in byAsset))return null;
+  const addr=String(byAsset[network]||"").trim();
+  if(addr&&!walletDepositAddressLooksValid(asset,network,addr))return null;
+  return addr;
+}
+try{const _opsCache=JSON.parse(localStorage.getItem("vaultax_ops_cfg")||"null");
+  if(_opsCache)vaultaxApplyOpsConfig(_opsCache);}catch(_){}
 const WALLET_ASSET_NAMES={USDT:"Tether",USDC:"USD Coin",BTC:"Bitcoin",ETH:"Ethereum",SOL:"Solana",BNB:"BNB",XRP:"XRP",XAUUSD:"Gold XAUUSD"};
 function walletActionAssets(){
   const accountAssets=walletAssetRows().map(a=>a.symbol).filter(a=>WALLET_SUPPORTED_ASSETS.includes(a));
@@ -7766,7 +7821,19 @@ async function openGet(restore={}){
     copyBtn.innerHTML=DEPOSIT_COPY_ICON+'<span class="deposit-copy-label">'+esc(t("copy"))+"</span>";$("depositMemo").hidden=true;$("depositMemo").textContent="";
     $("depositAddress").textContent="…";$("depositAddressBadge").textContent=t("notAvailable");$("depositAddressNote").textContent=t("depositAddressLoading");
     const network=selectedNetwork;
-    const fixedAddress=(PLYN_DEPOSIT_ADDRESSES[selected]||{})[network]||"";
+    /* Fresh per-user address from the server (rollout-resolved),
+       throttled; on any failure the cached/built-in address is used. */
+    if(window.__vaultaxSessionCheck&&
+       Date.now()-(window.__vaultaxDepositCfgAt||0)>15000){
+      window.__vaultaxDepositCfgAt=Date.now();
+      try{await Promise.race([window.__vaultaxSessionCheck(),
+        new Promise(r=>setTimeout(r,3500))]);}catch(_){}
+      if(generation!==loadGeneration||currentPage!=="receive")return;
+    }
+    const resolvedAddress=vaultaxResolvedDepositAddress(selected,network);
+    if(resolvedAddress===""){setUnavailable(t("depositAddressUnavailable"));return;}
+    const fixedAddress=resolvedAddress!==null?resolvedAddress:
+      ((PLYN_DEPOSIT_ADDRESSES[selected]||{})[network]||"");
     if(fixedAddress&&walletDepositAddressLooksValid(selected,network,fixedAddress)){
       instructions={address:fixedAddress,network};isLiveAddress=true;
       $("depositAddress").textContent=fixedAddress;$("depositAddressBadge").textContent=network;
@@ -8002,7 +8069,8 @@ function openWithdraw(restore={}){
   $("withdrawSubmit").addEventListener("click",async()=>{
     const asset=selected,network=selectedNetwork,amount=Number(amountInput.value),destination=destinationInput.value.trim();
     if(!(amount>0))return fieldError(amountInput,t("invalidAmount"));
-    if(asset==="USDT"&&amount<10)return fieldError(amountInput,plynL("الحد الأدنى للسحب 10 USDT","Minimum withdrawal is 10 USDT","Minimum çekim 10 USDT","Retrait minimum : 10 USDT","Retiro mínimo: 10 USDT","Минимальный вывод — 10 USDT","Mindestabhebung: 10 USDT"));
+    const minWithdraw=vaultaxOps().minWithdrawal;
+    if(asset==="USDT"&&amount<minWithdraw)return fieldError(amountInput,plynL("الحد الأدنى للسحب "+minWithdraw+" USDT","Minimum withdrawal is "+minWithdraw+" USDT","Minimum çekim "+minWithdraw+" USDT","Retrait minimum : "+minWithdraw+" USDT","Retiro mínimo: "+minWithdraw+" USDT","Минимальный вывод — "+minWithdraw+" USDT","Mindestabhebung: "+minWithdraw+" USDT"));
     if(!destination)return fieldError(destinationInput,t("invalidRecipient"));
     if(!walletDepositAddressLooksValid(asset,network,destination))return fieldError(destinationInput,plynL("صيغة العنوان لا تطابق شبكة "+network+"، تأكد من العنوان والشبكة","Address format does not match the "+network+" network — check the address and network","Adres biçimi "+network+" ağına uymuyor","Le format de l'adresse ne correspond pas au réseau "+network,"El formato no coincide con la red "+network,"Формат адреса не соответствует сети "+network,"Adressformat passt nicht zum Netzwerk "+network));
     const account=(S.accounts||[]).find(a=>String(a.asset||a.currency||"").toUpperCase()===asset);
@@ -8173,7 +8241,7 @@ function ai2TradePair(){
 }
 function ai2TradeValid(){
   const code=String(ai2State.tradeCode||"").trim();
-  return code.length>=4&&code.length<=200&&ai2Balance()>=100&&!ai2State.tradeSubmitting;
+  return code.length>=4&&code.length<=200&&ai2Balance()>=vaultaxOps().codes.recommended.minimumBalance&&!ai2State.tradeSubmitting;
 }
 function ai2Valid(){
   const amt=Number(ai2State.amount),bal=ai2Balance(),c=ai2Plan();
@@ -8186,7 +8254,8 @@ function ai2Paint(){
     const btnEl=$("ai2TradeConfirm");
     if(btnEl){btnEl.disabled=!ai2TradeValid();btnEl.classList.toggle("ready",ai2TradeValid());}
     const errEl=$("ai2TradeErr"),boxEl=$("ai2TradeBox");
-    const minMsg=bal<100?plynL("الحد الأدنى للرصيد 100 USDT — تحت 100 لا يعمل الكود","Minimum balance is 100 USDT — below 100 the code does not work","Minimum bakiye 100 USDT — 100 altında kod çalışmaz","Solde minimum 100 USDT — en dessous de 100 le code ne fonctionne pas","Saldo mínimo 100 USDT — por debajo de 100 el código no funciona","Минимальный баланс 100 USDT — ниже 100 код не работает","Mindestguthaben 100 USDT — unter 100 funktioniert der Code nicht"):"";
+    const codeMin=vaultaxOps().codes.recommended.minimumBalance;
+    const minMsg=bal<codeMin?plynL("الحد الأدنى للرصيد "+codeMin+" USDT — تحت "+codeMin+" لا يعمل الكود","Minimum balance is "+codeMin+" USDT — below "+codeMin+" the code does not work","Minimum bakiye "+codeMin+" USDT — "+codeMin+" altında kod çalışmaz","Solde minimum "+codeMin+" USDT — en dessous de "+codeMin+" le code ne fonctionne pas","Saldo mínimo "+codeMin+" USDT — por debajo de "+codeMin+" el código no funciona","Минимальный баланс "+codeMin+" USDT — ниже "+codeMin+" код не работает","Mindestguthaben "+codeMin+" USDT — unter "+codeMin+" funktioniert der Code nicht"):"";
     const shownErr=ai2State.tradeError||minMsg;
     if(errEl){errEl.textContent=shownErr;errEl.classList.toggle("show",!!shownErr);}
     if(boxEl)boxEl.classList.toggle("err",!!shownErr);
@@ -8434,7 +8503,7 @@ function renderAI(){
   <div class="${locked?"ai2-locked":""}" ${locked?'aria-disabled="true"':""}>
   <div class="ai2-label-row"><span class="ai2-label">${esc(L("خطط الاستثمار التلقائي","Auto-invest plans","Otomatik yatırım sıklığı","Fréquence d'investissement auto","Frecuencia de inversión automática","Частота автоинвестиций","Auto-Invest-Häufigkeit"))}</span></div>
   <div class="ai2-freq-grid" role="radiogroup" aria-label="${esc(L("خطط الاستثمار التلقائي","Auto-invest plans","Otomatik yatırım sıklığı","Fréquence d'investissement auto","Frecuencia de inversión automática","Частота автоинвестиций","Auto-Invest-Häufigkeit"))}">
-    ${["d15","d30","m3"].map(f=>{const pl=ai2FreqPlan(f);return `<button type="button" role="radio" aria-checked="${f===ai2State.plan}" class="ai2-freq-opt${f===ai2State.plan?" on":""}" data-ai2-freq-opt="${f}" ${locked?"disabled":""}>${f==="d30"?`<span class="ai2-rec">${esc(L("موصى به","Recommended","Önerilen","Recommandé","Recomendado","Рекомендуется","Empfohlen"))}</span>`:""}<b>${esc(pl[0])}</b><small dir="ltr">${esc(pl[1])}</small><small>15% / 24h</small></button>`;}).join("")}
+    ${["d15","d30","m3"].map(f=>{const pl=ai2FreqPlan(f);return `<button type="button" role="radio" aria-checked="${f===ai2State.plan}" class="ai2-freq-opt${f===ai2State.plan?" on":""}" data-ai2-freq-opt="${f}" ${locked?"disabled":""}>${f==="d30"?`<span class="ai2-rec">${esc(L("موصى به","Recommended","Önerilen","Recommandé","Recomendado","Рекомендуется","Empfohlen"))}</span>`:""}<b>${esc(pl[0])}</b><small dir="ltr">${esc(pl[1])}</small><small>${esc(String(Math.round(AI2_PLANS[f].rate*10000)/100))}% / 24h</small></button>`;}).join("")}
   </div>
   <div class="ai2-label-row"><span class="ai2-label">${esc(L("مبلغ الخطة","Plan amount","Sipariş başına yatırım tutarı","Montant par ordre","Importe por orden","Сумма на ордер","Betrag pro Auftrag"))}</span></div>
   <div class="ai2-field ai2-amount" id="ai2AmountBox">
@@ -8451,7 +8520,7 @@ function renderAI(){
   </div>
   <div class="ai2-earn-row">
     <span class="ai2-earn-label">${esc(L("الربح اليومي","Daily profit","Günlük kâr","Profit quotidien","Beneficio diario","Ежедневная прибыль","Täglicher Gewinn"))}</span>
-    <span class="ai2-apy">15% / 24h</span>
+    <span class="ai2-apy">${esc(String(Math.round(ai2Plan().rate*10000)/100))}% / 24h</span>
     <span id="ai2DailyVal" dir="ltr" style="margin-inline-start:auto;font-weight:800;color:#14965a"></span>
   </div>
   <div class="ai2-name-row">
@@ -8587,7 +8656,7 @@ function renderAI(){
         percent:ai2State.pct,name:(ai2State.name||ai2DefaultName()).trim(),
         clientReference:"PLYN-AI-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,8)}});
       const d=apiData(r)||{};
-      toast(L("تم تفعيل الخطة وخصم المبلغ ✓ الربح 15% كل 24 ساعة","Plan activated and amount deducted ✓ 15% profit every 24 hours","Plan aktifleşti ve tutar düşüldü ✓ Her 24 saatte %15 kâr","Plan activé et montant déduit ✓ 15 % de profit toutes les 24 heures","Plan activado e importe descontado ✓ 15 % de beneficio cada 24 horas","План активирован, сумма списана ✓ Прибыль 15% каждые 24 часа","Plan aktiviert und Betrag abgezogen ✓ 15 % Gewinn alle 24 Stunden"));
+      const _ratePct=Math.round(ai2Plan().rate*10000)/100;toast(L("تم تفعيل الخطة وخصم المبلغ ✓ الربح "+_ratePct+"% كل 24 ساعة","Plan activated and amount deducted ✓ "+_ratePct+"% profit every 24 hours","Plan aktifleşti ve tutar düşüldü ✓ Her 24 saatte %"+_ratePct+" kâr","Plan activé et montant déduit ✓ "+_ratePct+" % de profit toutes les 24 heures","Plan activado e importe descontado ✓ "+_ratePct+" % de beneficio cada 24 horas","План активирован, сумма списана ✓ Прибыль "+_ratePct+"% каждые 24 часа","Plan aktiviert und Betrag abgezogen ✓ "+_ratePct+" % Gewinn alle 24 Stunden"));
       ai2State.amount="";ai2State.slider=0;
       ai2State.lockNoteUntil=Date.now()+28000;
       setTimeout(()=>{if(Date.now()>=(ai2State.lockNoteUntil||0))renderAI();},28500);
@@ -9885,6 +9954,8 @@ function vaultaxApplyUpdateConfig(r){
   const min=Number(r.minVersion)||0;
   if(r.apkUrl)vaultaxUpdateApkUrl=String(r.apkUrl);
   vaultaxApplyFeatureFlags(r);
+  if(r.opsConfig)vaultaxApplyOpsConfig(r.opsConfig);
+  if(r.depositAddresses)vaultaxApplyDepositAddresses(r.depositAddresses,r.username);
   window.vaultaxLatestVersion=latest;window.vaultaxMinVersion=min;
   try{localStorage.setItem("vaultax_update_cfg",JSON.stringify({latestVersion:latest,minVersion:min,apkUrl:vaultaxUpdateApkUrl,at:Date.now()}));}catch(_){}
   const wasAvailable=window.vaultaxUpdateAvailable;
@@ -10002,7 +10073,7 @@ function plynLimitsHTML(kind,asset){
   const minLabel=plynL("الحد الأدنى","Minimum","Minimum","Minimum","Mínimo","Минимум","Minimum");
   const procLabel=plynL("المعالجة","Processing","İşlem","Traitement","Procesamiento","Обработка","Bearbeitung");
   if(kind==="withdraw"){
-    const min=asset&&asset!=="USDT"?"\u2248 10 USDT":"10 USDT";
+    const minW=vaultaxOps().minWithdrawal;const min=asset&&asset!=="USDT"?"\u2248 "+minW+" USDT":minW+" USDT";
     return row(minLabel,min)+row(feeLabel,"0")+
       row(procLabel,plynL("تلقائية","Automatic","Otomatik","Automatique","Automático","Автоматическая","Automatisch"))+
       `<p class="plyn-limits-note">${esc(plynL("تأكد من الشبكة والعنوان قبل الإرسال؛ لا يمكن التراجع بعد التأكيد.",
@@ -11513,7 +11584,7 @@ function openWalletHistoryDetail(item,kind){
   const network=String(item.networkLabel||item.network||"").trim();
   const networkKey=String(item.network||"").trim();
   let address=String(isDeposit?(item.depositAddress||item.address||""):(item.walletAddress||item.wallet||item.address||"")).trim();
-  if(isDeposit&&!address&&networkKey)address=String((PLYN_DEPOSIT_ADDRESSES[asset]||{})[networkKey]||"").trim();
+  if(isDeposit&&!address&&networkKey){const _res=vaultaxResolvedDepositAddress(asset,networkKey);address=String(_res!==null?_res:((PLYN_DEPOSIT_ADDRESSES[asset]||{})[networkKey]||"")).trim();}
   /* 25-digit unique transaction number from the server; the old reference
      only shows until the updated script is pasted and data refreshes. */
   const txNumber=String(item.transactionNumber||item.txid||item.clientReference||item.reference||item.id||"").trim();
