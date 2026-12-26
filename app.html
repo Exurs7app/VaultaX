@@ -9384,7 +9384,7 @@ function vaultaxOpenApk(url){
 let vaultaxUpdateState={phase:"idle",latest:0,min:0,force:false,
   downloaded:0,total:0,startedAt:0,autoStartedFor:0,displayPct:0};
 let vaultaxUpdateProgressTimer=0;
-/* احمد-approved capped progress: rise 1 -> 80 over four seconds,
+/* احمد-approved capped progress: rise 1 -> 80 over twelve seconds,
    then map the real downloaded fraction onto 80 -> 99.
    100 appears only when the APK is fully downloaded + verified.
    Size and ETA below always use the real byte counts. */
@@ -9392,10 +9392,10 @@ function vaultaxUpdateDisplayPct(st){
   if(st.phase==="downloaded"||st.phase==="permission")return 100;
   if(st.phase!=="downloading")return Math.max(0,Math.min(99,st.displayPct||0));
   const elapsed=st.startedAt?Math.max(0,Date.now()-st.startedAt):0;
-  const t=Math.min(1,elapsed/4000);
+  const t=Math.min(1,elapsed/12000);
   const fast=1+79*(1-Math.pow(1-t,3));
   let mapped=fast;
-  if(elapsed>=4000){
+  if(elapsed>=12000){
     mapped=80;
     if(st.total>0&&st.downloaded>0)
       mapped=80+19*Math.min(1,st.downloaded/st.total);
