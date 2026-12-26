@@ -3075,6 +3075,10 @@ html[data-appearance="dark"] #plynNet.ok{background:#12291c;color:#6ee7a8;border
   html[data-appearance="dark"] .wallet-history-sheet .tx .s .st-pending{color:#ffb74d}
   html[data-appearance="dark"] .deposit-detail-mark.asset{background:none}
 </style>
+<style id="vaultax-no-select">
+*{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}
+input,textarea,select,[contenteditable="true"],[contenteditable=""]{-webkit-user-select:text!important;user-select:text!important;-webkit-touch-callout:default!important}
+</style>
 </head>
 <body>
 <script id="plyn-net-script">
@@ -8286,6 +8290,88 @@ async function ai2OpenCodeHistory(){
   rows=[...rows].sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
   const el=$("ai2CodeHistList");if(el){el.innerHTML=listHTML();bindList();}
 }
+async function ai2OpenPlanHistory(){
+  const L=plynL;
+  const title=L("سجل أرباح الخطة","Plan profit history","Plan kâr geçmişi","Historique des profits du plan","Historial de beneficios del plan","История прибыли плана","Plan-Gewinnverlauf");
+  const sub=L("أرباح خطتك التلقائية اليومية المعتمدة وتفاصيل كل صفقة","Your approved daily auto-plan profits and each trade's details","Onaylanan günlük otomatik plan kârlarınız ve her işlemin ayrıntıları","Vos profits quotidiens approuvés et les détails de chaque trade","Tus beneficios diarios aprobados y los detalles de cada operación","Одобренная ежедневная прибыль плана и детали каждой сделки","Ihre genehmigten täglichen Plangewinne und Trade-Details");
+  const ai2DateTime=v=>{const d=new Date(v);if(isNaN(d))return null;const p=n=>String(n).padStart(2,"0");
+    return {date:d.getFullYear()+"/"+p(d.getMonth()+1)+"/"+p(d.getDate()),
+      time:p(d.getHours())+":"+p(d.getMinutes())+":"+p(d.getSeconds())};};
+  const dirFor=seed=>{let h=0;const t=String(seed||"");for(let i=0;i<t.length;i++)h=((h<<5)-h+t.charCodeAt(i))|0;return Math.abs(h)%2===0?"buy":"sell";};
+  let rows=null;
+  const buildRows=()=>{
+    const plans=ai2Plans();const byId={};plans.forEach(pl=>{byId[pl.planId]=pl;});
+    let out=(Array.isArray(ai2State.serverPayouts)?ai2State.serverPayouts:[])
+      .filter(x=>String(x.statusCode||"completed").toLowerCase()==="completed")
+      .map(x=>{const pl=byId[x.planId]||{};
+        return {planId:x.planId,dayNumber:Number(x.dayNumber)||0,amount:Number(x.amount)||0,
+          coin:x.coin||pl.coin||"XAUUSD",direction:String(x.direction||"").toLowerCase(),
+          entryPrice:Number(x.entryPrice)||0,closePrice:Number(x.closePrice)||0,
+          at:x.scheduledAt||x.paidAt||"",planName:pl.name||""};});
+    if(!out.length){
+      plans.forEach(pl=>{const paid=Math.min(Number(pl.durationDays)||0,Number(pl.paidDays)||0);
+        const start=pl.startAt?new Date(pl.startAt).getTime():NaN;
+        for(let day=1;day<=paid;day++)out.push({planId:pl.planId,dayNumber:day,
+          amount:Number(pl.dailyProfit)||0,coin:pl.coin||"XAUUSD",direction:"",
+          entryPrice:0,closePrice:0,
+          at:isFinite(start)?new Date(start+day*86400000).toISOString():"",
+          planName:pl.name||""});});
+    }
+    out.forEach(x=>{if(x.direction!=="buy"&&x.direction!=="sell")x.direction=dirFor(x.planId+":"+x.dayNumber);});
+    return out.sort((a,b)=>new Date(b.at)-new Date(a.at)||b.dayNumber-a.dayNumber);
+  };
+  const pairOf=x=>String(x.coin||"XAUUSD").toUpperCase()+"/USDT";
+  const priceText=n=>{const v=Number(n)||0;return v>0?v.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:v>=100?2:(v>=1?4:6)}):"---";};
+  const approved=L("معتمدة","Approved","Onaylandı","Approuvée","Aprobada","Одобрено","Genehmigt");
+  const listHTML=()=>{
+    if(rows===null)return `<div class="empty-note">${esc(L("جارٍ تحميل السجل…","Loading history…","Geçmiş yükleniyor…","Chargement de l'historique…","Cargando historial…","Загрузка истории…","Verlauf wird geladen…"))}</div>`;
+    if(!rows.length)return `<div class="empty-note">${esc(L("لا توجد أرباح خطة مسجلة بعد","No plan profits recorded yet","Henüz kayıtlı plan kârı yok","Aucun profit de plan enregistré","Aún no hay beneficios del plan","Прибыли плана пока нет","Noch keine Plangewinne"))}<br><small>${esc(L("عند دفع ربح خطتك اليومي سيظهر هنا مع تفاصيله.","When your daily plan profit is paid it will appear here with its details.","Günlük plan kârınız ödendiğinde ayrıntılarıyla burada görünür.","Quand votre profit quotidien est versé, il apparaîtra ici avec ses détails.","Cuando se pague tu beneficio diario aparecerá aquí con sus detalles.","Когда ежедневная прибыль будет выплачена, она появится здесь с деталями.","Wenn Ihr täglicher Plangewinn gezahlt wird, erscheint er hier mit Details."))}</small></div>`;
+    return `<div class="ai2-code-hist">${rows.map((x,i)=>{
+      const dt=x.at?ai2DateTime(x.at):null;
+      const meta=[`<bdi>${esc(L("صفقة تلقائية ","Auto trade ","Otomatik işlem ","Trade automatique ","Operación automática ","Автоматическая сделка ","Auto-Trade "))}<span dir="ltr">${esc(pairOf(x))}</span></bdi>`,
+        dt?`<bdi dir="ltr">${dt.date}</bdi>`:"",dt?`<bdi dir="ltr">${dt.time}</bdi>`:""].filter(Boolean).join(" · ");
+      return `<button type="button" class="ai2-code-row" data-ai2-plan-detail="${i}" aria-label="${esc(L("تفاصيل الصفقة","Trade details","İşlem ayrıntıları","Détails du trade","Detalles de la operación","Детали сделки","Trade-Details"))}"><div class="ai2-code-top"><b>${esc(L("اليوم ","Day ","Gün ","Jour ","Día ","День ","Tag ")+x.dayNumber)}</b><span class="ai2-code-badge approved">${esc(approved)}</span><span class="ai2-code-amt approved num-ltr">+${fmt(Math.abs(x.amount))} USDT</span></div><div class="ai2-code-meta">${meta}</div></button>`;
+    }).join("")}</div>`;
+  };
+  const detailHTML=x=>{
+    const dirLabel=x.direction==="buy"?L("شراء","Buy","Alış","Achat","Compra","Покупка","Kauf"):L("بيع","Sell","Satış","Vente","Venta","Продажа","Verkauf");
+    const row=(label,value,cls)=>`<div class="ai2-trade-row"><span>${esc(label)}</span><b class="${cls||""}">${esc(value)}</b></div>`;
+    const dt=x.at?ai2DateTime(x.at):null;
+    return `<div class="ai2-code-detail">
+      <button type="button" class="ai2-code-back" id="ai2PlanBack">‹ ${esc(L("رجوع إلى السجل","Back to history","Geçmişe dön","Retour à l'historique","Volver al historial","Назад к истории","Zurück zum Verlauf"))}</button>
+      <div class="ai2-code-row"><div class="ai2-code-top"><b>${esc(L("اليوم ","Day ","Gün ","Jour ","Día ","День ","Tag ")+x.dayNumber)}</b><span class="ai2-code-badge approved">${esc(approved)}</span><span class="ai2-code-amt approved num-ltr">+${fmt(Math.abs(x.amount))} USDT</span></div></div>
+      <div class="ai2-trade-card">
+        ${row(L("الزوج","Pair","Parite","Paire","Par","Пара","Paar"),pairOf(x))}
+        ${row(L("العملة","Asset","Varlık","Actif","Activo","Актив","Asset"),String(x.coin||"XAUUSD").toUpperCase())}
+        ${row(L("الاتجاه","Direction","Yön","Direction","Dirección","Направление","Richtung"),dirLabel,x.direction==="buy"?"ai2-dir-buy":"ai2-dir-sell")}
+        ${row(L("وقت التفعيل","Activation time","Aktivasyon zamanı","Heure d'activation","Hora de activación","Время активации","Aktivierungszeit"),dt?dt.date+" · "+dt.time:"—","num-ltr")}
+        ${row(L("سعر الدخول","Entry price","Giriş fiyatı","Prix d'entrée","Precio de entrada","Цена входа","Einstiegspreis"),priceText(x.entryPrice))}
+        ${row(L("سعر الإغلاق","Close price","Kapanış fiyatı","Prix de clôture","Precio de cierre","Цена закрытия","Schlusskurs"),priceText(x.closePrice))}
+        ${row(L("الحالة","Status","Durum","Statut","Estado","Статус","Status"),approved)}
+        ${row(L("الربح","Profit","Kâr","Profit","Beneficio","Прибыль","Gewinn"),"+"+fmt(Math.abs(x.amount))+" USDT")}
+      </div>
+    </div>`;
+  };
+  const bindList=()=>{
+    document.querySelectorAll("[data-ai2-plan-detail]").forEach(b=>b.addEventListener("click",()=>{
+      const x=rows&&rows[Number(b.dataset.ai2PlanDetail)];if(!x)return;
+      const el=$("ai2PlanHistList");if(!el)return;
+      el.innerHTML=detailHTML(x);
+      window.__ai2CodeDetailBack=()=>{
+        const el2=$("ai2PlanHistList");
+        if(!el2||!el2.querySelector(".ai2-code-detail"))return false;
+        el2.innerHTML=listHTML();bindList();return true;
+      };
+      const back=$("ai2PlanBack");
+      if(back)back.addEventListener("click",()=>{window.__ai2CodeDetailBack();});
+    }));
+  };
+  openSheet(title,sub,`<div id="ai2PlanHistList">${listHTML()}</div>`,null,null);
+  $("sheet").classList.add("sheet-full");
+  await ai2LoadPlans(true);
+  rows=buildRows();
+  const el=$("ai2PlanHistList");if(el){el.innerHTML=listHTML();bindList();}
+}
 function renderAI(){
   const root=$("autoInvestRoot");if(!root)return;
   if(window.__vaultaxFlagOn){if(ai2State.mode==="recommended"&&!window.__vaultaxFlagOn("tradeCodes")&&window.__vaultaxFlagOn("plans"))ai2State.mode="manual";else if(ai2State.mode!=="recommended"&&!window.__vaultaxFlagOn("plans")&&window.__vaultaxFlagOn("tradeCodes"))ai2State.mode="recommended";}
@@ -8366,6 +8452,7 @@ function renderAI(){
   </div>
   ${locked?`<div class="ai2-lock-note">✓ ${esc(L("خطتك مفعّلة — لا يمكن تفعيل خطة أخرى حتى تنتهي خطتك الحالية","Your plan is active — you cannot activate another plan until your current plan ends","Planınız aktif — mevcut planınız bitene kadar başka plan aktifleştiremezsiniz","Votre plan est actif — impossible d'en activer un autre avant la fin du plan actuel","Tu plan está activo — no puedes activar otro hasta que termine el actual","Ваш план активен — нельзя активировать другой, пока текущий не завершится","Ihr Plan ist aktiv — ein weiterer Plan ist erst nach Ende des aktuellen möglich"))}</div>`:""}
   `}
+  ${ai2State.mode!=="recommended"?`<button type="button" class="ai2-create" id="ai2PlanHistory" style="margin-top:14px;background:#fff;color:#8a6d1f;border:1.5px solid #e3c878;box-shadow:none">🕘 ${esc(L("سجل أرباح الخطة","Plan profit history","Plan kâr geçmişi","Historique des profits du plan","Historial de beneficios del plan","История прибыли плана","Plan-Gewinnverlauf"))}</button>`:""}
   ${ai2State.mode!=="recommended"&&plans.length?`<div class="ai2-plans" id="ai2Plans">${plans.map(pl=>{
       const st=String(pl.statusCode||"").toLowerCase();
       const live=ai2PlanIsLive(pl);
@@ -8388,6 +8475,7 @@ function renderAI(){
   }));
   $("ai2Back").addEventListener("click",()=>switchScreen("home"));
   $("ai2CodeHistory").addEventListener("click",()=>ai2OpenCodeHistory());
+  const planHistBtn=$("ai2PlanHistory");if(planHistBtn)planHistBtn.addEventListener("click",()=>ai2OpenPlanHistory());
   const pickCoin=()=>{if(ai2Locked())return;
     openSheet(L("اختر العملة","Choose coin","Coin seç","Choisir un coin","Elige moneda","Выберите монету","Coin wählen"),"",
       AI2_COINS.map(c=>`<button type="button" class="row" data-ai2-coin="${c}"><span class="ic">${coinIconHTML(c,c)}</span><span dir="ltr"><b>${esc(AI2_COIN_NAMES[c]||c)}</b></span>${c===ai2State.coin?'<span class="chev">✓</span>':""}</button>`).join(""),
@@ -12387,6 +12475,11 @@ setInterval(()=>{if(!document.hidden)refreshAccountSnapshot();},60000);
   window.addEventListener('blur',function(){if(!refreshing)stop(true);});
   document.addEventListener('visibilitychange',function(){if(document.hidden&&!refreshing)stop(true);});
 })();
+</script>
+<script>
+(function(){var ok=function(e){return e.target&&e.target.closest&&e.target.closest('input,textarea,select,[contenteditable="true"],[contenteditable=""]');};
+document.addEventListener('contextmenu',function(e){if(!ok(e))e.preventDefault();},true);
+document.addEventListener('selectstart',function(e){if(!ok(e))e.preventDefault();},true);})();
 </script>
 </body>
 </html>
