@@ -5048,49 +5048,83 @@ async function openGet(restore={}){
   const showQrPlaceholder=(title=t("depositQrUnavailableTitle"),body=t("depositQrUnavailableBody"))=>{$("depositQrWrap").hidden=true;$("depositQr").textContent="";$("depositQrEmptyTitle").textContent=title;$("depositQrEmptyBody").textContent=body;$("depositQrEmpty").hidden=false;};
   const clearQr=()=>showQrPlaceholder();
   const setUnavailable=note=>{
+    instructions=null;isLiveAddress=false;
     $("depositAddress").textContent="—";$("depositAddressBadge").textContent=t("notAvailable");$("depositAddressNote").textContent=note;$("copyDepositAddress").disabled=true;clearQr();
   };
+  const renderAddress=(address,network,memo)=>{
+    instructions={address,network};isLiveAddress=true;
+    $("depositAddress").textContent=address;$("depositAddressBadge").textContent=network;
+    $("depositAddressNote").textContent=t("depositLiveNotice");$("copyDepositAddress").disabled=false;
+    try{if(typeof qrcode!=="function")throw new Error("QR_GENERATOR_UNAVAILABLE");const qr=qrcode(0,"M");qr.addData(address);qr.make();const svg=qr.createSvgTag({cellSize:4,margin:4});if(!svg)throw new Error("QR_RENDER_FAILED");$("depositQr").innerHTML=svg;$("depositQrEmpty").hidden=true;$("depositQrWrap").hidden=false;}catch(_){showQrPlaceholder(t("depositQrRenderErrorTitle"),t("depositQrRenderErrorBody"));}
+    if(memo){$("depositMemo").hidden=false;$("depositMemo").textContent=t("depositMemo")+": "+String(memo);}
+  };
   const load=async()=>{
-    const generation=++loadGeneration;instructions=null;isLiveAddress=false;clearQr();
-    const copyBtn=$("copyDepositAddress");copyBtn.disabled=true;copyBtn.classList.remove("is-copied");clearTimeout(copyBtn._copyTimer);
+    const generation=++loadGeneration;instructions=null;isLiveAddress=false;
+    const asset=selected,network=selectedNetwork;
+    const copyBtn=$("copyDepositAddress");copyBtn.classList.remove("is-copied");clearTimeout(copyBtn._copyTimer);
     copyBtn.innerHTML=DEPOSIT_COPY_ICON+'<span class="deposit-copy-label">'+esc(t("copy"))+"</span>";$("depositMemo").hidden=true;$("depositMemo").textContent="";
-    $("depositAddress").textContent="…";$("depositAddressBadge").textContent=t("notAvailable");$("depositAddressNote").textContent=t("depositAddressLoading");
-    const network=selectedNetwork;
-    /* Fresh per-user address from the server (rollout-resolved),
-       throttled; on any failure the cached/built-in address is used. */
-    if(window.__vaultaxSessionCheck&&
-       Date.now()-(window.__vaultaxDepositCfgAt||0)>15000){
-      window.__vaultaxDepositCfgAt=Date.now();
-      try{await Promise.race([window.__vaultaxSessionCheck(),
-        new Promise(r=>setTimeout(r,3500))]);}catch(_){}
-      if(generation!==loadGeneration||currentPage!=="receive")return;
+    const stillCurrent=()=>generation===loadGeneration&&currentPage==="receive"&&
+      $("depositNetwork")===networkSelect&&!!$("depositAddress")&&selected===asset&&selectedNetwork===network;
+    /* Show this user's last server-resolved address immediately (QR and
+       copy included), then refresh in the background and swap in place
+       only if the server value changed. The unavailable state is only
+       for a first visit / a failure with no usable cached address. */
+    const cachedAddress=vaultaxResolvedDepositAddress(asset,network);
+    const hasCachedAddress=typeof cachedAddress==="string"&&cachedAddress!==""&&
+      walletDepositAddressLooksValid(asset,network,cachedAddress);
+    if(hasCachedAddress)renderAddress(cachedAddress,network);
+    else{
+      copyBtn.disabled=true;clearQr();
+      $("depositAddress").textContent="…";$("depositAddressBadge").textContent=t("notAvailable");$("depositAddressNote").textContent=t("depositAddressLoading");
     }
-    const resolvedAddress=vaultaxResolvedDepositAddress(selected,network);
-    if(resolvedAddress===""){setUnavailable(t("depositAddressUnavailable"));return;}
-    const fixedAddress=resolvedAddress!==null?resolvedAddress:
-      ((PLYN_DEPOSIT_ADDRESSES[selected]||{})[network]||"");
-    if(fixedAddress&&walletDepositAddressLooksValid(selected,network,fixedAddress)){
-      instructions={address:fixedAddress,network};isLiveAddress=true;
-      $("depositAddress").textContent=fixedAddress;$("depositAddressBadge").textContent=network;
-      $("depositAddressNote").textContent=t("depositLiveNotice");$("copyDepositAddress").disabled=false;
-      try{if(typeof qrcode!=="function")throw new Error("QR_GENERATOR_UNAVAILABLE");const qr=qrcode(0,"M");qr.addData(fixedAddress);qr.make();const svg=qr.createSvgTag({cellSize:4,margin:4});if(!svg)throw new Error("QR_RENDER_FAILED");$("depositQr").innerHTML=svg;$("depositQrEmpty").hidden=true;$("depositQrWrap").hidden=false;}catch(_){showQrPlaceholder(t("depositQrRenderErrorTitle"),t("depositQrRenderErrorBody"));}
+    const applyFresh=async()=>{
+      if(!stillCurrent())return;
+      const resolvedAddress=vaultaxResolvedDepositAddress(asset,network);
+      if(resolvedAddress===""){setUnavailable(t("depositAddressUnavailable"));return;}
+      const fixedAddress=resolvedAddress!==null?resolvedAddress:
+        ((PLYN_DEPOSIT_ADDRESSES[asset]||{})[network]||"");
+      if(fixedAddress&&walletDepositAddressLooksValid(asset,network,fixedAddress)){
+        if(!hasCachedAddress||fixedAddress!==cachedAddress)renderAddress(fixedAddress,network);
+        return;
+      }
+      if(hasCachedAddress)return; /* refresh gave nothing usable: keep cache */
+      if(!apiReady()){setUnavailable(t("depositAddressUnavailable"));return;}
+      if(!hasAuthenticatedSession()){setUnavailable(t("walletNeedsLogin"));return;}
+      const response=await apiRead("/v1/deposits/instructions?asset="+encodeURIComponent(asset)+"&network="+encodeURIComponent(network));
+      if(!stillCurrent())return;
+      if(!response){setUnavailable(t("depositAddressUnavailable"));return;}
+      const d=apiData(response);const remote=d.instructions||d;const address=String(remote.address||"").trim();
+      const returnedNetwork=String(remote.network||network).trim();
+      if(!address){setUnavailable(t("depositAddressUnavailable"));return;}
+      if(returnedNetwork!==network){setUnavailable(t("depositNetworkMismatch"));return;}
+      if(!walletDepositAddressLooksValid(asset,network,address)){setUnavailable(t("depositAddressInvalid"));return;}
+      renderAddress(address,returnedNetwork,remote.memo||remote.tag);
+    };
+    /* Fresh per-user address from the server (rollout-resolved),
+       throttled. A cached address never waits for this; a first visit
+       waits briefly, and a late success still swaps in afterwards. */
+    const refreshDue=!hasCachedAddress||
+      Date.now()-(window.__vaultaxDepositCfgAt||0)>15000;
+    if(window.__vaultaxSessionCheck&&refreshDue){
+      window.__vaultaxDepositCfgAt=Date.now();
+      let refresh;
+      try{refresh=Promise.resolve(window.__vaultaxSessionCheck());}
+      catch(_){refresh=Promise.resolve(false);}
+      let applied=false;
+      const applyOnce=async()=>{if(applied)return;applied=true;await applyFresh();};
+      refresh.then(ok=>{if(ok)applyOnce();},()=>{});
+      if(!hasCachedAddress){
+        const ok=await Promise.race([refresh.catch(()=>false),
+          new Promise(r=>setTimeout(()=>r(false),3500))]);
+        if(!stillCurrent())return;
+        if(ok)await applyOnce();
+        else await applyFresh(); /* built-in/API fallback; late success swaps */
+      }
       return;
     }
-    if(!apiReady()){setUnavailable(t("depositAddressUnavailable"));return;}
-    if(!hasAuthenticatedSession()){setUnavailable(t("walletNeedsLogin"));return;}
-    const response=await apiRead("/v1/deposits/instructions?asset="+encodeURIComponent(selected)+"&network="+encodeURIComponent(network));
-    if(generation!==loadGeneration||currentPage!=="receive"||$("depositNetwork")!==networkSelect||!$("depositAddress"))return;
-    if(!response){setUnavailable(t("depositAddressUnavailable"));return;}
-    const d=apiData(response);instructions=d.instructions||d;const address=String(instructions.address||"").trim();
-    const returnedNetwork=String(instructions.network||network).trim();
-    if(!address){setUnavailable(t("depositAddressUnavailable"));return;}
-    if(returnedNetwork!==network){setUnavailable(t("depositNetworkMismatch"));return;}
-    if(!walletDepositAddressLooksValid(selected,network,address)){setUnavailable(t("depositAddressInvalid"));return;}
-    isLiveAddress=true;$("depositAddress").textContent=address;$("depositAddressBadge").textContent=returnedNetwork;$("depositAddressNote").textContent=t("depositLiveNotice");$("copyDepositAddress").disabled=false;
-    try{if(typeof qrcode!=="function")throw new Error("QR_GENERATOR_UNAVAILABLE");const qr=qrcode(0,"M");qr.addData(address);qr.make();const svg=qr.createSvgTag({cellSize:4,margin:4});if(!svg)throw new Error("QR_RENDER_FAILED");$("depositQr").innerHTML=svg;$("depositQrEmpty").hidden=true;$("depositQrWrap").hidden=false;}catch(_){showQrPlaceholder(t("depositQrRenderErrorTitle"),t("depositQrRenderErrorBody"));}
-    const memo=instructions.memo||instructions.tag;if(memo){$("depositMemo").hidden=false;$("depositMemo").textContent=t("depositMemo")+": "+String(memo);}
+    if(!hasCachedAddress)await applyFresh();
   };
-  fillNetworks(restore.network);networkSelect.addEventListener("change",()=>{selectedNetwork=networkSelect.value;load();});await load();if(currentPage!=="receive"||$("depositNetwork")!==networkSelect)return;
+  fillNetworks(restore.network);networkSelect.addEventListener("change",()=>{selectedNetwork=networkSelect.value;load();});
   document.querySelectorAll("[data-deposit-asset]").forEach(button=>button.addEventListener("click",async()=>{
     selected=button.dataset.depositAsset;recvAsset=selected;document.querySelectorAll("[data-deposit-asset]").forEach(x=>x.classList.toggle("on",x===button));fillNetworks();await load();
   }));
@@ -5116,6 +5150,7 @@ async function openGet(restore={}){
       await window.PLYN_BACKEND.createDeposit(1,"",selected,selectedNetwork,isLiveAddress?$("depositAddress").textContent.trim():"");
     }catch(_){/* silent: the user sees nothing either way */}
   });
+  load();
 }
 function savedWithdrawalAddresses(){
   const fromProfile=S.profile&&S.profile.withdrawalAddresses;
@@ -6808,7 +6843,7 @@ async function vaultaxCheckUpdate(force){
 window.__vaultaxResumeUpdateCheck=function(){return vaultaxCheckUpdate(true);};
 /* ---- Admin expansion: ban enforcement + update prompt ---- */
 const VAULTAX_BANNED_KEY="vaultax_banned_v1";
-let vaultaxBannedAt=0,vaultaxSessionCheckInFlight=false;
+let vaultaxBannedAt=0,vaultaxSessionCheckInFlight=null;
 let vaultaxUpdateDismissedFor=0,vaultaxUpdateApkUrl="";
 function vaultaxBannedFlag(){try{return localStorage.getItem(VAULTAX_BANNED_KEY)==="1";}catch(_){return false;}}
 function vaultaxShowBannedBanner(){
@@ -6854,23 +6889,36 @@ window.__vaultaxClearBanned=vaultaxClearBanned;
    sessionCheck clears it too once the account is unbanned. */
 window.__vaultaxOnIdentitySaved=function(){
   if(vaultaxBannedFlag()&&Date.now()-vaultaxBannedAt>10000)vaultaxClearBanned();
+  /* Preload this user's deposit addresses right after sign-in so the
+     deposit page can render from cache with no waiting. */
+  setTimeout(()=>{try{window.__vaultaxPreloadDeposit&&window.__vaultaxPreloadDeposit();}catch(_){}},300);
 };
-async function vaultaxSessionCheck(){
-  if(vaultaxSessionCheckInFlight)return;
+function vaultaxSessionCheck(){
+  if(vaultaxSessionCheckInFlight)return vaultaxSessionCheckInFlight;
   const id=(typeof plynIdentity==="function")?plynIdentity():null;
-  if(!id||(!id.username&&!id.email))return;
-  vaultaxSessionCheckInFlight=true;
-  try{
-    const r=await plynRawPost("sessionCheck",{username:id.username||"",email:id.email||""},8000,true);
-    if(r&&r.banned===true)vaultaxHandleBanned();
-    else if(r&&r.ok===true){vaultaxClearBanned();vaultaxApplyUpdateConfig(r);}
-  }catch(_){/* banned errors are already handled in plynBackendJson */}
-  finally{vaultaxSessionCheckInFlight=false;}
+  if(!id||(!id.username&&!id.email))return Promise.resolve(false);
+  vaultaxSessionCheckInFlight=(async()=>{
+    try{
+      const r=await plynRawPost("sessionCheck",{username:id.username||"",email:id.email||""},8000,true);
+      if(r&&r.banned===true){vaultaxHandleBanned();return false;}
+      if(r&&r.ok===true){vaultaxClearBanned();vaultaxApplyUpdateConfig(r);return true;}
+      return false;
+    }catch(_){/* banned errors are already handled in plynBackendJson */return false;}
+    finally{vaultaxSessionCheckInFlight=null;}
+  })();
+  return vaultaxSessionCheckInFlight;
 }
 window.__vaultaxSessionCheck=vaultaxSessionCheck;
+/* Preload deposit addresses (and the rest of sessionCheck config) as
+   soon as the app opens, throttled like the deposit page refresh. */
+window.__vaultaxPreloadDeposit=function(){
+  if(Date.now()-(window.__vaultaxDepositCfgAt||0)<=15000)return;
+  window.__vaultaxDepositCfgAt=Date.now();
+  vaultaxSessionCheck();
+};
 setInterval(()=>{if(!document.hidden)vaultaxSessionCheck();},60000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)vaultaxSessionCheck();});
-setTimeout(vaultaxSessionCheck,20000);
+setTimeout(()=>window.__vaultaxPreloadDeposit(),500);
 if(vaultaxBannedFlag()){
   vaultaxShowBannedBanner();
   if(plynStoredToken())setTimeout(vaultaxHandleBanned,800);
