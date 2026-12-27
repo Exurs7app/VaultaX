@@ -1556,6 +1556,11 @@
   .wallet-network-option[aria-selected="true"]{background:#fff9df;color:#4a401d}
   .wallet-network-option-check{display:grid;place-items:center;flex:none;width:20px;height:20px;border:1px solid #ded9ca;border-radius:50%;background:#fff;color:transparent;font-size:12px;font-weight:900;line-height:1}
   .wallet-network-option[aria-selected="true"] .wallet-network-option-check{border-color:#c6a749;background:#c6a749;color:#fff}
+  .wallet-network-option-name{font-weight:820}
+  .wallet-network-option-minimum{margin-inline-start:auto;color:#8b8792;font-size:11.5px;font-weight:650;white-space:nowrap}
+  .wallet-network-option[aria-selected="true"] .wallet-network-option-minimum{color:#7a6414}
+  html[data-appearance="dark"] .wallet-network-option-minimum{color:#aaa6b3!important}
+  html[data-appearance="dark"] .wallet-network-option[aria-selected="true"] .wallet-network-option-minimum{color:#e8d98a!important}
   .wallet-network-native{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;clip-path:inset(50%)!important}
   .wallet-network-native option{background:#fff;color:#35323d}
   .deposit-address-card{margin-top:13px;padding:14px;border:1px solid #ece8dc;border-radius:17px;background:linear-gradient(150deg,#fff 0%,#fffdf5 100%);box-shadow:0 8px 20px rgba(47,37,57,.04)}
@@ -1772,6 +1777,32 @@
   .wallet-deposit-page .deposit-note{margin-top:6px}
   .wallet-deposit-page .deposit-bottom-actions{padding:8px 0 4px}
   .wallet-deposit-page .wallet-asset-picker{padding-bottom:4px}
+  /* v65/v66 deposit: same interface, raised with tighter gaps + instructions */
+  .wallet-deposit-page{padding:calc(var(--inset-top) + 4px) 16px max(var(--inset-bottom),12px)}
+  .wallet-deposit-page .fp-head{padding:0}
+  .wallet-deposit-page .fp-title{font-size:24px}
+  .wallet-deposit-page .fp-sub{margin:3px 2px 8px;font-size:13px;line-height:1.45}
+  .wallet-deposit-page .fp-label{margin:8px 2px 6px;font-size:13px}
+  .wallet-deposit-page .wallet-asset-picker{padding:0 1px 2px}
+  .wallet-deposit-page .wallet-section-label{margin-top:10px}
+  .wallet-deposit-page .wallet-form-hint{margin:0 2px 6px}
+  .wallet-deposit-page .wallet-network-picker{margin:0}
+  .wallet-deposit-page .wallet-network-trigger{min-height:48px}
+  .wallet-deposit-page .deposit-address-card{margin-top:8px}
+  .wallet-deposit-page .deposit-qr-heading{margin:6px 2px 4px}
+  .wallet-deposit-page .deposit-qr-wrap{margin:6px auto 7px;padding:8px 9px 6px}
+  .wallet-deposit-page .deposit-address-line{margin-top:7px}
+  .wallet-deposit-page .deposit-note{margin-top:6px}
+  .deposit-instructions{margin-top:10px;padding:13px 14px 11px;border:1px solid #e7e4eb;border-radius:16px;background:#fff;box-shadow:0 6px 18px rgba(39,32,51,.04);color:#35323d}
+  .deposit-instructions h4{margin:0 0 8px;font-size:16px;font-weight:880;line-height:1.35;color:#2f2b22}
+  .deposit-instructions ol{margin:0;padding:0;list-style:none;display:grid;gap:7px}
+  .deposit-instructions li{display:grid;grid-template-columns:22px 1fr;align-items:start;gap:8px;font-size:12.5px;font-weight:650;line-height:1.65}
+  .deposit-instructions li::before{content:attr(data-step);display:grid;place-items:center;width:22px;height:22px;margin-top:1px;border-radius:50%;background:#ffcf00;color:#292300;font-size:11px;font-weight:900;line-height:1}
+  .wallet-deposit-page .deposit-bottom-actions{padding:12px 0 2px}
+  .wallet-deposit-page .deposit-confirm-button{min-height:38px;padding:8px 28px;font-size:12px}
+  html[data-appearance="dark"] .deposit-instructions{background:#17171a;border-color:#2e2e34;color:#ededed;box-shadow:none}
+  html[data-appearance="dark"] .deposit-instructions h4{color:#f4f4f5}
+  @media(max-width:370px){.wallet-deposit-page{padding-inline:14px}.wallet-deposit-page .deposit-qr{width:140px;height:140px}.deposit-instructions{padding:12px}.deposit-instructions li{font-size:12px}}
   /* Appearance picker: modern mini app-preview cards (system / dark / light) */
   .theme-row{padding:13px 10px!important;border:1px solid transparent;border-radius:18px;margin-bottom:6px;
     transition:background .2s ease,border-color .2s ease}
@@ -4995,6 +5026,11 @@ function vaultaxApplyDepositCatalog(raw,username){
   vaultaxDepositCatalog={user:String(username),entries};
   try{localStorage.setItem("vaultax_deposit_catalog",
     JSON.stringify({user:String(username),entries,at:Date.now()}));}catch(_){}
+  /* If the deposit page is open, rebuild its network list from the
+     fresh catalog at once instead of keeping the stale list built
+     when the page opened. */
+  try{if(typeof window.__vaultaxDepositCatalogUpdated==="function")
+    window.__vaultaxDepositCatalogUpdated();}catch(_){}
 }
 function vaultaxCatalogEntries(){
   const id=(typeof plynIdentity==="function")?plynIdentity():null;
@@ -5103,6 +5139,7 @@ function walletNetworkPickerMarkup(networks,selected,id){
   </div>`;
 }
 function walletNetworkOptionTags(networks){return networks.map(network=>`<option value="${esc(network)}">${esc(walletNetworkInfo(network).detail)}</option>`).join("")}
+const DEPOSIT_NETWORK_MINIMUMS={TRC20:10,ERC20:15,BEP20:5};
 function walletSyncNetworkDropdown(select){
   const picker=select&&select.closest(".wallet-network-picker");if(!picker)return;
   const trigger=picker.querySelector(".wallet-network-trigger"),menu=picker.querySelector(".wallet-network-menu");
@@ -5111,7 +5148,9 @@ function walletSyncNetworkDropdown(select){
   trigger.setAttribute("aria-label",`${t("withdrawNetwork")}: ${current?current.textContent:""}`);
   menu.innerHTML=Array.from(select.options).map(option=>{
     const selected=option.value===select.value;
-    return `<button type="button" class="wallet-network-option" role="option" data-network-option="${esc(option.value)}" aria-selected="${selected}"><span>${esc(option.textContent)}</span><span class="wallet-network-option-check" aria-hidden="true">✓</span></button>`;
+    const minimum=select.id==="depositNetwork"&&picker.dataset.depositAsset==="USDT"?DEPOSIT_NETWORK_MINIMUMS[option.value]:null;
+    const minimumMarkup=minimum?`<span class="wallet-network-option-minimum">${esc(t("depositNetworkMinimum",{amount:minimum}))}</span>`:"";
+    return `<button type="button" class="wallet-network-option" role="option" data-network-option="${esc(option.value)}" aria-selected="${selected}"><span class="wallet-network-option-name">${esc(option.textContent)}</span>${minimumMarkup}<span class="wallet-network-option-check" aria-hidden="true">✓</span></button>`;
   }).join("");
 }
 let walletNetworkDropdownEventsBound=false;
@@ -5178,20 +5217,48 @@ async function openGet(restore={}){
       <div class="deposit-qr-wrap" id="depositQrWrap" hidden><div class="deposit-qr" id="depositQr"></div><small>${esc(t("depositQrHint"))}</small></div>
       <div class="deposit-address-line"><div class="addr" id="depositAddress" dir="ltr">—</div><button type="button" class="deposit-copy-button" id="copyDepositAddress" aria-label="${esc(t("copyAddress"))}" disabled>${DEPOSIT_COPY_ICON}<span class="deposit-copy-label">${esc(t("copy"))}</span></button></div>
       <div class="deposit-memo" id="depositMemo" hidden></div><p class="deposit-note" id="depositAddressNote">${esc(t("depositAddressUnavailable"))}</p></div>
-    <div class="fp-spacer"></div><div class="deposit-bottom-actions"><button type="button" class="deposit-confirm-button" id="depositConfirm">${esc(t("depositConfirm"))}</button></div></div>`);
+    <section class="deposit-instructions" aria-label="${esc(t("depositInstructionsTitle"))}"><h4>${esc(t("depositInstructionsTitle"))}</h4><ol><li data-step="1"><span id="depositInstructionNetwork">${esc(t("depositInstructionNetwork",{asset:selected}))}</span></li><li data-step="2"><span>${esc(t("depositInstructionMemo"))}</span></li><li data-step="3"><span>${esc(t("depositInstructionAutomatic"))}</span></li></ol></section><div class="deposit-bottom-actions"><button type="button" class="deposit-confirm-button" id="depositConfirm">${esc(t("depositConfirm"))}</button></div></div>`);
   const networkSelect=$("depositNetwork");walletInitNetworkDropdown(networkSelect);
   const fillNetworks=preferred=>{
     const choices=networks();selectedNetwork=preferred&&choices.includes(preferred)?preferred:(choices[0]||"");
+    networkSelect.closest(".wallet-network-picker").dataset.depositAsset=selected;
     networkSelect.innerHTML=walletNetworkOptionTags(choices);networkSelect.value=selectedNetwork;walletSyncNetworkDropdown(networkSelect);
+    return selectedNetwork;
+  };
+  /* Rebuild asset + network choices from the latest server catalog.
+     Returns true when the effective selection changed, so the caller
+     reloads the address/QR/badge for the network now selected. */
+  const syncChoicesFromCatalog=()=>{
+    const cat=vaultaxCatalogEntries();if(!cat||!cat.length)return false;
+    const catAssets=[...new Set(cat.map(e=>e.asset))];
+    let changed=false;
+    if(!catAssets.includes(selected)){selected=catAssets[0];recvAsset=selected;changed=true;}
+    const picker=document.querySelector(".wallet-deposit-page .wallet-asset-picker");
+    if(picker){
+      const shown=Array.from(picker.querySelectorAll("[data-deposit-asset]")).map(b=>b.dataset.depositAsset);
+      if(shown.join("|")!==catAssets.join("|")||changed){
+        picker.innerHTML=walletAssetPickerMarkup(catAssets,selected,"deposit-asset")
+          .replace(/^<div class="wallet-asset-picker">|<\/div>$/g,"");
+        if($("depositInstructionNetwork"))$("depositInstructionNetwork").textContent=t("depositInstructionNetwork",{asset:selected});
+      }
+    }
+    const before=selectedNetwork;
+    fillNetworks(selectedNetwork);
+    if(selectedNetwork!==before)changed=true;
+    return changed;
   };
   const showQrPlaceholder=(title=t("depositQrUnavailableTitle"),body=t("depositQrUnavailableBody"))=>{$("depositQrWrap").hidden=true;$("depositQr").textContent="";$("depositQrEmptyTitle").textContent=title;$("depositQrEmptyBody").textContent=body;$("depositQrEmpty").hidden=false;};
   const clearQr=()=>showQrPlaceholder();
-  const setUnavailable=note=>{
+  const setUnavailable=(note,network)=>{
     instructions=null;isLiveAddress=false;
-    $("depositAddress").textContent="—";$("depositAddressBadge").textContent=t("notAvailable");$("depositAddressNote").textContent=note;$("copyDepositAddress").disabled=true;clearQr();
+    $("depositAddress").textContent="—";$("depositAddressBadge").textContent=network||t("notAvailable");$("depositAddressNote").textContent=note;$("copyDepositAddress").disabled=true;clearQr();
   };
   const renderAddress=(address,network,memo)=>{
     instructions={address,network};isLiveAddress=true;
+    /* Trigger, badge, address and QR always describe the same network. */
+    if(networkSelect.value!==network&&Array.from(networkSelect.options).some(o=>o.value===network)){
+      networkSelect.value=network;walletSyncNetworkDropdown(networkSelect);
+    }
     $("depositAddress").textContent=address;$("depositAddressBadge").textContent=network;
     $("depositAddressNote").textContent=t("depositLiveNotice");$("copyDepositAddress").disabled=false;
     try{if(typeof qrcode!=="function")throw new Error("QR_GENERATOR_UNAVAILABLE");const qr=qrcode(0,"M");qr.addData(address);qr.make();const svg=qr.createSvgTag({cellSize:4,margin:4});if(!svg)throw new Error("QR_RENDER_FAILED");$("depositQr").innerHTML=svg;$("depositQrEmpty").hidden=true;$("depositQrWrap").hidden=false;}catch(_){showQrPlaceholder(t("depositQrRenderErrorTitle"),t("depositQrRenderErrorBody"));}
@@ -5223,7 +5290,18 @@ async function openGet(restore={}){
       const cat=vaultaxCatalogEntries();
       if(cat){
         const entry=cat.find(e=>e.asset===asset&&e.network===network);
-        if(!entry){openGet({asset:cat[0].asset,network:cat[0].network});return;}
+        if(!entry){
+          /* Never silently bounce back to the first network. Rebuild
+             the list from the fresh catalog (the unavailable network
+             disappears from it), tell the user, and show the first
+             actually-available network's address/QR/badge. */
+          syncChoicesFromCatalog();
+          toast(t("depositAddressUnavailable"));
+          const fallback=vaultaxCatalogEntry(selected,selectedNetwork);
+          if(fallback)renderAddress(fallback.address,selectedNetwork,fallback.memo);
+          else setUnavailable(t("depositAddressUnavailable"),selectedNetwork);
+          return;
+        }
         if(!hasCachedAddress||entry.address!==cachedAddress)
           renderAddress(entry.address,network,entry.memo);
         return;
@@ -5274,9 +5352,26 @@ async function openGet(restore={}){
     if(!hasCachedAddress)await applyFresh();
   };
   fillNetworks(restore.network);networkSelect.addEventListener("change",()=>{selectedNetwork=networkSelect.value;load();});
-  document.querySelectorAll("[data-deposit-asset]").forEach(button=>button.addEventListener("click",async()=>{
-    selected=button.dataset.depositAsset;recvAsset=selected;document.querySelectorAll("[data-deposit-asset]").forEach(x=>x.classList.toggle("on",x===button));fillNetworks();await load();
-  }));
+  /* Fresh catalog arriving while this page is open rebuilds the
+     choices immediately; reload only when the selection or the
+     displayed address actually changed (no refresh loop). */
+  window.__vaultaxDepositCatalogUpdated=()=>{
+    if(currentPage!=="receive"||$("depositNetwork")!==networkSelect)return;
+    const changed=syncChoicesFromCatalog();
+    const entry=vaultaxCatalogEntry(selected,selectedNetwork);
+    const shown=$("depositAddress")?$("depositAddress").textContent.trim():"";
+    if(changed||(entry&&entry.address!==shown))load();
+  };
+  /* Opening the dropdown first re-syncs it with the latest catalog,
+     so a network disabled in Admin is never offered from stale cache. */
+  $("depositNetworkTrigger").addEventListener("click",()=>{
+    if(syncChoicesFromCatalog())load();
+  },true);
+  const depositAssetPicker=document.querySelector(".wallet-deposit-page .wallet-asset-picker");
+  if(depositAssetPicker)depositAssetPicker.addEventListener("click",async event=>{
+    const button=event.target.closest("[data-deposit-asset]");if(!button)return;
+    selected=button.dataset.depositAsset;recvAsset=selected;if($("depositInstructionNetwork"))$("depositInstructionNetwork").textContent=t("depositInstructionNetwork",{asset:selected});depositAssetPicker.querySelectorAll("[data-deposit-asset]").forEach(x=>x.classList.toggle("on",x===button));fillNetworks();await load();
+  });
   $("copyDepositAddress").addEventListener("click",async()=>{
     const btn=$("copyDepositAddress"),value=$("depositAddress").textContent.trim();
     if(!(isLiveAddress&&value&&value!=="—"&&value!=="…"))return toast(t("depositAddressUnavailable"));
@@ -8946,13 +9041,13 @@ Object.assign(I18N.ar,{
 Object.assign(I18N.en,{
   walletSub:"Balances linked to your account.",walletAssetsSub:"Balances in your wallet.",walletNoFeed:"Data unavailable",walletNoAssets:"No balances to display yet.",walletFuturesSub:"Positions and margin, when available.",walletNoFutures:"Futures information is unavailable.",walletOpenFutures:"Futures trading unavailable",walletActionInfo:"This service is currently unavailable.",walletDepositInfo:"Real deposit details are not available yet.",walletWithdrawInfo:"Withdrawals are currently unavailable.",walletFuturesInfo:"Futures are currently unavailable.",walletNeedsLogin:"Sign in to continue.",walletNeedsApi:"This operation is currently unavailable.",walletDepositHistory:"Deposit history",walletWithdrawHistory:"Withdrawal history",walletDepositHistorySub:"Deposit records confirmed by the account service.",walletWithdrawHistorySub:"Withdrawal records submitted to the account service.",walletHistoryButton:"Transaction history",walletTxLoading:"Loading history…",walletTxUnavailable:"History is not available yet.",walletTxUnavailableSub:"Connect and sign in to the account service to view real transactions.",walletTxLogin:"Sign in to view your history.",walletTxLoginSub:"Your transaction records are linked to your account.",walletTxError:"Could not load history.",walletTxErrorSub:"Close this window and try again.",walletDepositHistoryEmpty:"No deposits have been recorded yet.",walletWithdrawHistoryEmpty:"No withdrawals have been recorded yet.",walletTxEmptySub:"Records will appear here when the account service returns them.",walletTxDeposit:"Deposit",walletTxWithdraw:"Withdrawal",walletTxPending:"Processing",walletTxCompleted:"Completed",walletTxFailed:"Rejected",
   sendTitle:"Transfer to a user",sendSub:"Enter the recipient's UID and the amount.",to:"User ID (UID)",toPh:"Enter recipient UID",chooseAsset:"Choose an asset",recipientGets:"Recipient receives",availableAfter:"Balance after transfer",slideToSend:"Slide to confirm",invalidRecipient:"Enter a valid UID.",transferUnavailable:"Transfers are currently unavailable.",getSub:"Choose an asset and network to view receiving details.",
-  withdrawTitle:"Withdraw",withdrawSub:"Choose an asset, network, and destination.",withdrawAsset:"Asset",withdrawNetwork:"Network",withdrawAddress:"Destination address",withdrawAddressPh:"Paste the destination address",withdrawAmount:"Amount",withdrawConfirm:"Confirm withdrawal",withdrawPasswordPrompt:"Enter your funds password to confirm.",withdrawUnavailable:"Withdrawals are currently unavailable.",fundPassword:"Funds password",fundPasswordSub:"Set a password to help protect withdrawals.",fundPasswordRequired:"Enter your funds password.",fundPasswordMismatch:"The passwords do not match.",fundPasswordSaved:"Funds password updated.",fundPasswordNotAvailable:"Funds password status unavailable",fundPasswordSetup:"Set funds password",newFundPassword:"New funds password",confirmFundPassword:"Confirm funds password",notSet:"Not set",notAvailable:"Unavailable",enabled:"Enabled",copyAddress:"Copy address",depositLiveNotice:"Use the asset and network shown above.",depositNetworkHint:"Choose the exact network used by the sending wallet.",depositQrHint:"Scan this code to send the selected asset to the address above.",depositAddressLoading:"Loading deposit details…",depositNetworkMismatch:"The server returned details for a different network. No address was shown.",depositConfirm:"Deposit completed",depositConfirmUnavailable:"Deposit verification is not available yet. No successful deposit will be recorded.",depositSending:"Sending deposit request…",depositRequestSent:"Deposit request sent. It is now under review.",withdrawNetworkHint:"The selected network must match the destination address network.",withdrawAmountHint:"Enter the amount you want to withdraw.",withdrawDestinationHint:"Check the address and network carefully before continuing.",withdrawReviewHeading:"Withdrawal summary",securityServiceUnavailable:"Security service is currently unavailable."
+  withdrawTitle:"Withdraw",withdrawSub:"Choose an asset, network, and destination.",withdrawAsset:"Asset",withdrawNetwork:"Network",withdrawAddress:"Destination address",withdrawAddressPh:"Paste the destination address",withdrawAmount:"Amount",withdrawConfirm:"Confirm withdrawal",withdrawPasswordPrompt:"Enter your funds password to confirm.",withdrawUnavailable:"Withdrawals are currently unavailable.",fundPassword:"Funds password",fundPasswordSub:"Set a password to help protect withdrawals.",fundPasswordRequired:"Enter your funds password.",fundPasswordMismatch:"The passwords do not match.",fundPasswordSaved:"Funds password updated.",fundPasswordNotAvailable:"Funds password status unavailable",fundPasswordSetup:"Set funds password",newFundPassword:"New funds password",confirmFundPassword:"Confirm funds password",notSet:"Not set",notAvailable:"Unavailable",enabled:"Enabled",copyAddress:"Copy address",depositLiveNotice:"Use the asset and network shown above.",depositNetworkHint:"Choose the exact network used by the sending wallet.",depositQrHint:"Scan this code to send the selected asset to the address above.",depositAddressLoading:"Loading deposit details…",depositNetworkMismatch:"The server returned details for a different network. No address was shown.",depositConfirm:"Deposit completed",depositInstructionsTitle:"Deposit instructions",depositInstructionNetwork:"Send {asset} only on the network selected above, and check the address and network before sending; blockchain transactions cannot be reversed.",depositInstructionMemo:"If a tag or memo (Memo) appears with the address, add it exactly as shown when sending.",depositInstructionAutomatic:"The deposit is added automatically after it is confirmed on the network, without manual review or approval, and the time may vary depending on network congestion.",depositNetworkMinimum:"Minimum {amount} USDT",depositConfirmUnavailable:"Deposit verification is not available yet. No successful deposit will be recorded.",depositSending:"Sending deposit request…",depositRequestSent:"Deposit request sent. It is now under review.",withdrawNetworkHint:"The selected network must match the destination address network.",withdrawAmountHint:"Enter the amount you want to withdraw.",withdrawDestinationHint:"Check the address and network carefully before continuing.",withdrawReviewHeading:"Withdrawal summary",securityServiceUnavailable:"Security service is currently unavailable."
 });
 Object.assign(I18N.ar,{
   walletSub:"عرض الأصول والأرصدة المرتبطة بحسابك.",walletAssetsTitle:"الأصول",walletAssetsSub:"الأرصدة المتاحة في محفظتك.",walletNoFeed:"البيانات غير متاحة",walletNoAssets:"لا توجد أرصدة لعرضها حالياً.",walletFuturesSub:"المراكز والهامش عند توفر بياناتهما.",walletNoFutures:"بيانات العقود الآجلة غير متاحة حالياً.",walletOpenFutures:"العقود الآجلة غير متاحة",walletActionInfo:"هذه الخدمة غير متاحة حالياً.",walletDepositInfo:"بيانات الإيداع الحقيقية غير متاحة حالياً.",walletWithdrawInfo:"السحب غير متاح حالياً.",walletFuturesInfo:"العقود الآجلة غير متاحة حالياً.",walletNeedsLogin:"سجّل الدخول للمتابعة.",walletNeedsApi:"هذه العملية غير متاحة حالياً.",walletDepositHistory:"سجل الإيداع",walletWithdrawHistory:"سجل السحب",walletDepositHistorySub:"عمليات الإيداع التي سجلتها خدمة الحساب.",walletWithdrawHistorySub:"عمليات السحب التي سجلتها خدمة الحساب.",walletHistoryButton:"سجل العمليات",walletTxLoading:"جارٍ تحميل السجل…",walletTxUnavailable:"السجل غير متاح حالياً.",walletTxUnavailableSub:"اربط حسابك بخدمة الحساب وسجّل الدخول لعرض العمليات الفعلية.",walletTxLogin:"سجّل الدخول لعرض سجلك.",walletTxLoginSub:"ترتبط سجلات العمليات بحسابك.",walletTxError:"تعذّر تحميل السجل.",walletTxErrorSub:"أغلق النافذة وحاول مجدداً.",walletDepositHistoryEmpty:"لا توجد عمليات إيداع مسجلة حتى الآن.",walletWithdrawHistoryEmpty:"لا توجد عمليات سحب مسجلة حتى الآن.",walletTxEmptySub:"ستظهر العمليات هنا عند ورودها من خدمة الحساب.",walletTxDeposit:"إيداع",walletTxWithdraw:"سحب",walletTxPending:"قيد المعالجة",walletTxCompleted:"مكتملة",walletTxFailed:"مرفوضة",
   walletNoAssets:"لا توجد أرصدة لعرضها حالياً.",
   sendTitle:"تحويل إلى مستخدم",sendSub:"أدخل معرّف المستخدم (UID) والمبلغ.",to:"معرّف المستخدم (UID)",toPh:"أدخل معرّف المستلم",chooseAsset:"اختر الأصل",recipientGets:"المبلغ الذي سيصل إلى المستلم",availableAfter:"الرصيد بعد التحويل",slideToSend:"اسحب للتأكيد",note:"ملاحظة",notePh:"ملاحظة اختيارية",invalidRecipient:"أدخل معرّف مستخدم صالحاً.",transferUnavailable:"خدمة التحويل غير متاحة حالياً.",getTitle:"إيداع",getSub:"اختر الأصل والشبكة لعرض بيانات الاستلام.",
-  withdrawTitle:"سحب",withdrawSub:"اختر الأصل والشبكة وأدخل عنوان الوجهة.",withdrawAsset:"الأصل",withdrawNetwork:"الشبكة",withdrawAddress:"عنوان الوجهة",withdrawAddressPh:"أدخل عنوان الوجهة",withdrawAmount:"المبلغ",withdrawConfirm:"تأكيد السحب",withdrawPasswordPrompt:"أدخل كلمة مرور الأموال لتأكيد طلب السحب.",withdrawUnavailable:"خدمة السحب غير متاحة حالياً.",fundPassword:"كلمة مرور الأموال",fundPasswordSub:"أنشئ كلمة مرور لحماية عمليات السحب.",fundPasswordRequired:"أدخل كلمة مرور الأموال.",fundPasswordMismatch:"كلمتا المرور غير متطابقتين.",fundPasswordSaved:"تم تحديث كلمة مرور الأموال.",fundPasswordNotAvailable:"الحالة غير متاحة",fundPasswordSetup:"إعداد كلمة مرور الأموال",newFundPassword:"كلمة مرور جديدة",confirmFundPassword:"تأكيد كلمة المرور",notSet:"غير مُعدّة",notAvailable:"غير متاحة",enabled:"مفعّلة",copyAddress:"نسخ العنوان",depositLiveNotice:"استخدم الأصل والشبكة المحددين أعلاه.",depositNetworkHint:"اختر الشبكة نفسها المستخدمة في محفظة الإرسال.",depositQrHint:"امسح الرمز لإرسال الأصل المحدد إلى العنوان المعروض.",depositAddressLoading:"جارٍ تحميل بيانات الإيداع…",depositNetworkMismatch:"أعادت الخدمة بيانات لشبكة مختلفة؛ لم يُعرض أي عنوان.",depositConfirm:"تم الإيداع",depositConfirmUnavailable:"خدمة التحقق من الإيداع غير متاحة حالياً؛ لن يُسجّل الإيداع كمكتمل.",depositSending:"جارٍ إرسال طلب الإيداع…",depositRequestSent:"تم إرسال طلب الإيداع، وهو الآن قيد المعالجة.",withdrawNetworkHint:"يجب أن تطابق الشبكة المختارة شبكة عنوان الوجهة.",withdrawAmountHint:"أدخل المبلغ الذي تريد سحبه.",withdrawDestinationHint:"تحقق من العنوان والشبكة بعناية قبل المتابعة.",withdrawReviewHeading:"ملخص السحب",securityServiceUnavailable:"خدمة الأمان غير متاحة حالياً.",
+  withdrawTitle:"سحب",withdrawSub:"اختر الأصل والشبكة وأدخل عنوان الوجهة.",withdrawAsset:"الأصل",withdrawNetwork:"الشبكة",withdrawAddress:"عنوان الوجهة",withdrawAddressPh:"أدخل عنوان الوجهة",withdrawAmount:"المبلغ",withdrawConfirm:"تأكيد السحب",withdrawPasswordPrompt:"أدخل كلمة مرور الأموال لتأكيد طلب السحب.",withdrawUnavailable:"خدمة السحب غير متاحة حالياً.",fundPassword:"كلمة مرور الأموال",fundPasswordSub:"أنشئ كلمة مرور لحماية عمليات السحب.",fundPasswordRequired:"أدخل كلمة مرور الأموال.",fundPasswordMismatch:"كلمتا المرور غير متطابقتين.",fundPasswordSaved:"تم تحديث كلمة مرور الأموال.",fundPasswordNotAvailable:"الحالة غير متاحة",fundPasswordSetup:"إعداد كلمة مرور الأموال",newFundPassword:"كلمة مرور جديدة",confirmFundPassword:"تأكيد كلمة المرور",notSet:"غير مُعدّة",notAvailable:"غير متاحة",enabled:"مفعّلة",copyAddress:"نسخ العنوان",depositLiveNotice:"استخدم الأصل والشبكة المحددين أعلاه.",depositNetworkHint:"اختر الشبكة نفسها المستخدمة في محفظة الإرسال.",depositQrHint:"امسح الرمز لإرسال الأصل المحدد إلى العنوان المعروض.",depositAddressLoading:"جارٍ تحميل بيانات الإيداع…",depositNetworkMismatch:"أعادت الخدمة بيانات لشبكة مختلفة؛ لم يُعرض أي عنوان.",depositConfirm:"تم الإيداع",depositInstructionsTitle:"تعليمات الإيداع",depositInstructionNetwork:"أرسل {asset} على نفس الشبكة المختارة أعلاه فقط، وتأكد من العنوان والشبكة قبل الإرسال؛ معاملات البلوكتشين لا يمكن التراجع عنها.",depositInstructionMemo:"إذا ظهر وسم أو مذكرة (Memo) مع العنوان، أضفه كما هو عند الإرسال.",depositInstructionAutomatic:"يُضاف الإيداع تلقائياً بعد تأكيده على الشبكة، دون مراجعة يدوية أو موافقة، وقد يختلف الوقت بحسب ازدحامها.",depositNetworkMinimum:"الحد الأدنى {amount} USDT",depositConfirmUnavailable:"خدمة التحقق من الإيداع غير متاحة حالياً؛ لن يُسجّل الإيداع كمكتمل.",depositSending:"جارٍ إرسال طلب الإيداع…",depositRequestSent:"تم إرسال طلب الإيداع، وهو الآن قيد المعالجة.",withdrawNetworkHint:"يجب أن تطابق الشبكة المختارة شبكة عنوان الوجهة.",withdrawAmountHint:"أدخل المبلغ الذي تريد سحبه.",withdrawDestinationHint:"تحقق من العنوان والشبكة بعناية قبل المتابعة.",withdrawReviewHeading:"ملخص السحب",securityServiceUnavailable:"خدمة الأمان غير متاحة حالياً.",
   walletEyebrow:"محفظة VaultaX",walletTitle:"الأصول",walletAvailable:"الرصيد المتاح",walletDeposit:"إيداع",walletWithdraw:"سحب",walletTransfer:"تحويل",walletDaily:"أرباح اليوم",walletFuturesTitle:"العقود الآجلة",walletTotalPositions:"المراكز المفتوحة",walletMargin:"رصيد الهامش",walletLeverage:"الرافعة المالية",walletTodayPnl:"أرباح وخسائر اليوم",serviceUnavailable:"الخدمة غير متاحة حالياً",requestFailed:"تعذّر إتمام الطلب.",loginRequired:"سجّل الدخول للمتابعة.",invalidAmount:"أدخل مبلغاً صحيحاً.",insufficient:"الرصيد غير كافٍ.",address:"عنوان الإيداع",network:"الشبكة",copy:"نسخ",copied:"تم النسخ.",confirm:"تأكيد",save:"حفظ",profileSub:"معلومات حسابك.",
   profileFundPasswordStatus:"حالة كلمة مرور الأموال",withdrawReview:"مراجعة تفاصيل السحب",depositAddress:"عنوان الإيداع",withdrawNetwork:"الشبكة",withdrawDestination:"الوجهة",newFundPasswordHint:"أدخل كلمة مرور آمنة.",fundPasswordStatus:"حالة كلمة مرور الأموال"
 });
