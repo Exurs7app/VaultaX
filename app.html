@@ -1735,8 +1735,10 @@
   /* Main app icon in header: transparent glyph only, no frame/edge/shadow */
   header .logo .logo-app-icon{width:30px;height:auto;display:block;flex:none;background:transparent;border:0;border-radius:0;box-shadow:none;filter:none}
   html[data-appearance="light"] header .logo .logo-app-icon{filter:invert(1)}
-  /* v63: existing VaultaX wordmark + geometric mark only, shifted a little toward the right edge in RTL. */
-  html[dir="rtl"] .app>header.header-home #logoBtn{margin-right:-8px}
+  /* v64: existing VaultaX wordmark + geometric mark only, unchanged in
+     shape/size, shifted right so its right edge aligns with the balance /
+     USDT / swap / markets / currency column on Home in RTL. */
+  html[dir="rtl"] .app>header.header-home #logoBtn{margin-right:-11px;padding-inline-end:0}
   /* Whole header bar scrolls away naturally with the content (home) and
      returns at the top. It is NOT sticky and has no transform/margin
      animation: the previous sticky + margin-collapse fed back into the
