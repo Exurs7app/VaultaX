@@ -1614,7 +1614,11 @@
   .withdraw-input::placeholder{color:#b2afb8;font-weight:550}
   .withdraw-amount-shell #withdrawAmount{direction:ltr;text-align:left}
   .withdraw-asset-pill{flex:none;margin-inline-end:8px;padding:7px 10px;border:1px solid #eee8d8;border-radius:10px;background:#faf7ed;color:#75611e;font-size:10px;font-weight:850;direction:ltr}
-  .withdraw-address-mark{display:grid;place-items:center;flex:0 0 37px;width:37px;height:37px;margin-inline-start:7px;border-radius:11px;background:#f7f5ef;color:#716019;font-size:19px}
+  .withdraw-address-mark{display:grid;place-items:center;flex:0 0 37px;width:37px;height:37px;margin-inline-start:7px;padding:0;border:0;border-radius:11px;background:transparent;color:#716019;font-size:19px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .withdraw-address-mark svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .withdraw-address-mark:active{transform:scale(.94)}
+  .withdraw-address-shell.is-platform-error{border-color:#e0231f!important;box-shadow:0 0 0 3px rgba(224,35,31,.10)!important}
+  .withdraw-field-hint.is-platform-error{direction:ltr;text-align:left;color:#e0231f!important;font-size:12.5px;font-weight:850}
   .withdraw-address-shell .withdraw-input{direction:ltr;text-align:left;font-size:12px;font-weight:650}
   .withdraw-field-hint{display:block;margin:7px 2px 0;color:#92909a;font-size:9.5px;line-height:1.5}
   .withdraw-review{margin:17px 0 5px;padding:13px;border:1px solid #e9e5dc;border-radius:16px;background:linear-gradient(145deg,#fff 0%,#fffdf6 100%)}
@@ -1958,7 +1962,7 @@
   html[data-appearance="dark"] .withdraw-input{color:#f2f2f2!important}
   html[data-appearance="dark"] .withdraw-input::placeholder{color:#7d7d84!important}
   html[data-appearance="dark"] .withdraw-asset-pill{background:#2a2a2f!important;border-color:#3a3a41!important;color:#ffdc5e!important}
-  html[data-appearance="dark"] .withdraw-address-mark{background:#2a2a2f!important;color:#ffdc5e!important}
+  html[data-appearance="dark"] .withdraw-address-mark{background:transparent!important;color:#ffdc5e!important}
   html[data-appearance="dark"] .withdraw-field-hint,html[data-appearance="dark"] .wallet-form-hint{color:#a0a0a6!important}
   html[data-appearance="dark"] .withdraw-review-grid b{color:#ededed!important}
   html[data-appearance="dark"] .withdraw-review-grid small{color:#a0a0a6!important}
@@ -4951,6 +4955,32 @@ function vaultaxResolvedDepositAddress(asset,network){
   if(addr&&!walletDepositAddressLooksValid(asset,network,addr))return null;
   return addr;
 }
+/* Every platform deposit address this build knows about (server
+   catalog for this user, resolved-address cache, built-in defaults).
+   Withdrawing TO one of these is blocked with a red Error under the
+   destination field; the backend enforces the same rule against the
+   full catalog (current + previous) so old builds cannot bypass it. */
+function vaultaxPlatformDepositAddresses(){
+  const out=new Set();
+  const add=v=>{const a=String(v||"").trim();if(a)out.add(a);};
+  try{(vaultaxCatalogEntries()||[]).forEach(e=>add(e.address));}catch(_){}
+  try{
+    let data=vaultaxDepositResolved;
+    if(!data){const c=JSON.parse(localStorage.getItem("vaultax_deposit_cfg")||"null");if(c&&c.addresses)data=c;}
+    if(data&&data.addresses)Object.values(data.addresses).forEach(byNet=>{
+      if(byNet&&typeof byNet==="object")Object.values(byNet).forEach(add);});
+  }catch(_){}
+  try{Object.values(PLYN_DEPOSIT_ADDRESSES).forEach(byNet=>Object.values(byNet).forEach(add));}catch(_){}
+  return out;
+}
+function vaultaxIsPlatformDepositAddress(value){
+  const v=String(value||"").trim();if(!v)return false;
+  const norm=a=>{const x=String(a||"").trim();
+    return (/^0x/i.test(x)||/^bc1/i.test(x))?x.toLowerCase():x;};
+  const nv=norm(v);
+  for(const a of vaultaxPlatformDepositAddresses())if(norm(a)===nv)return true;
+  return false;
+}
 try{const _opsCache=JSON.parse(localStorage.getItem("vaultax_ops_cfg")||"null");
   if(_opsCache)vaultaxApplyOpsConfig(_opsCache);}catch(_){}
 const WALLET_ASSET_NAMES={USDT:"Tether",USDC:"USD Coin",BTC:"Bitcoin",ETH:"Ethereum",SOL:"Solana",BNB:"BNB",MATIC:"Polygon",XRP:"XRP",XAUUSD:"Gold XAUUSD"};
@@ -5210,7 +5240,7 @@ function openWithdraw(restore={}){
     <select class="wallet-source-select" id="withdrawAsset" aria-hidden="true" tabindex="-1" hidden>${options(assets)}</select>
     <div class="fp-label wallet-section-label">${esc(t("withdrawNetwork"))}</div><p class="wallet-form-hint">${esc(t("withdrawNetworkHint"))}</p>${walletNetworkPickerMarkup(walletNetworksFor(selected),selectedNetwork,"withdrawNetwork")}
     <div class="withdraw-field"><label class="fp-label" for="withdrawAmount">${esc(t("withdrawAmount"))}</label><div class="withdraw-amount-shell"><input class="withdraw-input" id="withdrawAmount" type="number" min="0" step="any" inputmode="decimal" placeholder="0.00"><span class="withdraw-asset-pill" id="withdrawAmountAsset">${esc(selected)}</span></div><small class="withdraw-field-hint">${esc(t("withdrawAmountHint"))}</small></div>
-    <div class="withdraw-field"><label class="fp-label" for="withdrawDestination">${esc(t("withdrawAddress"))}</label><div class="withdraw-address-shell"><span class="withdraw-address-mark" aria-hidden="true">⌖</span><input class="withdraw-input" id="withdrawDestination" type="text" dir="ltr" autocomplete="off" placeholder="${esc(t("withdrawAddressPh"))}"></div><small class="withdraw-field-hint" id="withdrawAddressHint">${esc(t("withdrawDestinationHint"))}</small></div>
+    <div class="withdraw-field"><label class="fp-label" for="withdrawDestination">${esc(t("withdrawAddress"))}</label><div class="withdraw-address-shell" id="withdrawAddressShell"><button type="button" class="withdraw-address-mark" id="withdrawPasteAddress" aria-label="${esc(plynL("لصق العنوان","Paste address","Adresi yapıştır","Coller l'adresse","Pegar dirección","Вставить адрес","Adresse einfügen"))}">${DEPOSIT_COPY_ICON}</button><input class="withdraw-input" id="withdrawDestination" type="text" dir="ltr" autocomplete="off" placeholder="${esc(t("withdrawAddressPh"))}"></div><small class="withdraw-field-hint" id="withdrawAddressHint">${esc(t("withdrawDestinationHint"))}</small></div>
     <div class="withdraw-review" id="withdrawReview"></div><div class="fp-spacer"></div>
     <div class="fp-actions wallet-form-actions"><button class="primary" id="withdrawSubmit">${esc(t("withdrawConfirm"))}</button></div></div>`);
   const assetSelect=$("withdrawAsset"),networkSelect=$("withdrawNetwork"),amountInput=$("withdrawAmount"),destinationInput=$("withdrawDestination");
@@ -5239,7 +5269,12 @@ function openWithdraw(restore={}){
   const updateReview=()=>{
     const amount=Number(amountInput.value),network=selectedNetwork,address=destinationInput.value.trim(),shortAddress=address.length>24?address.slice(0,10)+"…"+address.slice(-8):address||"—";
     const addrHint=$("withdrawAddressHint");
-    if(addrHint&&address){const okAddr=walletDepositAddressLooksValid(selected,network,address);
+    const platformError=vaultaxIsPlatformDepositAddress(address);
+    const addrShell=$("withdrawAddressShell");
+    if(addrShell)addrShell.classList.toggle("is-platform-error",platformError);
+    if(addrHint)addrHint.classList.toggle("is-platform-error",platformError);
+    if(platformError&&addrHint){addrHint.textContent="Error";addrHint.style.color="";}
+    else if(addrHint&&address){const okAddr=walletDepositAddressLooksValid(selected,network,address);
       addrHint.textContent=okAddr?plynL("✓ صيغة العنوان صحيحة لشبكة "+network,"✓ Address format is valid for "+network,"✓ Adres biçimi geçerli","✓ Format valide","✓ Formato válido","✓ Формат верный","✓ Format gültig")
         :plynL("⚠ صيغة العنوان لا تطابق شبكة "+network,"⚠ Address format does not match "+network,"⚠ Adres biçimi uymuyor","⚠ Format incorrect","⚠ Formato incorrecto","⚠ Неверный формат","⚠ Falsches Format");
       addrHint.style.color=okAddr?"#157347":"#b3261e";}
@@ -5256,6 +5291,19 @@ function openWithdraw(restore={}){
   }));
   [amountInput,destinationInput].forEach(el=>{el.addEventListener("input",updateReview);el.addEventListener("change",updateReview);});
   destinationInput.addEventListener("input",rememberCurrentAddress);
+  const pasteBtn=$("withdrawPasteAddress");
+  if(pasteBtn)pasteBtn.addEventListener("click",async()=>{
+    let clip="";
+    try{const b=bridge();if(b&&b.getClipboardText)clip=String(b.getClipboardText()||"");}catch(_){}
+    if(!clip.trim()&&navigator.clipboard&&navigator.clipboard.readText){
+      try{clip=String(await navigator.clipboard.readText()||"");}catch(_){}
+    }
+    clip=clip.trim();
+    if(!clip)return toast(plynL("الحافظة فارغة","Clipboard is empty","Pano boş","Presse-papiers vide","Portapapeles vacío","Буфер обмена пуст","Zwischenablage ist leer"));
+    destinationInput.value=clip;
+    rememberCurrentAddress();updateReview();
+    destinationInput.focus({preventScroll:true});
+  });
   fillNetworks(restore.network);
   if(restore.amount!=null)amountInput.value=restore.amount;
   if(restore.destination!=null){destinationInput.value=restore.destination;rememberCurrentAddress();}
@@ -5385,6 +5433,7 @@ function openWithdraw(restore={}){
     const minWithdraw=vaultaxOps().minWithdrawal;
     if(asset==="USDT"&&amount<minWithdraw)return fieldError(amountInput,plynL("الحد الأدنى للسحب "+minWithdraw+" USDT","Minimum withdrawal is "+minWithdraw+" USDT","Minimum çekim "+minWithdraw+" USDT","Retrait minimum : "+minWithdraw+" USDT","Retiro mínimo: "+minWithdraw+" USDT","Минимальный вывод — "+minWithdraw+" USDT","Mindestabhebung: "+minWithdraw+" USDT"));
     if(!destination)return fieldError(destinationInput,t("invalidRecipient"));
+    if(vaultaxIsPlatformDepositAddress(destination)){updateReview();destinationInput.focus({preventScroll:true});return;}
     if(!walletDepositAddressLooksValid(asset,network,destination))return fieldError(destinationInput,plynL("صيغة العنوان لا تطابق شبكة "+network+"، تأكد من العنوان والشبكة","Address format does not match the "+network+" network — check the address and network","Adres biçimi "+network+" ağına uymuyor","Le format de l'adresse ne correspond pas au réseau "+network,"El formato no coincide con la red "+network,"Формат адреса не соответствует сети "+network,"Adressformat passt nicht zum Netzwerk "+network));
     const account=(S.accounts||[]).find(a=>String(a.asset||a.currency||"").toUpperCase()===asset);
     const available=account&&(account.available??account.balance??account.amount);
