@@ -1735,6 +1735,8 @@
   /* Main app icon in header: transparent glyph only, no frame/edge/shadow */
   header .logo .logo-app-icon{width:30px;height:auto;display:block;flex:none;background:transparent;border:0;border-radius:0;box-shadow:none;filter:none}
   html[data-appearance="light"] header .logo .logo-app-icon{filter:invert(1)}
+  /* v63: existing VaultaX wordmark + geometric mark only, shifted a little toward the right edge in RTL. */
+  html[dir="rtl"] .app>header.header-home #logoBtn{margin-right:-8px}
   /* Whole header bar scrolls away naturally with the content (home) and
      returns at the top. It is NOT sticky and has no transform/margin
      animation: the previous sticky + margin-collapse fed back into the
@@ -5566,7 +5568,24 @@ function openCurrency(){
     USDT:plynL("تيثر","Tether","Tether","Tether","Tether","Tether","Tether")
   };
   const selectedCurrency=CUR[S.currency]?S.currency:"USD";
-  const currencyIcon=c=>c==="USDT"?walletAssetIconHTML("USDT"):esc(CUR[c].sym);
+  const currencyIcon=c=>{
+    if(c==="USDT")return walletAssetIconHTML("USDT");
+    const flag=(inner)=>`<svg viewBox="0 0 60 42" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">${inner}</svg>`;
+    if(c==="USD"){
+      const stripes=Array.from({length:7},(_,i)=>`<rect y="${i*6}" width="60" height="3.3" fill="#b22234"/>`).join("");
+      const stars=Array.from({length:30},(_,i)=>`<circle cx="${3.2+(i%6)*4.2}" cy="${3+Math.floor(i/6)*4.4}" r="1.05" fill="#fff"/>`).join("");
+      return flag(`<rect width="60" height="42" fill="#fff"/>${stripes}<rect width="27" height="22.6" fill="#3c3b6e"/>${stars}`);
+    }
+    if(c==="EUR"){
+      const star=(cx,cy)=>{const pts=[];for(let i=0;i<10;i++){const r=i%2?1.25:3,a=-Math.PI/2+i*Math.PI/5;pts.push(`${(cx+r*Math.cos(a)).toFixed(2)},${(cy+r*Math.sin(a)).toFixed(2)}`);}return `<polygon points="${pts.join(" ")}" fill="#ffcc00"/>`;};
+      const stars=Array.from({length:12},(_,i)=>{const a=-Math.PI/2+i*Math.PI/6;return star(30+13*Math.cos(a),21+13*Math.sin(a));}).join("");
+      return flag(`<rect width="60" height="42" fill="#003399"/>${stars}`);
+    }
+    if(c==="GBP"){
+      return flag(`<rect width="60" height="42" fill="#012169"/><path d="M0 0 60 42M60 0 0 42" stroke="#fff" stroke-width="8"/><path d="M0 0 60 42M60 0 0 42" stroke="#c8102e" stroke-width="2.6"/><path d="M30 0v42M0 21h60" stroke="#fff" stroke-width="14"/><path d="M30 0v42M0 21h60" stroke="#c8102e" stroke-width="8.4"/>`);
+    }
+    return esc(CUR[c].sym);
+  };
   openSheet(t("currencyTitle"),t("currencySub"),field(t("displayCurrency"),
     `<div class="modern-choice-list" role="listbox" aria-label="${esc(t("displayCurrency"))}">${Object.keys(CUR).map(c=>`<button type="button" class="modern-choice${c===selectedCurrency?" is-selected":""}" data-display-currency="${esc(c)}" role="option" aria-selected="${c===selectedCurrency}"><span class="modern-choice-icon" data-currency="${esc(c)}">${currencyIcon(c)}</span><span class="modern-choice-main"><b>${esc(c)}</b><small>${esc(currencyNames[c]||c)}</small></span><span></span><span class="modern-choice-radio" aria-hidden="true"></span></button>`).join("")}</div><select id="fCur" hidden aria-hidden="true" tabindex="-1">${Object.keys(CUR).map(c=>`<option value="${c}" ${c===selectedCurrency?"selected":""}>${c} ${CUR[c].sym}</option>`).join("")}</select>`),t("save"),async()=>{
     const currency=$("fCur").value;const result=await apiAction("/v1/account/preferences",{method:"PATCH",body:{displayCurrency:currency}});if(!result)return;const d=apiData(result);if(d.displayCurrency)S.currency=d.displayCurrency;else if(d.preferences&&d.preferences.displayCurrency)S.currency=d.preferences.displayCurrency;renderBalance();closeSheet();});
