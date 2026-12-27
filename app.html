@@ -1181,12 +1181,12 @@
     .fp-inner{max-width:none}
     #screen-home .balance-wrap,
     #screen-home .actions,
-    #screen-home .mktlist{width:calc(100% + 36px);margin-inline:-18px}
+    #screen-home .mktlist{width:100%;margin-inline:0}
   }
   @media (max-width:370px){
     #screen-home .balance-wrap,
     #screen-home .actions,
-    #screen-home .mktlist{width:calc(100% + 28px);margin-inline:-14px}
+    #screen-home .mktlist{width:100%;margin-inline:0}
   }
   .big.missing-value{font-size:25px;font-weight:600;letter-spacing:0;line-height:1.2;text-shadow:none}
   .overall.missing-value{font-size:18px;font-weight:600}
@@ -1210,24 +1210,24 @@
     #screen-home .balance-wrap,
     #screen-home .actions,
     #screen-home .mktlist{
-      width:100vw;
-      margin-inline:calc((100% - 100vw)/2);
+      width:100%;
+      margin-inline:0;
     }
     /* Keep the balance text aligned with its former horizontal position. */
     #screen-home .balance-wrap{padding-inline:20px}
     /* Expand each of the five visible market rows to the list's side edges,
        while preserving the original horizontal position of its contents. */
     #screen-home .mktlist > .mkt{
-      width:calc(100% + 24px);
-      margin-inline:-12px;
+      width:100%;
+      margin-inline:0;
       padding-inline:14px;
     }
   }
   @media (max-width:370px){
     #screen-home .balance-wrap{padding-inline:16px}
     #screen-home .mktlist > .mkt{
-      width:calc(100% + 18px);
-      margin-inline:-9px;
+      width:100%;
+      margin-inline:0;
       padding-inline:10px;
     }
   }
@@ -7165,7 +7165,7 @@ function vaultaxSupportList(){if(vaultaxSupportChannels)return vaultaxSupportCha
    sees a version. Bump versionCode (and versionName 1.0.<code> in
    AndroidManifest.xml) each build; the label follows automatically.
    Update comparison stays on the numeric versionCode. */
-const VAULTAX_UI_VERSION=85;
+const VAULTAX_UI_VERSION=86;
 const VAULTAX_NATIVE_VERSION=(()=>{try{const b=window.AndroidBridge;if(b&&b.getAppVersionCode){const v=Number(b.getAppVersionCode());if(v>0)return v;}}catch(_){}return 83;})();
 /* Updates are full APKs only (internal OTA removed in v82):
    the displayed version is the installed APK version. */
