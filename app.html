@@ -7142,7 +7142,7 @@ function vaultaxSupportList(){if(vaultaxSupportChannels)return vaultaxSupportCha
    sees a version. Bump versionCode (and versionName 1.0.<code> in
    AndroidManifest.xml) each build; the label follows automatically.
    Update comparison stays on the numeric versionCode. */
-const VAULTAX_UI_VERSION=77;
+const VAULTAX_UI_VERSION=78;
 const VAULTAX_NATIVE_VERSION=(()=>{try{const b=window.AndroidBridge;if(b&&b.getAppVersionCode){const v=Number(b.getAppVersionCode());if(v>0)return v;}}catch(_){}return 52;})();
 /* Displayed version: a downloaded internal UI update raises it
    without a new APK; APK comparisons use the native version. */
@@ -7330,7 +7330,7 @@ function vaultaxOpenApk(url){
    download only when the native downloader is unavailable. ---- */
 let vaultaxUpdateState={phase:"idle",latest:0,min:0,force:false,kind:"apk",
   uiUrl:"",uiSha:"",uiMinNative:0,
-  downloaded:0,total:0,startedAt:0,autoStartedFor:0,displayPct:0};
+  downloaded:0,total:0,startedAt:0,autoStartedFor:0,displayPct:0,retryCount:0,retryTimer:0};
 let vaultaxUpdateProgressTimer=0;
 /* احمد-approved capped progress: rise 1 -> 80 over twelve seconds,
    then map the real downloaded fraction onto 80 -> 99.
@@ -7580,8 +7580,10 @@ function vaultaxInstallUpdate(){
   /* "installing": system installer is open; card stays behind it so
      cancelling the install returns to the install button. */
 }
-window.__vaultaxUpdateProgress=function(downloaded,total){
+window.__vaultaxUpdateProgress=function(downloaded,total,kind,version){
   const st=vaultaxUpdateState;
+  if(kind&&kind!==st.kind)return;
+  if(version&&Number(version)!==st.latest)return;
   if(st.phase!=="downloading")return;
   st.downloaded=Number(downloaded)||0;st.total=Number(total)||0;
   if(!document.getElementById("vaultaxUpdateBar")){
@@ -7590,9 +7592,18 @@ window.__vaultaxUpdateProgress=function(downloaded,total){
   }
   vaultaxPaintUpdateProgress();
 };
-window.__vaultaxUpdateDownloaded=function(version){
+window.__vaultaxUpdateDownloaded=function(version,kind){
   const st=vaultaxUpdateState;
-  st.phase="downloaded";st.displayPct=100;
+  version=Number(version)||0;
+  if(kind&&kind!==st.kind)return;
+  /* Already running this (or a newer) UI: success, hide the card.
+     Never loop back into prompt/error for an installed update. */
+  if(kind==="ui"&&version>0&&version<=VAULTAX_UI_VERSION){
+    st.phase="idle";vaultaxStopUpdateProgressTimer();
+    vaultaxHideUpdatePrompt();return;
+  }
+  if(st.latest&&version&&version!==st.latest)return;
+  st.phase="downloaded";st.displayPct=100;st.retryCount=0;
   vaultaxStopUpdateProgressTimer();
   if(st.total>0)st.downloaded=st.total;
   /* If the user dismissed a non-force update while it downloaded in
@@ -7603,12 +7614,23 @@ window.__vaultaxUpdateDownloaded=function(version){
   /* Internal UI update installs on the user's tap, not by itself. */
   if(st.kind!=="ui")vaultaxInstallUpdate();
 };
-window.__vaultaxUpdateError=function(){
+window.__vaultaxUpdateError=function(message,kind,version){
   const st=vaultaxUpdateState;
+  if(kind&&kind!==st.kind)return;
+  if(version&&Number(version)!==st.latest)return;
   if(st.phase!=="downloading")return;
   st.phase="error";vaultaxStopUpdateProgressTimer();
   if(document.getElementById("vaultaxUpdateOverlay")||st.force)
     vaultaxRenderUpdateCard();
+  /* Automatic retry with backoff: a dropped connection or a closed
+     app must not strand the update on an error card. Native keeps
+     the partial bundle and resumes from it. */
+  st.retryCount=(st.retryCount||0)+1;
+  if(st.retryTimer)clearTimeout(st.retryTimer);
+  const delay=Math.min(60000,4000*Math.pow(2,Math.min(4,st.retryCount-1)));
+  st.retryTimer=setTimeout(()=>{
+    if(vaultaxUpdateState.phase==="error")vaultaxStartUpdateDownload();
+  },delay);
 };
 /* Push-notification tap / explicit request: check config fresh, then
    start immediately even if this version was dismissed before. */
@@ -7622,8 +7644,20 @@ window.__vaultaxStartUpdate=function(){
 };
 function vaultaxShowUpdatePrompt(latest,min,force,kind){
   const st=vaultaxUpdateState;
-  st.latest=Math.max(latest,min);st.min=min;st.force=!!force;
-  st.kind=kind==="ui"?"ui":"apk";
+  const newLatest=Math.max(latest,min);
+  const newKind=kind==="ui"?"ui":"apk";
+  /* Same update already downloading/downloaded/error-retrying:
+     periodic config checks must not reset it to "يجب التحديث". */
+  if(st.latest===newLatest&&st.kind===newKind&&
+     (st.phase==="downloading"||st.phase==="downloaded"||
+      st.phase==="error"||st.phase==="permission")){
+    st.force=!!force;
+    if(!document.getElementById("vaultaxUpdateOverlay"))
+      vaultaxRenderUpdateCard();
+    return;
+  }
+  st.latest=newLatest;st.min=min;st.force=!!force;
+  st.kind=newKind;
   if(st.phase==="idle"||st.phase==="error")st.phase="prompt";
   vaultaxRenderUpdateCard();
   /* Auto-start on open: no tap needed (احمد order). Once per version
@@ -7722,9 +7756,13 @@ function vaultaxApplyUpdateConfig(r){
     const b=window.AndroidBridge;
     if(b&&typeof b.startUiUpdate==="function"&&
        typeof b.applyUiUpdate==="function"){
-      let failed=0;
+      let failed=0,failedSha="";
       try{failed=Number(b.uiFailedVersion())||0;}catch(_){}
-      uiAvailable=uiVersion!==failed;
+      try{failedSha=String(b.uiFailedSha()||"").toLowerCase();}catch(_){}
+      /* Blocked only for the exact rolled-back bundle: a fixed
+         bundle with the same version but a new hash is offered. */
+      uiAvailable=!(uiVersion===failed&&
+        (!failedSha||failedSha===uiSha));
     }
   }
   const wasAvailable=window.vaultaxUpdateAvailable;
@@ -7764,15 +7802,23 @@ function vaultaxSignalUiReady(){
     b.uiReady(VAULTAX_UI_VERSION);
   }catch(_){}
 }
-setTimeout(vaultaxSignalUiReady,400);
+/* Signal after the app has actually booted, and repeat it: one
+   lost signal must never roll back a healthy bundle. */
+[1500,4000,10000,20000].forEach(ms=>setTimeout(vaultaxSignalUiReady,ms));
 document.addEventListener("DOMContentLoaded",()=>{
-  setTimeout(vaultaxSignalUiReady,400);
+  [1500,4000].forEach(ms=>setTimeout(vaultaxSignalUiReady,ms));
 });
 setInterval(vaultaxCheckUpdate,30000);
 setTimeout(vaultaxCheckUpdate,300);
 setTimeout(vaultaxCheckUpdate,5000);
-/* Cached force state: show immediately on reopen even before network. */
-try{const c=JSON.parse(localStorage.getItem("vaultax_update_cfg")||"null");if(c&&vaultaxIsNativeApp())vaultaxApplyUpdateConfig(c);}catch(_){}
+/* Cached config: only a real native force (minVersion above the
+   installed APK) may show before the network answers, and only
+   while fresh. A cached internal-UI prompt must never resurrect
+   after that UI was already applied. */
+try{const c=JSON.parse(localStorage.getItem("vaultax_update_cfg")||"null");
+  if(c&&vaultaxIsNativeApp()&&Date.now()-(Number(c.at)||0)<6*3600*1000&&
+     Number(c.minVersion)>VAULTAX_NATIVE_VERSION)
+    vaultaxApplyUpdateConfig(c);}catch(_){}
 document.addEventListener("visibilitychange",()=>{
   if(!document.hidden)vaultaxCheckUpdate();
 });
