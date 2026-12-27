@@ -2227,6 +2227,12 @@
   .ticket-reply{margin-top:9px;padding:9px 11px;border-radius:11px;background:#f6f8f6;color:#245c36;font-size:13.5px;white-space:pre-wrap;word-break:break-word}
   .profile-avatar{width:76px;height:76px;border-radius:50%;object-fit:cover;background:#f3ead2;display:grid;place-items:center;font-size:30px;font-weight:800;color:#8a6d1d;margin:4px auto 10px;overflow:hidden}
   .profile-avatar img{width:100%;height:100%;object-fit:cover}
+  .avatar-actions{display:flex;justify-content:center;gap:10px;margin:-2px auto 10px}
+  .avatar-action{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#1e1e20;border:1px solid rgba(255,255,255,.16);cursor:pointer;padding:0}
+  .avatar-action svg{width:17px;height:17px}
+  .avatar-action.download{color:#ffdc00}.avatar-action.delete{color:#ff5252}
+  .avatar-action:disabled{opacity:.45}
+  html[data-appearance="light"] .avatar-action{background:#f3f3f3;border-color:rgba(0,0,0,.12)}
   .delete-row{color:#b3261e!important}
   .delete-row .ic{background:#fdecea!important;color:#b3261e!important}
   .price-alert-btn{width:100%;margin-top:14px;min-height:48px;border-radius:14px;background:#171717;color:#f5d76e;font-size:15px;font-weight:800}
@@ -3330,6 +3336,7 @@ function plynLastAvatar(username){
   }catch(_){}
   return null;
 }
+function plynForgetAvatar(){try{localStorage.removeItem(PLYN_LAST_AVATAR_KEY);}catch(_){}}
 function plynRememberAvatar(username,avatarUrl,storedUrl){
   if(!username||!avatarUrl)return;
   try{localStorage.setItem(PLYN_LAST_AVATAR_KEY,JSON.stringify(
@@ -3348,6 +3355,7 @@ function plynResolveAvatar(d){
   const serverUrl=plynAvatarDisplayUrl((d&&d.avatarUrl)||"");
   const storedUrl=String((d&&d.avatarStoredUrl)||"");
   const last=plynLastAvatar(username);
+  if(storedUrl==="__deleted__"){plynForgetAvatar();return{avatarUrl:"",avatarStoredUrl:"__deleted__"};}
   if(serverUrl.indexOf("data:")===0){
     plynRememberAvatar(username,serverUrl,storedUrl||(last&&last.storedUrl)||"");
     return{avatarUrl:serverUrl,avatarStoredUrl:storedUrl||(last&&last.storedUrl)||""};
@@ -3780,9 +3788,10 @@ const API={
       }
       case "POST /v1/account/profile":{
         const r=await plynRawPost("updateProfile",{username,displayName:body&&body.displayName||"",
-          avatarDataUrl:body&&body.avatarDataUrl||""});
+          avatarDataUrl:body&&body.avatarDataUrl||"",avatarDelete:!!(body&&body.avatarDelete)});
         return{ok:true,data:{status:"completed",displayName:r.displayName||"",avatarUrl:r.avatarUrl||"",
-          avatarStoredUrl:r.avatarStoredUrl||"",avatarSaved:r.avatarSaved===true}};
+          avatarStoredUrl:r.avatarStoredUrl||"",avatarSaved:r.avatarSaved===true,
+          avatarDeleted:r.avatarDeleted===true}};
       }
       case "GET /v1/support/tickets":{
         const r=await plynRawPost("listSupportTickets",{username,email:id.email||"",uid:id.uid||""});
@@ -7149,7 +7158,7 @@ function vaultaxSupportList(){if(vaultaxSupportChannels)return vaultaxSupportCha
    sees a version. Bump versionCode (and versionName 1.0.<code> in
    AndroidManifest.xml) each build; the label follows automatically.
    Update comparison stays on the numeric versionCode. */
-const VAULTAX_UI_VERSION=83;
+const VAULTAX_UI_VERSION=84;
 const VAULTAX_NATIVE_VERSION=(()=>{try{const b=window.AndroidBridge;if(b&&b.getAppVersionCode){const v=Number(b.getAppVersionCode());if(v>0)return v;}}catch(_){}return 83;})();
 /* Updates are full APKs only (internal OTA removed in v82):
    the displayed version is the installed APK version. */
@@ -7835,6 +7844,9 @@ function openEditProfile(){
   const p=S.profile||{};let avatarDataUrl="",avatarSelected=false,avatarProcessing=false;
   openSheet(plynL("تعديل الملف الشخصي","Edit profile","Profili düzenle","Modifier le profil","Editar perfil","Изменить профиль","Profil bearbeiten"),"",
     `<div class="profile-avatar" id="editAvatarPreview">👤${p.avatarUrl?`<img src="${esc(plynAvatarDisplayUrl(p.avatarUrl))}" alt="" referrerpolicy="no-referrer" onerror="window.__plynAvatarImgError(this)">`:""}</div>`+
+    (p.avatarUrl?`<div class="avatar-actions" id="avatarActions">`+
+      `<button type="button" class="avatar-action download" id="avatarDownloadBtn" aria-label="${esc(plynL("تنزيل الصورة","Download photo","Fotoğrafı indir","Télécharger la photo","Descargar foto","Скачать фото","Foto herunterladen"))}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg></button>`+
+      `<button type="button" class="avatar-action delete" id="avatarDeleteBtn" aria-label="${esc(plynL("حذف الصورة","Delete photo","Fotoğrafı sil","Supprimer la photo","Eliminar foto","Удалить фото","Foto löschen"))}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/><path d="M10 11v6M14 11v6"/></svg></button></div>`:"")+
     field(plynL("الاسم المعروض","Display name","Görünen ad","Nom affiché","Nombre visible","Отображаемое имя","Anzeigename"),
       `<input id="editDisplayName" type="text" maxlength="40" class="sheet-input" value="${esc(p.displayName||p.name||"")}">`)+
     field(plynL("الصورة الشخصية","Profile photo","Profil fotoğrafı","Photo de profil","Foto de perfil","Фото профиля","Profilfoto"),
@@ -7868,6 +7880,44 @@ function openEditProfile(){
           plynL("يلزم تحديث السكربت أولاً","Script update required first","Önce betik güncellenmeli","Mise à jour du script requise","Actualiza primero el script","Сначала обновите скрипт","Skript-Update erforderlich"));
       }finally{setSheetConfirmBusy(false);}
     });
+  const dlBtn=$("avatarDownloadBtn"),delBtn=$("avatarDeleteBtn");
+  if(dlBtn)dlBtn.addEventListener("click",async()=>{
+    const url=plynAvatarDisplayUrl((S.profile&&S.profile.avatarUrl)||"");if(!url)return;
+    dlBtn.disabled=true;
+    try{
+      let dataUrl=url;
+      if(url.indexOf("data:")!==0){
+        const blob=await(await fetch(url)).blob();
+        dataUrl=await new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.onerror=rej;fr.readAsDataURL(blob);});
+      }
+      const ext=dataUrl.indexOf("data:image/png")===0?"png":dataUrl.indexOf("data:image/webp")===0?"webp":"jpg";
+      let saved=false;
+      try{saved=!!(window.AndroidBridge&&AndroidBridge.saveImageDataUrl&&
+        AndroidBridge.saveImageDataUrl(dataUrl,"vaultax-profile."+ext)==="ok");}catch(_){}
+      if(!saved){const a=document.createElement("a");a.href=dataUrl;a.download="vaultax-profile."+ext;
+        document.body.appendChild(a);a.click();a.remove();}
+      toast(plynL("تم تنزيل الصورة","Photo downloaded","Fotoğraf indirildi","Photo téléchargée","Foto descargada","Фото скачано","Foto heruntergeladen"));
+    }catch(_){toast(t("requestFailed"));}
+    finally{dlBtn.disabled=false;}
+  });
+  if(delBtn)delBtn.addEventListener("click",async()=>{
+    if(avatarSelected||avatarProcessing)return;
+    delBtn.disabled=true;if(dlBtn)dlBtn.disabled=true;
+    try{
+      const r=await API.request("/v1/account/profile",{method:"POST",
+        body:{displayName:($("editDisplayName").value.trim()||p.displayName||p.name||"x"),avatarDelete:true}});
+      const d=apiData(r)||{};
+      if(!d.avatarDeleted)throw new Error(t("requestFailed"));
+      plynForgetAvatar();
+      if(S.profile){S.profile.avatarUrl="";S.profile.avatarStoredUrl="__deleted__";}
+      plynPersistAccountCache();
+      const name=(S.profile&&(S.profile.displayName||S.profile.name||S.profile.username))||"";
+      $("editAvatarPreview").innerHTML=esc((name||"👤").slice(0,1).toUpperCase());
+      const acts=$("avatarActions");if(acts)acts.remove();
+      renderProfileAvatar();
+      toast(plynL("تم حذف الصورة","Photo deleted","Fotoğraf silindi","Photo supprimée","Foto eliminada","Фото удалено","Foto gelöscht"));
+    }catch(_){toast(t("requestFailed"));delBtn.disabled=false;if(dlBtn)dlBtn.disabled=false;}
+  });
   const fileInput=$("editAvatarFile");
   fileInput.addEventListener("change",async()=>{
     const file=fileInput.files&&fileInput.files[0];if(!file)return;
@@ -7889,6 +7939,7 @@ function openEditProfile(){
       if(avatarDataUrl.length>32000){size=160;draw(size);
         avatarDataUrl=canvas.toDataURL("image/jpeg",0.6);}
       $("editAvatarPreview").innerHTML=`<img src="${avatarDataUrl}" alt="">`;
+      const acts=$("avatarActions");if(acts)acts.style.display="none";
     }catch(_){avatarSelected=false;avatarDataUrl="";fileInput.value="";toast(t("requestFailed"));}
     finally{avatarProcessing=false;setSheetConfirmBusy(false);}
   });
