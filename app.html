@@ -2430,7 +2430,7 @@ html[data-appearance="dark"]::before{background:#000000}
 /* Hidden layers must never intercept touches meant for scrolling. */
 .overlay:not(.open),.fullpage:not(.open),.toast{pointer-events:none!important}
 #plynPtr{position:fixed;top:calc(env(safe-area-inset-top,0px) + 6px);left:50%;width:44px;height:44px;margin-left:-22px;border-radius:50%;background:#fff;box-shadow:0 6px 22px rgba(0,0,0,.18),0 1px 4px rgba(0,0,0,.12);display:flex;align-items:center;justify-content:center;z-index:15000;opacity:0;pointer-events:none;transform:translateY(-64px);will-change:transform,opacity}
-html[data-appearance="dark"] #plynPtr{background:#000000;box-shadow:0 6px 22px rgba(0,0,0,.5)}
+html[data-appearance="dark"] #plynPtr{background:#1e1e20;border:1px solid rgba(255,255,255,.16);box-shadow:0 6px 22px rgba(0,0,0,.5)}
 #plynPtr svg{width:26px;height:26px;transform:rotate(-90deg)}
 #plynPtr .ptr-track{fill:none;stroke:rgba(128,128,128,.25);stroke-width:3}
 #plynPtr .ptr-arc{fill:none;stroke:#c9a227;stroke-width:3;stroke-linecap:round;stroke-dasharray:63;stroke-dashoffset:63}
@@ -7149,8 +7149,8 @@ function vaultaxSupportList(){if(vaultaxSupportChannels)return vaultaxSupportCha
    sees a version. Bump versionCode (and versionName 1.0.<code> in
    AndroidManifest.xml) each build; the label follows automatically.
    Update comparison stays on the numeric versionCode. */
-const VAULTAX_UI_VERSION=82;
-const VAULTAX_NATIVE_VERSION=(()=>{try{const b=window.AndroidBridge;if(b&&b.getAppVersionCode){const v=Number(b.getAppVersionCode());if(v>0)return v;}}catch(_){}return 82;})();
+const VAULTAX_UI_VERSION=83;
+const VAULTAX_NATIVE_VERSION=(()=>{try{const b=window.AndroidBridge;if(b&&b.getAppVersionCode){const v=Number(b.getAppVersionCode());if(v>0)return v;}}catch(_){}return 83;})();
 /* Updates are full APKs only (internal OTA removed in v82):
    the displayed version is the installed APK version. */
 const VAULTAX_APP_VERSION=VAULTAX_NATIVE_VERSION;
