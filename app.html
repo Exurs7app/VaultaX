@@ -1185,6 +1185,8 @@
   .big.missing-value{font-size:25px;font-weight:600;letter-spacing:0;line-height:1.2;text-shadow:none}
   .overall.missing-value{font-size:18px;font-weight:600}
   .overall.today-profit{color:#16a34a!important}
+  .big .balance-cur{margin-right:6px;letter-spacing:0}
+  html[data-appearance="dark"] .overall.today-profit{color:#22c55e!important}
   .overall .profit-arrow{font-size:.62em;vertical-align:.18em;margin-inline-end:4px}
   @media (max-width:430px){
     header{gap:4px}
@@ -4731,7 +4733,7 @@ function renderBalance(){
     balanceShown=null;
     $("bigBalance").textContent="••••••";$("overallBalance").textContent="••••••";}
   else if(a&&a.available!=null){
-    $("bigBalance").textContent="$"+fmt(Number(a.available));
+    $("bigBalance").innerHTML='<span class="balance-cur" aria-hidden="true">$</span>'+fmt(Number(a.available));
     if(a.todayProfit==null)$("overallBalance").textContent="—";
     else $("overallBalance").innerHTML='<span class="profit-arrow" aria-hidden="true">▲</span> $ +'+fmt(Number(a.todayProfit));
   }else if(accountLoading()){$("bigBalance").innerHTML=loadSpin();$("overallBalance").innerHTML=loadSpin(true);}
