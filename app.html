@@ -2432,7 +2432,14 @@ html[data-appearance="dark"]::before{background:#000000}
 @media (prefers-color-scheme:dark){
   html:not([data-appearance])::before{background:#0e0e10}
 }
-.app::-webkit-scrollbar{display:none}
+/* v85: no scroll indicators anywhere, light or dark */
+*{scrollbar-width:none!important;-ms-overflow-style:none!important}
+*::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+/* v85: home never moves horizontally, vertical only */
+.app{overflow-x:clip!important}
+#screen-home{overflow-x:clip!important;max-width:100%;touch-action:pan-y}
+/* v85: only balances/latest-version notices dark in dark mode */
+html[data-appearance="dark"] .toast.toast-dark{color:#ffffff!important;background:#1e1e20!important;border:1px solid rgba(255,255,255,.16);box-shadow:0 14px 32px rgba(0,0,0,.5)!important}
 /* Hidden layers must never intercept touches meant for scrolling. */
 .overlay:not(.open),.fullpage:not(.open),.toast{pointer-events:none!important}
 #plynPtr{position:fixed;top:calc(env(safe-area-inset-top,0px) + 6px);left:50%;width:44px;height:44px;margin-left:-22px;border-radius:50%;background:#fff;box-shadow:0 6px 22px rgba(0,0,0,.18),0 1px 4px rgba(0,0,0,.12);display:flex;align-items:center;justify-content:center;z-index:15000;opacity:0;pointer-events:none;transform:translateY(-64px);will-change:transform,opacity}
@@ -4626,7 +4633,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=(n,d=2)=>Number(n).toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
 let toastTimer=null;
-function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("show");
+function toast(msg,dark){const t=$("toast");t.textContent=msg;t.classList.toggle("toast-dark",!!dark);t.classList.add("show");
   clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("show"),2800);}
 function fieldError(input,msg){if(!input)return toast(msg);input.setAttribute("aria-invalid","true");
   let anchor=input.closest(".welcome-inline-row")||input.closest("label")||input.parentElement;
@@ -7158,7 +7165,7 @@ function vaultaxSupportList(){if(vaultaxSupportChannels)return vaultaxSupportCha
    sees a version. Bump versionCode (and versionName 1.0.<code> in
    AndroidManifest.xml) each build; the label follows automatically.
    Update comparison stays on the numeric versionCode. */
-const VAULTAX_UI_VERSION=84;
+const VAULTAX_UI_VERSION=85;
 const VAULTAX_NATIVE_VERSION=(()=>{try{const b=window.AndroidBridge;if(b&&b.getAppVersionCode){const v=Number(b.getAppVersionCode());if(v>0)return v;}}catch(_){}return 83;})();
 /* Updates are full APKs only (internal OTA removed in v82):
    the displayed version is the installed APK version. */
@@ -7181,7 +7188,7 @@ function vaultaxDownloadApp(){
          typeof window.__vaultaxStartUpdate==="function"){
         window.__vaultaxStartUpdate();
       }else if(ok){
-        toast(plynL("أنت على أحدث إصدار","You are on the latest version","En son sürümdesiniz","Vous utilisez la dernière version","Ya tienes la última versión","У вас последняя версия","Sie nutzen die neueste Version"));
+        toast(plynL("أنت على أحدث إصدار","You are on the latest version","En son sürümdesiniz","Vous utilisez la dernière version","Ya tienes la última versión","У вас последняя версия","Sie nutzen die neueste Version"),true);
       }else{
         toast(plynL("تعذّر التحقق من التحديث","Could not check for updates","Güncelleme denetlenemedi","Impossible de vérifier les mises à jour","No se pudo comprobar si hay actualizaciones","Не удалось проверить обновления","Update-Prüfung fehlgeschlagen"));
       }
@@ -8168,7 +8175,7 @@ setTimeout(()=>plynShowAppLock(),600);
 
 /* ---------- header / nav / language ---------- */
 function setHidden(v){S.hidden=v;save();renderBalance();renderMore();renderWallet();
-  toast(v?t("balancesHidden"):t("balancesShown"));}
+  toast(v?t("balancesHidden"):t("balancesShown"),true);}
 $("eyeBtn").addEventListener("click",()=>setHidden(!S.hidden));
 {const uidCopy=$("homeUidCopy");if(uidCopy)uidCopy.addEventListener("click",async()=>{
   const value=($("homeUidValue")||{}).textContent||"";if(!value.trim())return;
