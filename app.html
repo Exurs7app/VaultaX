@@ -7142,7 +7142,11 @@ function vaultaxSupportList(){if(vaultaxSupportChannels)return vaultaxSupportCha
    sees a version. Bump versionCode (and versionName 1.0.<code> in
    AndroidManifest.xml) each build; the label follows automatically.
    Update comparison stays on the numeric versionCode. */
-const VAULTAX_APP_VERSION=(()=>{try{const b=window.AndroidBridge;if(b&&b.getAppVersionCode){const v=Number(b.getAppVersionCode());if(v>0)return v;}}catch(_){}return 52;})();
+const VAULTAX_UI_VERSION=76;
+const VAULTAX_NATIVE_VERSION=(()=>{try{const b=window.AndroidBridge;if(b&&b.getAppVersionCode){const v=Number(b.getAppVersionCode());if(v>0)return v;}}catch(_){}return 52;})();
+/* Displayed version: a downloaded internal UI update raises it
+   without a new APK; APK comparisons use the native version. */
+const VAULTAX_APP_VERSION=Math.max(VAULTAX_NATIVE_VERSION,VAULTAX_UI_VERSION);
 function vaultaxVersionLabel(code){return "v1.0."+(Number(code)||0);}
 function vaultaxIsIOS(){return /iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);}
 function vaultaxRefCode(){try{return new URLSearchParams(location.search).get("ref")||localStorage.getItem("plynRef")||"";}catch(_){return "";}}
@@ -7324,7 +7328,8 @@ function vaultaxOpenApk(url){
    system installer opens directly. Update push tap (screen=update)
    starts the same flow immediately. Falls back to the browser
    download only when the native downloader is unavailable. ---- */
-let vaultaxUpdateState={phase:"idle",latest:0,min:0,force:false,
+let vaultaxUpdateState={phase:"idle",latest:0,min:0,force:false,kind:"apk",
+  uiUrl:"",uiSha:"",uiMinNative:0,
   downloaded:0,total:0,startedAt:0,autoStartedFor:0,displayPct:0};
 let vaultaxUpdateProgressTimer=0;
 /* احمد-approved capped progress: rise 1 -> 80 over twelve seconds,
@@ -7416,6 +7421,7 @@ function vaultaxUpdateCardHTML(){
   else{status=st.force?"يجب تحديث التطبيق إلى أحدث إصدار للمتابعة":"يتوفر إصدار جديد من VaultaX";
     btnLabel="تحديث الآن";showLater=!st.force;showProgress=false;}
   if(st.phase==="downloading"&&!st.force)showLater=true;
+  if(st.phase==="error")showLater=true;
   let eta="";
   if(st.phase==="downloading"&&st.total>0&&st.downloaded>0&&st.startedAt){
     const rate=st.downloaded/Math.max(1,(Date.now()-st.startedAt)/1000);
@@ -7512,9 +7518,29 @@ function vaultaxRenderUpdateCard(){
 }
 function vaultaxStartUpdateDownload(){
   const st=vaultaxUpdateState;
+  if(st.phase==="downloading")return;
+  if(st.kind==="ui"){
+    /* Internal UI update: small verified bundle into app storage,
+       no APK file. Same card, same progress callbacks. */
+    const ub=window.AndroidBridge;
+    if(!ub||typeof ub.startUiUpdate!=="function"){
+      st.phase="error";vaultaxRenderUpdateCard();return;
+    }
+    try{
+      if(Number(ub.downloadedUiVersion())>=st.latest&&st.latest>0){
+        st.phase="downloaded";st.downloaded=st.total=1;st.displayPct=100;
+        vaultaxRenderUpdateCard();return;
+      }
+    }catch(_){}
+    st.phase="downloading";st.downloaded=0;st.total=0;
+    st.startedAt=Date.now();st.displayPct=1;
+    vaultaxRenderUpdateCard();vaultaxStartUpdateProgressTimer();
+    try{ub.startUiUpdate(st.uiUrl,st.latest,st.uiSha);}
+    catch(_){st.phase="error";vaultaxRenderUpdateCard();}
+    return;
+  }
   const b=vaultaxUpdateBridge();
   if(!b){vaultaxOpenApk();return;}
-  if(st.phase==="downloading")return;
   /* Already downloaded this version: go straight to the installer. */
   try{
     if(Number(b.downloadedUpdateVersion())>=st.latest&&st.latest>0){
@@ -7532,6 +7558,16 @@ function vaultaxStartUpdateDownload(){
   catch(_){st.phase="error";vaultaxRenderUpdateCard();}
 }
 function vaultaxInstallUpdate(){
+  const st=vaultaxUpdateState;
+  if(st.kind==="ui"){
+    const ub=window.AndroidBridge;
+    let r="";
+    try{r=String((ub&&ub.applyUiUpdate())||"");}catch(_){}
+    if(r==="none")vaultaxStartUpdateDownload();
+    /* "applying": native swaps the bundle and reloads the page;
+       automatic rollback if the new UI never signals readiness. */
+    return;
+  }
   const b=vaultaxUpdateBridge();
   if(!b){vaultaxOpenApk();return;}
   let r="";
@@ -7564,7 +7600,8 @@ window.__vaultaxUpdateDownloaded=function(version){
      offers install on next open. */
   if(vaultaxUpdateDismissedFor===st.latest&&!st.force)return;
   vaultaxRenderUpdateCard();
-  vaultaxInstallUpdate();
+  /* Internal UI update installs on the user's tap, not by itself. */
+  if(st.kind!=="ui")vaultaxInstallUpdate();
 };
 window.__vaultaxUpdateError=function(){
   const st=vaultaxUpdateState;
@@ -7578,14 +7615,15 @@ window.__vaultaxUpdateError=function(){
 window.__vaultaxStartUpdate=function(){
   vaultaxUpdateDismissedFor=0;
   const st=vaultaxUpdateState;
-  if(st.latest>VAULTAX_APP_VERSION){
+  if(st.latest>VAULTAX_NATIVE_VERSION||st.latest>VAULTAX_UI_VERSION){
     vaultaxRenderUpdateCard();vaultaxStartUpdateDownload();
   }
   if(typeof vaultaxCheckUpdate==="function")vaultaxCheckUpdate(true);
 };
-function vaultaxShowUpdatePrompt(latest,min,force){
+function vaultaxShowUpdatePrompt(latest,min,force,kind){
   const st=vaultaxUpdateState;
   st.latest=Math.max(latest,min);st.min=min;st.force=!!force;
+  st.kind=kind==="ui"?"ui":"apk";
   if(st.phase==="idle"||st.phase==="error")st.phase="prompt";
   vaultaxRenderUpdateCard();
   /* Auto-start on open: no tap needed (احمد order). Once per version
@@ -7666,10 +7704,31 @@ function vaultaxApplyUpdateConfig(r){
   if(r.supportChannels)vaultaxApplySupportChannels(r.supportChannels);
   if(r.depositAddresses)vaultaxApplyDepositAddresses(r.depositAddresses,r.username);
   if(r.depositCatalog)vaultaxApplyDepositCatalog(r.depositCatalog,r.username);
+  const uiVersion=Number(r.uiVersion)||0;
+  const uiUrl=String(r.uiUrl||"");
+  const uiSha=String(r.uiSha256||"").toLowerCase();
+  const uiMinNative=Number(r.uiMinNativeVersion)||0;
   window.vaultaxLatestVersion=latest;window.vaultaxMinVersion=min;
-  try{localStorage.setItem("vaultax_update_cfg",JSON.stringify({latestVersion:latest,minVersion:min,apkUrl:vaultaxUpdateApkUrl,at:Date.now()}));}catch(_){}
+  try{localStorage.setItem("vaultax_update_cfg",JSON.stringify({latestVersion:latest,minVersion:min,apkUrl:vaultaxUpdateApkUrl,uiVersion:uiVersion,uiUrl:uiUrl,uiSha256:uiSha,uiMinNativeVersion:uiMinNative,at:Date.now()}));}catch(_){}
+  const apkAvailable=latest>VAULTAX_NATIVE_VERSION;
+  /* Internal UI update is offered only to a native build that has
+     the OTA loader, for a newer UI than the one running, with a
+     well-formed official URL + SHA-256, and never again for a
+     version that was already rolled back on this device. */
+  let uiAvailable=false;
+  if(vaultaxIsNativeApp()&&uiVersion>VAULTAX_UI_VERSION&&
+     uiMinNative>0&&VAULTAX_NATIVE_VERSION>=uiMinNative&&
+     /^https:\/\//.test(uiUrl)&&/^[0-9a-f]{64}$/.test(uiSha)){
+    const b=window.AndroidBridge;
+    if(b&&typeof b.startUiUpdate==="function"&&
+       typeof b.applyUiUpdate==="function"){
+      let failed=0;
+      try{failed=Number(b.uiFailedVersion())||0;}catch(_){}
+      uiAvailable=uiVersion!==failed;
+    }
+  }
   const wasAvailable=window.vaultaxUpdateAvailable;
-  window.vaultaxUpdateAvailable=latest>VAULTAX_APP_VERSION;
+  window.vaultaxUpdateAvailable=apkAvailable||uiAvailable;
   if(window.vaultaxUpdateAvailable!==wasAvailable){
     try{
       if(typeof renderMore==="function")renderMore();
@@ -7679,13 +7738,36 @@ function vaultaxApplyUpdateConfig(r){
   /* Native app only: the web app is always the latest build, so it
      never gets an update prompt and is never force-blocked. */
   if(!vaultaxIsNativeApp())return;
-  if(min>VAULTAX_APP_VERSION)
-    vaultaxShowUpdatePrompt(Math.max(latest,min),min,true);
-  else if(latest>VAULTAX_APP_VERSION&&vaultaxUpdateDismissedFor!==latest)
-    vaultaxShowUpdatePrompt(latest,min,false);
+  /* Native (APK) update always wins over an internal UI update. */
+  if(min>VAULTAX_NATIVE_VERSION)
+    vaultaxShowUpdatePrompt(Math.max(latest,min),min,true,"apk");
+  else if(apkAvailable&&vaultaxUpdateDismissedFor!==latest)
+    vaultaxShowUpdatePrompt(latest,min,false,"apk");
+  else if(uiAvailable&&vaultaxUpdateDismissedFor!==uiVersion){
+    vaultaxUpdateState.uiUrl=uiUrl;
+    vaultaxUpdateState.uiSha=uiSha;
+    vaultaxUpdateState.uiMinNative=uiMinNative;
+    vaultaxShowUpdatePrompt(uiVersion,uiVersion,true,"ui");
+  }
   else if(vaultaxUpdateState.phase!=="downloading")vaultaxHideUpdatePrompt();
 }
 window.__vaultaxApplyUpdateConfig=vaultaxApplyUpdateConfig;
+/* Tell native this UI booted fine; a freshly applied internal UI
+   bundle that never sends this is rolled back automatically. */
+function vaultaxSignalUiReady(){
+  try{
+    const b=window.AndroidBridge;
+    if(!b||typeof b.uiReady!=="function")return;
+    if(!document.getElementById("welcomeScreen")&&
+       !document.getElementById("bottomNav"))return;
+    if(typeof vaultaxCheckUpdate!=="function")return;
+    b.uiReady(VAULTAX_UI_VERSION);
+  }catch(_){}
+}
+setTimeout(vaultaxSignalUiReady,400);
+document.addEventListener("DOMContentLoaded",()=>{
+  setTimeout(vaultaxSignalUiReady,400);
+});
 setInterval(vaultaxCheckUpdate,30000);
 setTimeout(vaultaxCheckUpdate,300);
 setTimeout(vaultaxCheckUpdate,5000);
