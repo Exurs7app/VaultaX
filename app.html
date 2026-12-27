@@ -1181,12 +1181,12 @@
     .fp-inner{max-width:none}
     #screen-home .balance-wrap,
     #screen-home .actions,
-    #screen-home .mktlist{width:100%;margin-inline:0}
+    #screen-home .mktlist{width:calc(100% + 36px);margin-inline:-18px}
   }
   @media (max-width:370px){
     #screen-home .balance-wrap,
     #screen-home .actions,
-    #screen-home .mktlist{width:100%;margin-inline:0}
+    #screen-home .mktlist{width:calc(100% + 28px);margin-inline:-14px}
   }
   .big.missing-value{font-size:25px;font-weight:600;letter-spacing:0;line-height:1.2;text-shadow:none}
   .overall.missing-value{font-size:18px;font-weight:600}
@@ -1210,24 +1210,24 @@
     #screen-home .balance-wrap,
     #screen-home .actions,
     #screen-home .mktlist{
-      width:100%;
-      margin-inline:0;
+      width:100vw;
+      margin-inline:calc((100% - 100vw)/2);
     }
     /* Keep the balance text aligned with its former horizontal position. */
     #screen-home .balance-wrap{padding-inline:20px}
     /* Expand each of the five visible market rows to the list's side edges,
        while preserving the original horizontal position of its contents. */
     #screen-home .mktlist > .mkt{
-      width:100%;
-      margin-inline:0;
+      width:calc(100% + 24px);
+      margin-inline:-12px;
       padding-inline:14px;
     }
   }
   @media (max-width:370px){
     #screen-home .balance-wrap{padding-inline:16px}
     #screen-home .mktlist > .mkt{
-      width:100%;
-      margin-inline:0;
+      width:calc(100% + 18px);
+      margin-inline:-9px;
       padding-inline:10px;
     }
   }
@@ -1267,20 +1267,6 @@
       box-shadow:0 -10px 30px rgba(0,0,0,.09);
     }
     #bottomNav button{min-width:0;justify-content:center;white-space:nowrap}
-  }
-  /* Light home: balance + markets white edge-to-edge, no grey side gaps. */
-  @media (max-width:600px){
-    html:not([data-appearance="dark"]) #screen-home .balance-wrap,
-    html:not([data-appearance="dark"]) #screen-home .mktlist{
-      width:calc(100% + 40px);margin-inline:-20px;
-      border-inline:0;border-radius:0;box-shadow:none;background:#fff;
-    }
-  }
-  @media (max-width:370px){
-    html:not([data-appearance="dark"]) #screen-home .balance-wrap,
-    html:not([data-appearance="dark"]) #screen-home .mktlist{
-      width:calc(100% + 30px);margin-inline:-15px;
-    }
   }
   #screen-home .mktlist{border-color:#e7e3eb;box-shadow:0 10px 24px rgba(31,24,40,.055)}
   #screen-home .mkt{
@@ -2449,9 +2435,6 @@ html[data-appearance="dark"]::before{background:#000000}
 /* v85: no scroll indicators anywhere, light or dark */
 *{scrollbar-width:none!important;-ms-overflow-style:none!important}
 *::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
-/* v85: home never moves horizontally, vertical only */
-.app{overflow-x:clip!important}
-#screen-home{overflow-x:clip!important;max-width:100%;touch-action:pan-y}
 /* v85: only balances/latest-version notices dark in dark mode */
 html[data-appearance="dark"] .toast.toast-dark{color:#ffffff!important;background:#1e1e20!important;border:1px solid rgba(255,255,255,.16);box-shadow:0 14px 32px rgba(0,0,0,.5)!important}
 /* Hidden layers must never intercept touches meant for scrolling. */
@@ -7179,7 +7162,7 @@ function vaultaxSupportList(){if(vaultaxSupportChannels)return vaultaxSupportCha
    sees a version. Bump versionCode (and versionName 1.0.<code> in
    AndroidManifest.xml) each build; the label follows automatically.
    Update comparison stays on the numeric versionCode. */
-const VAULTAX_UI_VERSION=86;
+const VAULTAX_UI_VERSION=88;
 const VAULTAX_NATIVE_VERSION=(()=>{try{const b=window.AndroidBridge;if(b&&b.getAppVersionCode){const v=Number(b.getAppVersionCode());if(v>0)return v;}}catch(_){}return 83;})();
 /* Updates are full APKs only (internal OTA removed in v82):
    the displayed version is the installed APK version. */
