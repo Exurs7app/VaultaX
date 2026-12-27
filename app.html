@@ -1621,6 +1621,54 @@
   .withdraw-field-hint.is-platform-error{direction:ltr;text-align:left;color:#e0231f!important;font-size:12.5px;font-weight:850}
   .withdraw-address-shell .withdraw-input{direction:ltr;text-align:left;font-size:12px;font-weight:650}
   .withdraw-field-hint{display:block;margin:7px 2px 0;color:#92909a;font-size:9.5px;line-height:1.5}
+  .withdraw-address-shell{direction:rtl}
+  .withdraw-clear-address{display:grid;place-items:center;flex:0 0 37px;width:37px;height:37px;margin-inline-end:7px;padding:0;border:0;border-radius:11px;background:transparent;color:#6f6b76;font-size:21px;font-weight:500;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s ease,background .16s ease,color .16s ease}
+  .withdraw-clear-address[hidden]{display:none!important}
+  .withdraw-clear-address:active{transform:scale(.92);background:#f4f2f6;color:#2b2933}
+  .modern-choice-list{display:grid;gap:10px}
+  .modern-choice{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:12px;width:100%;min-height:66px;padding:10px 14px;border:1px solid #e8e8e8;border-radius:17px;background:#f8f8f9;color:#1d1d1d;text-align:start;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:border-color .16s ease,background .16s ease,transform .12s ease,box-shadow .16s ease}
+  .modern-choice:active{transform:scale(.99)}
+  .modern-choice.is-selected{border-color:#e8c700;background:#fff6c8;box-shadow:0 5px 16px rgba(214,178,0,.10)}
+  .modern-choice-icon{display:grid;place-items:center;flex:none;width:42px;height:42px;border-radius:50%;overflow:hidden;background:#f1f1f3;color:#222;font-size:19px;font-weight:850}
+  .modern-choice-icon svg{width:42px;height:42px;display:block}
+  .modern-choice-icon[data-currency="USD"]{background:#ffdc00;color:#1d1d1d}
+  .modern-choice-icon[data-currency="EUR"]{background:#3157a4;color:#fff}
+  .modern-choice-icon[data-currency="GBP"]{background:#252b4d;color:#fff}
+  .modern-choice-main{display:flex;flex-direction:column;gap:2px;min-width:0}
+  .modern-choice-main b{font-size:16px;font-weight:850;line-height:1.2;direction:ltr;text-align:start}
+  .modern-choice-main small{color:#8a8790;font-size:11.5px;font-weight:600;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .modern-choice-balance{color:#5f5b66;font-size:13px;font-weight:700;direction:ltr;white-space:nowrap}
+  .modern-choice-radio{position:relative;flex:none;width:22px;height:22px;border:2px solid #c9c6cf;border-radius:50%;background:#fff}
+  .modern-choice.is-selected .modern-choice-radio{border-color:#d9ae00}
+  .modern-choice.is-selected .modern-choice-radio::after{content:"";position:absolute;inset:4px;border-radius:50%;background:#e8c700}
+  .modern-select-trigger{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:12px;width:100%;min-height:62px;padding:9px 14px;border:1.4px solid #e3e3e3;border-radius:15px;background:#fff;color:#222;text-align:start;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:border-color .16s ease,box-shadow .16s ease,transform .12s ease}
+  .modern-select-trigger:active{transform:scale(.99)}
+  .modern-select-trigger:focus-visible{border-color:#d1b800;box-shadow:0 0 0 4px rgba(255,220,0,.15);outline:none}
+  .modern-select-trigger .modern-choice-icon{width:40px;height:40px}
+  .modern-select-trigger .modern-choice-icon svg{width:40px;height:40px}
+  .modern-select-chevron{display:grid;place-items:center;color:#8a8790}
+  .modern-select-chevron svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+  .modern-picker-backdrop{position:fixed;inset:0;z-index:90;display:flex;align-items:flex-end;justify-content:center;background:rgba(30,23,40,.42);animation:modernPickerFade .2s ease both}
+  .modern-picker-panel{position:relative;width:min(430px,100%);max-height:88dvh;overflow-y:auto;border-radius:27px 27px 0 0;background:#fff;color:#1d1d1d;padding:14px 20px max(env(safe-area-inset-bottom),24px);box-shadow:0 -18px 42px rgba(0,0,0,.18);animation:modernPickerSlide .34s cubic-bezier(.32,.9,.3,1) both}
+  .modern-picker-grab{width:52px;height:5px;border-radius:99px;background:#d8d2df;margin:0 auto 18px}
+  .modern-picker-panel h3{font-size:23px;margin:0 0 6px;padding-inline-end:42px}
+  .modern-picker-sub{color:#777;font-size:15.5px;margin:0 0 17px;line-height:1.45}
+  .modern-picker-close{position:absolute;top:14px;inset-inline-end:16px;width:34px;height:34px;border:0;border-radius:50%;background:#f3f3f3;color:#333;font-size:17px;display:grid;place-items:center;cursor:pointer}
+  @keyframes modernPickerFade{from{opacity:0}to{opacity:1}}
+  @keyframes modernPickerSlide{from{transform:translateY(105%)}to{transform:translateY(0)}}
+  html[data-appearance="dark"] .withdraw-clear-address{color:#aaa6b0}
+  html[data-appearance="dark"] .withdraw-clear-address:active{background:#2a2a2f;color:#f2f2f2}
+  html[data-appearance="dark"] .modern-choice{border-color:#38383f;background:#232327;color:#f2f2f2}
+  html[data-appearance="dark"] .modern-choice.is-selected{border-color:#8a7300;background:#332e18;box-shadow:none}
+  html[data-appearance="dark"] .modern-choice-main small,html[data-appearance="dark"] .modern-choice-balance{color:#aaa6b0}
+  html[data-appearance="dark"] .modern-choice-radio{border-color:#55555e;background:#1b1b1f}
+  html[data-appearance="dark"] .modern-select-trigger{border-color:#38383f;background:#232327;color:#f2f2f2}
+  html[data-appearance="dark"] .modern-picker-backdrop{background:rgba(0,0,0,.62)}
+  html[data-appearance="dark"] .modern-picker-panel{background:#1b1b1f;color:#f2f2f2;box-shadow:0 -18px 42px rgba(0,0,0,.55)}
+  html[data-appearance="dark"] .modern-picker-grab{background:#3d3d44}
+  html[data-appearance="dark"] .modern-picker-sub{color:#aaa6b0}
+  html[data-appearance="dark"] .modern-picker-close{background:#2a2a2f;color:#ededed}
+  @media(prefers-reduced-motion:reduce){.modern-picker-backdrop,.modern-picker-panel{animation:none}.modern-choice,.modern-select-trigger,.withdraw-clear-address{transition:none}}
   .withdraw-review{margin:17px 0 5px;padding:13px;border:1px solid #e9e5dc;border-radius:16px;background:linear-gradient(145deg,#fff 0%,#fffdf6 100%)}
   .withdraw-review-heading{margin-bottom:9px;color:#56515f;font-size:10px;font-weight:850}
   .withdraw-review-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
@@ -4635,7 +4683,7 @@ function openSheet(title,sub,bodyHTML,confirmLabel,onConfirm){
   $("overlay").style.zIndex=_above?"20010":"";$("sheet").style.zIndex=_above?"20011":"";
   $("overlay").classList.add("open");$("sheet").classList.add("open");
 }
-function closeSheet(){$("sheet").classList.remove("open");$("sheet").classList.remove("sheet-full");$("sheet").classList.remove("sheet-deposit");
+function closeSheet(){document.querySelector(".modern-picker-backdrop")?._closeModernPicker?.();$("sheet").classList.remove("open");$("sheet").classList.remove("sheet-full");$("sheet").classList.remove("sheet-deposit");
   if(!$("marketSheet").classList.contains("open"))$("overlay").classList.remove("open");}
 $("sheetClose").addEventListener("click",closeSheet);
 $("sheetConfirm").addEventListener("click",()=>{const c=$("sheetConfirm");if(c.disabled)return;if(sheetConfirmFn)sheetConfirmFn();});
@@ -4806,16 +4854,40 @@ function openSwap(preset){
   const priceOf=a=>{if(a==="USDT")return 1;const m=markets.find(x=>x.sym===a);
     return m&&m.price!=null&&Number(m.price)>0?Number(m.price):null;};
   const opts=sel=>assets.map(a=>`<option value="${a}" ${a===sel?"selected":""}>${a} · ${fmt(balanceOf(a),a==="USDT"?2:6)}</option>`).join("");
+  const swapAssetName=a=>WALLET_ASSET_NAMES[a]||a;
+  const swapBalance=a=>fmt(balanceOf(a),a==="USDT"?2:6);
+  const swapTrigger=(id,sel,label)=>`<button type="button" class="modern-select-trigger" id="${id}Trigger" aria-haspopup="dialog" aria-label="${esc(label)}"><span class="modern-choice-icon">${walletAssetIconHTML(sel)}</span><span class="modern-choice-main"><b>${esc(sel)}</b><small>${esc(swapAssetName(sel))}</small></span><span class="modern-choice-balance">${esc(swapBalance(sel))}</span><span class="modern-select-chevron" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span></button><select id="${id}" hidden aria-hidden="true" tabindex="-1">${opts(sel)}</select>`;
   if(!hasAuthenticatedSession())return toast(t("loginRequired"));
   let swapRef="PLYN-SWP-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,8);
   const presetFrom=preset&&assets.includes(preset.from)?preset.from:"USDT";
   const presetTo=preset&&assets.includes(preset.to)&&preset.to!==presetFrom?preset.to:(presetFrom==="BTC"?"USDT":"BTC");
   openSheet((preset&&preset.title)||t("swapTitle"),(preset&&preset.sub)||t("swapSub"),
-    field(t("from"),`<select id="fFrom">${opts(presetFrom)}</select>`)+
-    field(t("toAsset"),`<select id="fToA">${opts(presetTo)}</select>`)+
+    field(t("from"),swapTrigger("fFrom",presetFrom,t("from")))+
+    field(t("toAsset"),swapTrigger("fToA",presetTo,t("toAsset")))+
     field(t("amount"),`<input id="fAmt" type="number" inputmode="decimal" placeholder="0.00">`)+
     field(t("fundPassword"),`<input id="fSwapFundPassword" type="password" autocomplete="current-password" class="sheet-input" maxlength="128">`)+`<button type="button" class="fund-forgot" data-fund-forgot>${esc(plynL("نسيت كلمة سر الأموال؟","Forgot funds password?","Fon şifrenizi mi unuttunuz?","Mot de passe des fonds oublié ?","¿Olvidaste la clave de fondos?","Забыли пароль средств?","Guthaben-Passwort vergessen?"))}</button>`+plynFundBiometricButtonHTML("swapFundBiometric")+
     `<div class="plyn-limits">${plynLimitsHTML("swap")}</div><div id="swapSummary"></div>`,t("confirm"),()=>attemptSwap(false));
+  const syncSwapTrigger=id=>{const select=$(id),trigger=$(id+"Trigger");if(!select||!trigger)return;const a=select.value;
+    trigger.innerHTML=`<span class="modern-choice-icon">${walletAssetIconHTML(a)}</span><span class="modern-choice-main"><b>${esc(a)}</b><small>${esc(swapAssetName(a))}</small></span><span class="modern-choice-balance">${esc(swapBalance(a))}</span><span class="modern-select-chevron" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span>`;};
+  const openSwapAssetPicker=(id,label)=>{
+    document.querySelector(".modern-picker-backdrop")?.remove();
+    const select=$(id),trigger=$(id+"Trigger");if(!select||!trigger)return;
+    const backdrop=document.createElement("div");backdrop.className="modern-picker-backdrop";
+    backdrop.innerHTML=`<div class="modern-picker-panel" role="dialog" aria-modal="true" aria-label="${esc(t("chooseAsset"))}"><div class="modern-picker-grab"></div><button type="button" class="modern-picker-close" aria-label="${esc(t("close"))}">✕</button><h3>${esc(t("chooseAsset"))}</h3><p class="modern-picker-sub">${esc(label)}</p><div class="modern-choice-list" role="listbox" aria-label="${esc(label)}">${assets.map(a=>`<button type="button" class="modern-choice${a===select.value?" is-selected":""}" data-swap-asset="${esc(a)}" role="option" aria-selected="${a===select.value}"><span class="modern-choice-icon">${walletAssetIconHTML(a)}</span><span class="modern-choice-main"><b>${esc(a)}</b><small>${esc(swapAssetName(a))}</small></span><span class="modern-choice-balance">${esc(swapBalance(a))}</span><span class="modern-choice-radio" aria-hidden="true"></span></button>`).join("")}</div></div>`;
+    document.body.appendChild(backdrop);
+    const close=()=>{backdrop.remove();document.removeEventListener("keydown",onKey,true);trigger.focus({preventScroll:true});};backdrop._closeModernPicker=close;
+    const onKey=event=>{if(event.key==="Escape"){event.preventDefault();event.stopPropagation();close();}};
+    document.addEventListener("keydown",onKey,true);
+    backdrop.addEventListener("click",event=>{if(event.target===backdrop)close();});
+    backdrop.querySelector(".modern-picker-close").addEventListener("click",close);
+    backdrop.querySelectorAll("[data-swap-asset]").forEach(button=>button.addEventListener("click",()=>{
+      select.value=button.dataset.swapAsset;syncSwapTrigger(id);close();
+      select.dispatchEvent(new Event("input",{bubbles:true}));select.dispatchEvent(new Event("change",{bubbles:true}));
+    }));
+    backdrop.querySelector(".modern-choice.is-selected")?.focus({preventScroll:true});
+  };
+  $("fFromTrigger").addEventListener("click",()=>openSwapAssetPicker("fFrom",t("from")));
+  $("fToATrigger").addEventListener("click",()=>openSwapAssetPicker("fToA",t("toAsset")));
   const swapBioBtn=$("swapFundBiometric");if(swapBioBtn)swapBioBtn.addEventListener("click",async()=>{if(await plynFundBiometricAuthorize())attemptSwap(true);});
   async function attemptSwap(biometricVerified){
     if($("sheetConfirm").disabled)return;
@@ -5240,7 +5312,7 @@ function openWithdraw(restore={}){
     <select class="wallet-source-select" id="withdrawAsset" aria-hidden="true" tabindex="-1" hidden>${options(assets)}</select>
     <div class="fp-label wallet-section-label">${esc(t("withdrawNetwork"))}</div><p class="wallet-form-hint">${esc(t("withdrawNetworkHint"))}</p>${walletNetworkPickerMarkup(walletNetworksFor(selected),selectedNetwork,"withdrawNetwork")}
     <div class="withdraw-field"><label class="fp-label" for="withdrawAmount">${esc(t("withdrawAmount"))}</label><div class="withdraw-amount-shell"><input class="withdraw-input" id="withdrawAmount" type="number" min="0" step="any" inputmode="decimal" placeholder="0.00"><span class="withdraw-asset-pill" id="withdrawAmountAsset">${esc(selected)}</span></div><small class="withdraw-field-hint">${esc(t("withdrawAmountHint"))}</small></div>
-    <div class="withdraw-field"><label class="fp-label" for="withdrawDestination">${esc(t("withdrawAddress"))}</label><div class="withdraw-address-shell" id="withdrawAddressShell"><button type="button" class="withdraw-address-mark" id="withdrawPasteAddress" aria-label="${esc(plynL("لصق العنوان","Paste address","Adresi yapıştır","Coller l'adresse","Pegar dirección","Вставить адрес","Adresse einfügen"))}">${DEPOSIT_COPY_ICON}</button><input class="withdraw-input" id="withdrawDestination" type="text" dir="ltr" autocomplete="off" placeholder="${esc(t("withdrawAddressPh"))}"></div><small class="withdraw-field-hint" id="withdrawAddressHint">${esc(t("withdrawDestinationHint"))}</small></div>
+    <div class="withdraw-field"><label class="fp-label" for="withdrawDestination">${esc(t("withdrawAddress"))}</label><div class="withdraw-address-shell" id="withdrawAddressShell"><button type="button" class="withdraw-address-mark" id="withdrawPasteAddress" aria-label="${esc(plynL("لصق العنوان","Paste address","Adresi yapıştır","Coller l'adresse","Pegar dirección","Вставить адрес","Adresse einfügen"))}">${DEPOSIT_COPY_ICON}</button><input class="withdraw-input" id="withdrawDestination" type="text" dir="ltr" autocomplete="off" placeholder="${esc(t("withdrawAddressPh"))}"><button type="button" class="withdraw-clear-address" id="withdrawClearAddress" aria-label="${esc(plynL("مسح العنوان","Clear address","Adresi temizle","Effacer l'adresse","Borrar dirección","Очистить адрес","Adresse löschen"))}" hidden>×</button></div><small class="withdraw-field-hint" id="withdrawAddressHint">${esc(t("withdrawDestinationHint"))}</small></div>
     <div class="withdraw-review" id="withdrawReview"></div><div class="fp-spacer"></div>
     <div class="fp-actions wallet-form-actions"><button class="primary" id="withdrawSubmit">${esc(t("withdrawConfirm"))}</button></div></div>`);
   const assetSelect=$("withdrawAsset"),networkSelect=$("withdrawNetwork"),amountInput=$("withdrawAmount"),destinationInput=$("withdrawDestination");
@@ -5255,7 +5327,7 @@ function openWithdraw(restore={}){
   const rememberCurrentAddress=()=>{
     if(!currentAddressKey)return;
     addressDrafts[currentAddressKey]=destinationInput.value.trim();
-    if(addressDrafts[currentAddressKey]&&addressDrafts[currentAddressKey]!==savedAddressFor())editedAddressKeys.add(currentAddressKey);
+    if(addressDrafts[currentAddressKey]!==savedAddressFor())editedAddressKeys.add(currentAddressKey);
     else editedAddressKeys.delete(currentAddressKey);
   };
   const applySavedAddress=()=>{
@@ -5270,7 +5342,8 @@ function openWithdraw(restore={}){
     const amount=Number(amountInput.value),network=selectedNetwork,address=destinationInput.value.trim(),shortAddress=address.length>24?address.slice(0,10)+"…"+address.slice(-8):address||"—";
     const addrHint=$("withdrawAddressHint");
     const platformError=vaultaxIsPlatformDepositAddress(address);
-    const addrShell=$("withdrawAddressShell");
+    const addrShell=$("withdrawAddressShell"),clearAddressBtn=$("withdrawClearAddress");
+    if(clearAddressBtn)clearAddressBtn.hidden=!address;
     if(addrShell)addrShell.classList.toggle("is-platform-error",platformError);
     if(addrHint)addrHint.classList.toggle("is-platform-error",platformError);
     if(platformError&&addrHint){addrHint.textContent="Error";addrHint.style.color="";}
@@ -5291,6 +5364,11 @@ function openWithdraw(restore={}){
   }));
   [amountInput,destinationInput].forEach(el=>{el.addEventListener("input",updateReview);el.addEventListener("change",updateReview);});
   destinationInput.addEventListener("input",rememberCurrentAddress);
+  const clearAddressBtn=$("withdrawClearAddress");
+  if(clearAddressBtn)clearAddressBtn.addEventListener("click",()=>{
+    destinationInput.value="";rememberCurrentAddress();updateReview();
+    destinationInput.focus({preventScroll:true});
+  });
   const pasteBtn=$("withdrawPasteAddress");
   if(pasteBtn)pasteBtn.addEventListener("click",async()=>{
     let clip="";
@@ -5481,8 +5559,23 @@ function openWithdraw(restore={}){
 }
 
 function openCurrency(){
-  openSheet(t("currencyTitle"),t("currencySub"),field(t("displayCurrency"),`<select id="fCur">${Object.keys(CUR).map(c=>`<option value="${c}" ${c===S.currency?"selected":""}>${c} ${CUR[c].sym}</option>`).join("")}</select>`),t("save"),async()=>{
+  const currencyNames={
+    USD:plynL("الدولار الأمريكي","US Dollar","ABD Doları","Dollar américain","Dólar estadounidense","Доллар США","US-Dollar"),
+    EUR:plynL("اليورو","Euro","Euro","Euro","Euro","Евро","Euro"),
+    GBP:plynL("الجنيه الإسترليني","British Pound","İngiliz Sterlini","Livre sterling","Libra esterlina","Британский фунт","Britisches Pfund"),
+    USDT:plynL("تيثر","Tether","Tether","Tether","Tether","Tether","Tether")
+  };
+  const selectedCurrency=CUR[S.currency]?S.currency:"USD";
+  const currencyIcon=c=>c==="USDT"?walletAssetIconHTML("USDT"):esc(CUR[c].sym);
+  openSheet(t("currencyTitle"),t("currencySub"),field(t("displayCurrency"),
+    `<div class="modern-choice-list" role="listbox" aria-label="${esc(t("displayCurrency"))}">${Object.keys(CUR).map(c=>`<button type="button" class="modern-choice${c===selectedCurrency?" is-selected":""}" data-display-currency="${esc(c)}" role="option" aria-selected="${c===selectedCurrency}"><span class="modern-choice-icon" data-currency="${esc(c)}">${currencyIcon(c)}</span><span class="modern-choice-main"><b>${esc(c)}</b><small>${esc(currencyNames[c]||c)}</small></span><span></span><span class="modern-choice-radio" aria-hidden="true"></span></button>`).join("")}</div><select id="fCur" hidden aria-hidden="true" tabindex="-1">${Object.keys(CUR).map(c=>`<option value="${c}" ${c===selectedCurrency?"selected":""}>${c} ${CUR[c].sym}</option>`).join("")}</select>`),t("save"),async()=>{
     const currency=$("fCur").value;const result=await apiAction("/v1/account/preferences",{method:"PATCH",body:{displayCurrency:currency}});if(!result)return;const d=apiData(result);if(d.displayCurrency)S.currency=d.displayCurrency;else if(d.preferences&&d.preferences.displayCurrency)S.currency=d.preferences.displayCurrency;renderBalance();closeSheet();});
+  document.querySelectorAll("[data-display-currency]").forEach(button=>button.addEventListener("click",()=>{
+    $("fCur").value=button.dataset.displayCurrency;
+    document.querySelectorAll("[data-display-currency]").forEach(item=>{
+      const selected=item===button;item.classList.toggle("is-selected",selected);item.setAttribute("aria-selected",String(selected));
+    });
+  }));
 }
 document.querySelectorAll(".act[data-action]").forEach(b=>b.addEventListener("click",()=>{
   const a=b.dataset.action;
@@ -7884,6 +7977,8 @@ window.handleAndroidBack=function(){
     vaultaxUpdateDismissedFor=vaultaxUpdateState.latest;
     vaultaxHideUpdatePrompt();return true;
   }
+  const openModernPicker=document.querySelector(".modern-picker-backdrop");
+  if(openModernPicker){openModernPicker._closeModernPicker?.();return true;}
   const openNetworkPicker=document.querySelector(".wallet-network-picker.is-open");
   if(openNetworkPicker){openNetworkPicker.classList.remove("is-open");openNetworkPicker.querySelector(".wallet-network-trigger")?.setAttribute("aria-expanded","false");openNetworkPicker.querySelector(".wallet-network-menu").hidden=true;return true;}
   if($("sheet").classList.contains("open")&&typeof window.__ai2CodeDetailBack==="function"&&window.__ai2CodeDetailBack())return true;
