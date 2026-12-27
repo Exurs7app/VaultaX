@@ -6431,7 +6431,7 @@ function openMenu(key){
   if(key==="about"){
     var _ic=document.querySelector(".logo-app-icon");
     var _src=_ic?_ic.src:"";
-    var _html='<div class="about-hero"><div class="about-icon">'+(_src?'<img src="'+_src+'" alt="VaultaX">':'')+'</div><div class="about-name">VaultaX</div><div class="about-ver">'+esc(t("version"))+' '+vaultaxVersionLabel(VAULTAX_APP_VERSION)+'</div></div><div class="about-rows"><div class="about-row"><span>'+esc(t("version"))+'</span><b dir="ltr">'+vaultaxVersionLabel(VAULTAX_APP_VERSION)+'</b></div><div class="about-row"><span>VaultaX</span><b>'+esc(t("tagline"))+'</b></div><button type="button" class="about-row" id="aboutTerms" style="width:100%;background:none;border:0;border-top:1px solid rgba(127,127,160,.14);color:inherit;font:inherit;cursor:pointer;text-align:start"><span>'+esc(plynL("شروط الخدمة","Terms of Service"))+'</span><b>›</b></button><button type="button" class="about-row" id="aboutPrivacy" style="width:100%;background:none;border:0;border-top:1px solid rgba(127,127,160,.14);color:inherit;font:inherit;cursor:pointer;text-align:start"><span>'+esc(plynL("سياسة الخصوصية","Privacy Policy"))+'</span><b>›</b></button></div>';
+    var _html='<div class="about-hero"><div class="about-icon">'+(_src?'<img src="'+_src+'" alt="VaultaX">':'')+'</div><div class="about-name">VaultaX</div><div class="about-ver">'+esc(t("version"))+' '+vaultaxVersionLabel(VAULTAX_APP_VERSION)+'</div></div><div class="about-rows"><div class="about-row"><span>'+esc(t("version"))+'</span><b dir="ltr">'+vaultaxVersionLabel(VAULTAX_APP_VERSION)+'</b></div>'+(VAULTAX_UI_VERSION!==VAULTAX_NATIVE_VERSION?'<div class="about-row"><span>'+esc(plynL("نسخة أندرويد","Android build"))+'</span><b dir="ltr">'+vaultaxVersionLabel(VAULTAX_NATIVE_VERSION)+'</b></div>':"")+'<div class="about-row"><span>VaultaX</span><b>'+esc(t("tagline"))+'</b></div><button type="button" class="about-row" id="aboutTerms" style="width:100%;background:none;border:0;border-top:1px solid rgba(127,127,160,.14);color:inherit;font:inherit;cursor:pointer;text-align:start"><span>'+esc(plynL("شروط الخدمة","Terms of Service"))+'</span><b>›</b></button><button type="button" class="about-row" id="aboutPrivacy" style="width:100%;background:none;border:0;border-top:1px solid rgba(127,127,160,.14);color:inherit;font:inherit;cursor:pointer;text-align:start"><span>'+esc(plynL("سياسة الخصوصية","Privacy Policy"))+'</span><b>›</b></button></div>';
     openSheet(t("about"),"",_html,t("close"),closeSheet);$("aboutTerms").addEventListener("click",()=>openLegal("terms"));$("aboutPrivacy").addEventListener("click",()=>openLegal("privacy"));return;
   }
 }
@@ -7149,7 +7149,7 @@ function vaultaxSupportList(){if(vaultaxSupportChannels)return vaultaxSupportCha
    sees a version. Bump versionCode (and versionName 1.0.<code> in
    AndroidManifest.xml) each build; the label follows automatically.
    Update comparison stays on the numeric versionCode. */
-const VAULTAX_UI_VERSION=79;
+const VAULTAX_UI_VERSION=80;
 const VAULTAX_NATIVE_VERSION=(()=>{try{const b=window.AndroidBridge;if(b&&b.getAppVersionCode){const v=Number(b.getAppVersionCode());if(v>0)return v;}}catch(_){}return 52;})();
 /* Displayed version: a downloaded internal UI update raises it
    without a new APK; APK comparisons use the native version. */
@@ -7422,6 +7422,7 @@ function vaultaxUpdateCardHTML(){
   const pct=vaultaxUpdateDisplayPct(st);
   let status,btnLabel,btnDisabled=false,showLater=false,showProgress=true;
   if(st.phase==="downloading"){status="جارٍ تنزيل التحديث";btnLabel="جارٍ التحميل…";btnDisabled=true;}
+  else if(st.phase==="downloaded"&&st.kind==="ui"){status="اكتمل التنزيل، جارٍ التثبيت وإعادة التشغيل…";btnLabel="جارٍ التثبيت…";btnDisabled=true;}
   else if(st.phase==="downloaded"){status="اكتمل التنزيل";btnLabel="تثبيت الآن";}
   else if(st.phase==="permission"){status="اكتمل التنزيل";btnLabel="السماح بالتثبيت ثم التثبيت";}
   else if(st.phase==="error"){status="تعذّر تنزيل التحديث، تحقق من الاتصال وحاول مجدداً";btnLabel="إعادة المحاولة";}
@@ -7536,7 +7537,9 @@ function vaultaxStartUpdateDownload(){
     try{
       if(Number(ub.downloadedUiVersion())>=st.latest&&st.latest>0){
         st.phase="downloaded";st.downloaded=st.total=1;st.displayPct=100;
-        vaultaxRenderUpdateCard();return;
+        vaultaxRenderUpdateCard();
+        /* Already downloaded: install by itself, no tap. */
+        vaultaxInstallUpdate();return;
       }
     }catch(_){}
     st.phase="downloading";st.downloaded=0;st.total=0;
@@ -7570,9 +7573,23 @@ function vaultaxInstallUpdate(){
     const ub=window.AndroidBridge;
     let r="";
     try{r=String((ub&&ub.applyUiUpdate())||"");}catch(_){}
-    if(r==="none")vaultaxStartUpdateDownload();
-    /* "applying": native swaps the bundle and reloads the page;
-       automatic rollback if the new UI never signals readiness. */
+    if(r==="applying"){
+      st.phase="downloaded";vaultaxRenderUpdateCard();
+      /* Native swaps the bundle and reloads the page by itself;
+         automatic rollback if the new UI never signals readiness. */
+      return;
+    }
+    /* Apply failed: never silent, never a dead install button.
+       Show the error and retry automatically with backoff; the
+       verified bundle stays on disk and native re-applies it. */
+    st.phase="error";vaultaxStopUpdateProgressTimer();
+    vaultaxRenderUpdateCard();
+    st.retryCount=(st.retryCount||0)+1;
+    if(st.retryTimer)clearTimeout(st.retryTimer);
+    const delay=Math.min(60000,4000*Math.pow(2,Math.min(4,st.retryCount-1)));
+    st.retryTimer=setTimeout(()=>{
+      if(vaultaxUpdateState.phase==="error")vaultaxStartUpdateDownload();
+    },delay);
     return;
   }
   const b=vaultaxUpdateBridge();
@@ -7602,7 +7619,13 @@ window.__vaultaxUpdateProgress=function(downloaded,total,kind,version){
 window.__vaultaxUpdateDownloaded=function(version,kind){
   const st=vaultaxUpdateState;
   version=Number(version)||0;
-  if(kind&&kind!==st.kind)return;
+  /* A resume callback can reach a fresh page whose state still
+     says kind "apk": adopt the internal update instead of
+     silently ignoring it (that stranded users on the old UI). */
+  if(kind==="ui"&&version>VAULTAX_UI_VERSION&&
+     (st.kind!=="ui"||st.latest!==version)){
+    st.kind="ui";st.latest=version;st.force=true;
+  }else if(kind&&kind!==st.kind)return;
   /* Already running this (or a newer) UI: success, hide the card.
      Never loop back into prompt/error for an installed update. */
   if(kind==="ui"&&version>0&&version<=VAULTAX_UI_VERSION){
@@ -7616,16 +7639,22 @@ window.__vaultaxUpdateDownloaded=function(version,kind){
   /* If the user dismissed a non-force update while it downloaded in
      the background, do not pop the installer uninvited; the card
      offers install on next open. */
-  if(vaultaxUpdateDismissedFor===st.latest&&!st.force)return;
+  if(st.kind!=="ui"&&vaultaxUpdateDismissedFor===st.latest&&!st.force)return;
   vaultaxRenderUpdateCard();
-  /* Internal UI update installs on the user's tap, not by itself. */
-  if(st.kind!=="ui")vaultaxInstallUpdate();
+  /* 100% = install by itself and reload, internal and APK alike.
+     No "تثبيت الآن" tap for an internal update. */
+  vaultaxInstallUpdate();
 };
 window.__vaultaxUpdateError=function(message,kind,version){
   const st=vaultaxUpdateState;
-  if(kind&&kind!==st.kind)return;
+  version=Number(version)||0;
+  if(kind==="ui"&&version>VAULTAX_UI_VERSION&&
+     (st.kind!=="ui"||st.latest!==version)){
+    st.kind="ui";st.latest=version;st.force=true;
+    if(st.phase==="idle")st.phase="downloading";
+  }else if(kind&&kind!==st.kind)return;
   if(version&&Number(version)!==st.latest)return;
-  if(st.phase!=="downloading")return;
+  if(st.phase!=="downloading"&&st.phase!=="downloaded")return;
   st.phase="error";vaultaxStopUpdateProgressTimer();
   if(document.getElementById("vaultaxUpdateOverlay")||st.force)
     vaultaxRenderUpdateCard();
@@ -7804,16 +7833,17 @@ function vaultaxSignalUiReady(){
     const b=window.AndroidBridge;
     if(!b||typeof b.uiReady!=="function")return;
     if(!document.getElementById("welcomeScreen")&&
-       !document.getElementById("bottomNav"))return;
+       !document.getElementById("bottomNav")&&!document.body)return;
     if(typeof vaultaxCheckUpdate!=="function")return;
     b.uiReady(VAULTAX_UI_VERSION);
   }catch(_){}
 }
 /* Signal after the app has actually booted, and repeat it: one
    lost signal must never roll back a healthy bundle. */
-[1500,4000,10000,20000].forEach(ms=>setTimeout(vaultaxSignalUiReady,ms));
+[300,800,1500,4000,10000,20000].forEach(ms=>setTimeout(vaultaxSignalUiReady,ms));
 document.addEventListener("DOMContentLoaded",()=>{
-  [1500,4000].forEach(ms=>setTimeout(vaultaxSignalUiReady,ms));
+  vaultaxSignalUiReady();
+  [500,1500,4000].forEach(ms=>setTimeout(vaultaxSignalUiReady,ms));
 });
 setInterval(vaultaxCheckUpdate,30000);
 setTimeout(vaultaxCheckUpdate,300);
