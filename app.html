@@ -2075,6 +2075,12 @@
   #appLockOverlay .lock-logo{font-size:34px;font-weight:900;letter-spacing:6px}
   #appLockOverlay .lock-title{font-size:17px;font-weight:800}
   #appLockOverlay .lock-sub{font-size:13px;color:#777;max-width:300px;line-height:1.6}
+  #appLockOverlay.lock-brand-mode{background:#000000;color:#ffffff;cursor:pointer}
+  html[data-appearance="dark"] #appLockOverlay.lock-brand-mode{background:#000000}
+  #appLockOverlay .lock-brand{display:flex;flex-direction:column;align-items:center;gap:20px;transform:translateY(-14vh)}
+  #appLockOverlay .lock-brand-icon{width:112px;height:auto;display:block;filter:drop-shadow(0 0 26px rgba(245,197,24,.45))}
+  #appLockOverlay .lock-brand-name{font-size:36px;font-weight:900;letter-spacing:6px;color:#ffffff;line-height:1}
+  #appLockOverlay.lock-brand-mode #appLockError{color:#ff7a6b;max-width:300px;line-height:1.6}
   .lock-dots{display:flex;gap:12px;min-height:16px;margin:6px 0}
   .lock-dots span{width:13px;height:13px;border-radius:50%;border:2px solid #c9c9c9}
   .lock-dots span.filled{background:#e6c200;border-color:#e6c200}
@@ -7249,7 +7255,7 @@ function vaultaxSupportList(){if(vaultaxSupportChannels)return vaultaxSupportCha
    sees a version. Bump versionCode (and versionName 1.0.<code> in
    AndroidManifest.xml) each build; the label follows automatically.
    Update comparison stays on the numeric versionCode. */
-const VAULTAX_UI_VERSION=90;
+const VAULTAX_UI_VERSION=91;
 const VAULTAX_NATIVE_VERSION=(()=>{try{const b=window.AndroidBridge;if(b&&b.getAppVersionCode){const v=Number(b.getAppVersionCode());if(v>0)return v;}}catch(_){}return 83;})();
 /* Updates are full APKs only (internal OTA removed in v82):
    the displayed version is the installed APK version. */
@@ -8156,7 +8162,7 @@ window.__plynBiometricResult=function(id,ok,code){
     if(ok===true)plynBiometricLastAuth=Date.now();
     p.resolve({ok:ok===true,code:code||(ok===true?"success":"failed")});}
 };
-async function plynBiometricAuthenticate(register){
+async function plynBiometricAuthenticate(register,appLock){
   const b=bridge();
   if(b&&typeof b.authenticateBiometric==="function"){
     if(plynBiometricPending)return{ok:false,code:"busy"};
@@ -8164,7 +8170,8 @@ async function plynBiometricAuthenticate(register){
       const id="bio-"+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
       plynBiometricPending={id,resolve};
       setTimeout(()=>{if(plynBiometricPending&&plynBiometricPending.id===id){plynBiometricPending=null;resolve({ok:false,code:"timeout"});}},90000);
-      try{b.authenticateBiometric(id,"VaultaX",t("lockSub"),plynL("إلغاء","Cancel","İptal","Annuler","Cancelar","Отмена","Abbrechen"));}
+      try{const fn=(appLock&&typeof b.authenticateAppLock==="function")?b.authenticateAppLock:b.authenticateBiometric;
+        fn.call(b,id,"VaultaX",t("lockSub"),plynL("إلغاء","Cancel","İptal","Annuler","Cancelar","Отмена","Abbrechen"));}
       catch(_){plynBiometricPending=null;resolve({ok:false,code:"unavailable"});}
     });
   }
@@ -8229,7 +8236,7 @@ async function plynPromptAppLock(){
   plynLockPrompting=true;
   const err=$("appLockError");if(err)err.textContent="";
   try{
-    const result=await plynBiometricAuthenticate(false);
+    const result=await plynBiometricAuthenticate(false,true);
     if(result.ok){plynHideAppLock();return;}
     if(err&&result.code==="unavailable")err.textContent=t("biometricUnavailable");
   }finally{plynLockPrompting=false;}
@@ -8241,10 +8248,23 @@ function plynShowAppLock(){
     overlay=document.createElement("div");overlay.id="appLockOverlay";
     document.body.appendChild(overlay);
   }
-  overlay.innerHTML=`<div class="lock-logo">VaultaX</div><div class="lock-title">${esc(t("lockTitle"))}</div>`+
-    `<div class="lock-sub">${esc(t("lockSub"))}</div><div id="appLockError"></div>`+
-    `<button type="button" id="appLockRetry" style="border:0;border-radius:16px;padding:14px 34px;background:#f5c518;color:#171717;font:inherit;font-weight:800;cursor:pointer">${esc(t("useFingerprint"))}</button>`;
-  $("appLockRetry").addEventListener("click",plynPromptAppLock);
+  const _b=bridge();
+  if(_b&&typeof _b.authenticateAppLock==="function"){
+    /* Native app: pure-black brand screen only; the phone's own
+       fingerprint/PIN prompt launches over it automatically and a
+       tap anywhere relaunches it if it was cancelled. */
+    let _src="";try{const _ic=document.querySelector(".logo-app-icon");if(_ic)_src=_ic.src||"";}catch(_){}
+    overlay.classList.add("lock-brand-mode");
+    overlay.innerHTML=`<div class="lock-brand">${_src?`<img class="lock-brand-icon" src="${_src}" alt="" aria-hidden="true">`:""}`+
+      `<div class="lock-brand-name">VaultaX</div><div id="appLockError"></div></div>`;
+    overlay.onclick=plynPromptAppLock;
+  }else{
+    overlay.classList.remove("lock-brand-mode");overlay.onclick=null;
+    overlay.innerHTML=`<div class="lock-logo">VaultaX</div><div class="lock-title">${esc(t("lockTitle"))}</div>`+
+      `<div class="lock-sub">${esc(t("lockSub"))}</div><div id="appLockError"></div>`+
+      `<button type="button" id="appLockRetry" style="border:0;border-radius:16px;padding:14px 34px;background:#f5c518;color:#171717;font:inherit;font-weight:800;cursor:pointer">${esc(t("useFingerprint"))}</button>`;
+    $("appLockRetry").addEventListener("click",plynPromptAppLock);
+  }
   const wasOpen=overlay.classList.contains("open");
   overlay.classList.add("open");
   if(!wasOpen)setTimeout(plynPromptAppLock,250);
